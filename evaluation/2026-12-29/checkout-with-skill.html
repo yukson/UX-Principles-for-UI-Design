@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Checkout - Bobgo</title>
+<style>
+:root{
+  --ink:#231a2e; --muted:#635b6b; --plum:#4a2545; --yolk:#ffc531; --yolk-press:#f0b010;
+  --paper:#fff; --band:#f2f0f4; --tint:#f8f3f9; --line:#dcd7e0; --control:#857d8c;
+  --bad:#b3261e; --bad-bg:#fdf1f0; --good:#1d6b3f; --good-bg:#eef7f1;
+  --round:ui-rounded,"SF Pro Rounded","Hiragino Maru Gothic ProN",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-padding:16px 0 128px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--band);color:var(--ink);font:1rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-wrap:break-word}
+h1,h2,h3,p,ul,dl,dd,fieldset{margin:0;padding:0;border:0;min-width:0}
+ul{list-style:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+svg{display:block;flex:none}
+:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
+[tabindex="-1"]:focus{outline:none}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.num{font-variant-numeric:tabular-nums}
+
+.shell{max-width:30rem;margin:0 auto;background:var(--paper);min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+#main{flex:1}
+@media(min-width:40em){.shell{box-shadow:0 0 0 1px var(--line)}}
+
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 16px 0}
+.brand{font:800 1.25rem/1 var(--round);letter-spacing:-.03em;color:var(--plum)}
+.link{background:none;border:0;padding:0 4px;min-height:44px;min-width:44px;display:inline-flex;align-items:center;gap:4px;font-weight:600;color:var(--plum);text-decoration:underline;text-underline-offset:3px}
+.link:hover{text-decoration-thickness:2px}
+.back{margin-left:-4px}
+
+.title{padding:8px 16px 24px}
+h1{font:800 1.875rem/1.2 var(--round);letter-spacing:-.02em}
+h2{font:700 1.25rem/1.3 var(--round);margin-bottom:16px}
+.sub{color:var(--muted)}
+section{padding:24px 16px;border-top:8px solid var(--band)}
+
+/* items */
+.item{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:0 12px;padding:16px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0;padding-top:0}
+.item:last-child{padding-bottom:0}
+.item h3{font-size:1rem;line-height:1.4;font-weight:650}
+.item .price{font-weight:650}
+.item .sub{font-size:.9375rem}
+.acts{grid-column:2/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.step{display:inline-flex;align-items:center;border:1px solid var(--control);border-radius:12px}
+.step button{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;border-radius:11px}
+.step button:hover{background:var(--tint)}
+.step button[aria-disabled=true]{color:#a69fac;cursor:default;background:none}
+.step span{min-width:1.75rem;text-align:center;font-weight:650}
+.gone{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.gone:first-child{border-top:0}
+
+/* fields */
+.item{overflow-wrap:anywhere}.cpn{flex-wrap:wrap}.cpn input{min-width:min(9rem,100%)!important}.applied,.gone{flex-wrap:wrap}
+.f{margin-top:16px}
+.f:first-of-type{margin-top:0}
+.f>label,.lab{display:block;font-weight:650;margin-bottom:4px}
+.opt{font-weight:400;color:var(--muted)}
+.hint{display:block;color:var(--muted);font-size:.9375rem;margin-bottom:4px}
+input[type=text],input[type=tel],select,textarea{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--control);border-radius:10px;background:#fff}
+textarea{display:block;min-height:76px;resize:vertical}
+select{appearance:none;padding-right:40px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23231a2e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline-offset:0;border-color:var(--plum)}
+[aria-invalid=true]:not([type=radio]){border:2px solid var(--bad)!important;padding-left:11px!important}
+.w-s{max-width:9rem}.w-m{max-width:15rem}
+.err,.ok{display:flex;gap:6px;font-size:.9375rem;font-weight:600;margin-top:6px}
+.err{color:var(--bad)}.ok{color:var(--good)}
+.err:empty,.ok:empty{display:none}
+.err svg,.ok svg{margin-top:2px}
+.two{display:flex;flex-wrap:wrap;gap:16px;margin-top:16px}
+.two .f{margin:0;flex:1 1 7rem}
+
+/* radio rows */
+.choice{border:1px solid var(--control);border-radius:12px;margin-top:8px}
+.choice:has(>label input:checked){border-color:var(--plum);box-shadow:inset 0 0 0 1px var(--plum);background:var(--tint)}
+.choice>label{display:flex;gap:12px;align-items:flex-start;padding:14px 12px;min-height:56px;cursor:pointer}
+.choice input[type=radio]{width:22px;height:22px;margin:1px 0 0;accent-color:var(--plum);flex:none}
+.choice b{display:block;font-weight:650}
+.choice .sub{font-size:.9375rem;display:block}
+.choice.off{background:var(--band);border-color:var(--line)}
+.choice.off>label{cursor:default}
+.choice.off b{color:var(--muted)}
+.more{padding:4px 12px 16px}
+.group-err{margin:0 0 8px}
+
+/* coupon */
+.cpn{display:flex;gap:8px}
+.cpn input{text-transform:uppercase;flex:1;min-width:0}
+.cpn input::placeholder{text-transform:none}
+.btn2{min-height:48px;padding:0 20px;border:2px solid var(--plum);border-radius:10px;background:#fff;color:var(--plum);font-weight:700}
+.btn2:hover{background:var(--tint)}
+.applied{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--good);background:var(--good-bg);border-radius:12px;padding:8px 12px}
+.applied.idle{border-color:var(--control);background:var(--band)}
+.applied b{display:block}
+
+/* totals */
+.sum div{display:flex;justify-content:space-between;gap:16px;padding:4px 0}
+.sum dd{text-align:right}
+.sum .disc{color:var(--good);font-weight:600}
+.sum .tot{border-top:1px solid var(--line);margin-top:8px;padding-top:12px;font-weight:750;font-size:1.125rem}
+
+/* notices */
+.note{display:flex;gap:10px;border:2px solid var(--bad);background:var(--bad-bg);border-radius:12px;padding:14px 12px}
+.note>svg{color:var(--bad);margin-top:1px}
+.note h2{font-size:1.0625rem;margin:0 0 2px}
+.note a{color:var(--bad);font-weight:600;display:inline-flex;align-items:center;min-height:44px;text-underline-offset:3px}
+#topNote{margin:0 16px 24px}
+#payNote{margin-bottom:16px}
+
+/* bar */
+.bar{position:sticky;bottom:0;z-index:2;background:var(--ink);color:#fff;padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.bar p{flex:1 1 7.5rem;line-height:1.3}
+.bar .big{display:block;font-weight:750;font-size:1.25rem}
+.bar .lbl{font-weight:500;font-size:1rem}
+.bar small{font-size:.875rem;color:#ddd5e3}
+.cta{flex:1 1 9.5rem;min-height:52px;padding:8px 16px;border:0;border-radius:12px;background:var(--yolk);color:var(--ink);font:750 1.0625rem/1.2 var(--round);display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.cta:hover{background:#ffd15c}.cta:active{background:var(--yolk-press)}
+.cta[aria-disabled=true]{cursor:progress;background:#e7dbe9}
+.bar :focus-visible{outline-color:#fff}
+.solo{width:100%;margin-top:16px}
+@media(max-height:26em){.bar{position:static}html{scroll-padding-bottom:16px}}
+.spin{width:18px;height:18px;border:3px solid var(--control);border-top-color:var(--ink);border-radius:50%;animation:s .8s linear infinite}
+@keyframes s{to{transform:rotate(1turn)}}
+
+/* skeleton */
+.sk{background:var(--band);border-radius:8px;height:20px;margin-bottom:12px}
+
+/* full views */
+.view{padding:24px 16px 32px}
+.view h1{margin-bottom:8px}
+.tag{display:inline-flex;gap:6px;align-items:center;color:var(--good);font-weight:700;margin-bottom:8px}
+.facts{margin-top:24px}
+.facts div{padding:12px 0;border-top:1px solid var(--line)}
+.facts dt{color:var(--muted);font-size:.9375rem}
+.facts dd{font-weight:600}
+.panel{border:1px solid var(--control);border-radius:12px;padding:16px;margin-top:24px}
+.panel h2{font-size:1.0625rem;margin-bottom:4px}
+.stack{display:grid;gap:8px;margin-top:12px}
+
+footer{padding:16px;border-top:8px solid var(--band);color:var(--muted)}
+footer a{color:var(--plum);font-weight:600;display:inline-flex;min-height:44px;align-items:center}
+.proto{margin:0 16px 24px;border:1px dashed var(--control);border-radius:12px;padding:0 12px;font-size:.9375rem}
+.proto summary{min-height:44px;display:list-item;padding:10px 0;font-weight:600;cursor:pointer}
+.proto>div{padding-bottom:16px}
+.proto code{font-size:.9375rem;background:var(--band);padding:1px 4px;border-radius:4px}
+.proto li{margin-top:4px}
+.fade{animation:f .18s ease-out}
+@keyframes f{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.fade{animation:none}.spin{animation-duration:3s}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <button type="button" class="link back" id="back"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 4-6 6 6 6"/></svg>Menu</button>
+    <span class="brand">bobgo</span>
+  </header>
+
+  <main id="main">
+    <div id="loading" class="view" role="status">
+      <h1>Checkout</h1><p class="sub">Loading your order…</p>
+      <div aria-hidden="true" style="margin-top:32px"><div class="sk" style="width:45%"></div><div class="sk" style="height:72px"></div><div class="sk" style="height:72px"></div><div class="sk" style="height:72px"></div></div>
+    </div>
+
+    <form id="form" novalidate hidden>
+      <div class="title"><h1 id="h1" tabindex="-1">Checkout</h1><p class="sub">Seoul Table, East Village</p></div>
+      <div id="topNote" class="note" tabindex="-1" role="group" aria-labelledby="topNoteH" hidden></div>
+      <fieldset id="lock"><legend class="vh">Your order details</legend>
+
+        <section aria-labelledby="s1"><h2 id="s1">Your order</h2><ul id="items"></ul></section>
+
+        <section aria-labelledby="s2"><h2 id="s2">Delivery address</h2>
+          <div class="f"><label for="street">Street address</label>
+            <input type="text" id="street" autocomplete="address-line1" autocorrect="off" spellcheck="false" aria-describedby="street-e"><p class="err" id="street-e"></p></div>
+          <div class="f"><label for="unit">Apartment, suite or floor <span class="opt">(optional)</span></label>
+            <input type="text" id="unit" class="w-m" autocomplete="address-line2" autocorrect="off" spellcheck="false"></div>
+          <div class="f"><label for="zip">ZIP code</label>
+            <input type="text" id="zip" class="w-s" inputmode="numeric" autocomplete="postal-code" maxlength="10" aria-describedby="zip-ok zip-e"><p class="ok" id="zip-ok" role="status"></p><p class="err" id="zip-e"></p></div>
+          <div class="f"><label for="phone">Mobile number</label><span class="hint" id="phone-h">For your receipt, and if the courier can’t find you.</span>
+            <input type="tel" id="phone" class="w-m" autocomplete="tel" aria-describedby="phone-h phone-e"><p class="err" id="phone-e"></p></div>
+          <div class="f"><label for="note">Note for the courier <span class="opt">(optional)</span></label><span class="hint" id="note-h">Such as a door code or where to leave the bag.</span>
+            <textarea id="note" rows="2" maxlength="200" aria-describedby="note-h"></textarea></div>
+        </section>
+
+        <section><div role="radiogroup" aria-labelledby="s3"><h2 id="s3">Delivery time</h2>
+          <div class="choice" id="asapBox"><label><input type="radio" name="when" value="asap" id="asap"><span><b>As soon as possible</b><span class="sub" id="asapTxt"></span></span></label></div>
+          <div class="choice"><label><input type="radio" name="when" value="later" id="later"><span><b>Schedule for later</b><span class="sub">Choose a 15-minute window</span></span></label>
+            <div class="more fade" id="laterMore" hidden><label class="lab" for="slot">Delivery window</label><select id="slot" aria-describedby="slot-e"></select><p class="err" id="slot-e"></p></div></div>
+        </div></section>
+
+        <section><div id="payNote" class="note" tabindex="-1" role="group" aria-labelledby="payNoteH" hidden></div>
+          <div role="radiogroup" aria-labelledby="s4" aria-describedby="pay-e"><h2 id="s4">Payment method</h2><p class="err group-err" id="pay-e"></p>
+          <div class="choice"><label><input type="radio" name="pay" value="card" id="pay"><span><b>Credit or debit card</b><span class="sub">Visa, Mastercard, Amex, Discover</span></span></label>
+            <div class="more fade" id="cardMore" hidden>
+              <div class="f"><label for="card">Card number</label><input type="text" id="card" inputmode="numeric" autocomplete="cc-number" maxlength="23" aria-describedby="card-e"><p class="err" id="card-e"></p></div>
+              <div class="two">
+                <div class="f"><label for="exp">Expiry date</label><span class="hint" id="exp-h">MM/YY</span><input type="text" id="exp" class="w-s" inputmode="numeric" autocomplete="cc-exp" maxlength="7" aria-describedby="exp-h exp-e"><p class="err" id="exp-e"></p></div>
+                <div class="f"><label for="cvc">Security code</label><span class="hint" id="cvc-h">On the back</span><input type="text" id="cvc" class="w-s" inputmode="numeric" autocomplete="cc-csc" maxlength="4" aria-describedby="cvc-h cvc-e"><p class="err" id="cvc-e"></p></div>
+              </div>
+              <p class="sub" style="margin-top:16px;font-size:.9375rem">Charged when the restaurant accepts your order.</p>
+            </div></div>
+          <div class="choice"><label><input type="radio" name="pay" value="paypal"><span><b>PayPal</b><span class="sub">You approve the payment after tapping Place order</span></span></label></div>
+          <div class="choice"><label><input type="radio" name="pay" value="cash"><span><b>Cash</b><span class="sub">Pay the courier at the door</span></span></label></div>
+        </div></section>
+
+        <section aria-labelledby="s5"><h2 id="s5">Coupon</h2>
+          <div id="cpnForm"><label class="lab" for="coupon">Coupon code <span class="opt">(optional)</span></label>
+            <div class="cpn"><input type="text" id="coupon" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="20" aria-describedby="coupon-e"><button type="button" class="btn2" id="apply">Apply<span class="vh"> coupon</span></button></div>
+            <p class="err" id="coupon-e"></p></div>
+          <div id="cpnOn" class="applied" hidden><div><b id="cpnName"></b><span id="cpnTxt"></span></div><button type="button" class="link" id="cpnOff">Remove<span class="vh"> coupon</span></button></div>
+        </section>
+
+        <section aria-labelledby="s6"><h2 id="s6">Cost</h2><dl class="sum num" id="sum"></dl></section>
+      </fieldset>
+    </form>
+
+    <div id="view" class="view" hidden></div>
+  </main>
+
+  <footer id="foot">Need help with your order?<br><a href="tel:+12125550142">Call Bobgo support, (212) 555-0142</a></footer>
+
+  <details class="proto" id="proto"><summary>Prototype controls (not part of the product)</summary><div>
+    <button type="button" class="btn2" id="fill">Fill in sample details</button>
+    <div class="f" style="margin-top:16px"><label for="sim">When I place the order</label>
+      <select id="sim"><option value="ok">It succeeds</option><option value="decline">The payment is declined</option><option value="lost">The connection drops</option><option value="sold">An item sells out</option></select></div>
+    <ul style="margin-top:16px"><li>Coupons: <code>BOBGO10</code>, <code>FREEDEL</code>, <code>LUNCH5</code> (over $30), <code>SPRING25</code> (expired)</li>
+    <li>Delivery area: ZIP codes starting 100, 101, 102 or 112</li><li>Test card: <code>4242 4242 4242 4242</code>. Nothing is sent anywhere.</li></ul></div></details>
+
+  <div class="bar" id="bar" hidden><p><span class="big num" id="barTot"></span><small id="barWhen"></small></p><button type="button" class="cta" id="place">Place order</button></div>
+</div>
+<div id="live" class="vh" role="status"></div>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const money = c => (c < 0 ? '-$' : '$') + (Math.abs(c) / 100).toFixed(2);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const ic = (p, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const WARN = '<circle cx="10" cy="10" r="8"/><path d="M10 6v4.5M10 13.8v.1"/>', CHECK = '<path d="m4 10.5 4 4 8-9"/>';
+
+/* ---------- data ---------- */
+const bowl = inner => `<svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="27" fill="#4a2545"/>${inner}</svg>`;
+const seed = () => [
+  {id:'bibim', name:'Bulgogi bibimbap', opt:'Sauce on the side', price:1450, qty:1, max:10, art:bowl('<circle cx="28" cy="28" r="22" fill="#fbf6ea"/><path d="M28 28V7a21 21 0 0 1 20 14.500z" fill="#6d9a3c"/><path d="m28 28 20-6.500A21 21 0 0 1 40.300 45z" fill="#7a4327"/><path d="M28 28 40.300 45a21 21 0 0 1-24.600 0z" fill="#ef8a34"/><path d="M28 28 15.700 45A21 21 0 0 1 8 21.500z" fill="#efe5c4"/><path d="M28 28 8 21.500A21 21 0 0 1 28 7z" fill="#35543a"/><circle cx="28" cy="28" r="10" fill="#fff"/><circle cx="28" cy="28" r="5" fill="#ffc531"/>')},
+  {id:'jjigae', name:'Kimchi jjigae', opt:'Medium spicy, with rice', price:1300, qty:1, max:10, art:bowl('<circle cx="28" cy="28" r="22" fill="#cf4a22"/><rect x="15" y="18" width="12" height="10" rx="2" fill="#fff6e6" transform="rotate(-14 21 23)"/><rect x="30" y="29" width="12" height="10" rx="2" fill="#fff6e6" transform="rotate(18 36 34)"/><path d="M32 14q8 2 8 9M14 34q3 9 11 9" stroke="#f5b48c" stroke-width="5" fill="none" stroke-linecap="round"/><g fill="none" stroke="#5f9440" stroke-width="2.500"><circle cx="29" cy="25" r="2.500"/><circle cx="23" cy="35" r="2.500"/><circle cx="39" cy="26" r="2"/></g>')},
+  {id:'mandu', name:'Pork mandu', opt:'6 pieces, steamed', price:750, qty:1, max:10, art:bowl('<circle cx="28" cy="28" r="22" fill="#d9b27c"/><g fill="#fdf6e8" stroke="#a98652" stroke-width="1.500"><path d="M10 27a9 9 0 0 1 17 0zM29 27a9 9 0 0 1 17 0zM19.500 16a8.500 8.500 0 0 1 17 0zM10 38a9 9 0 0 1 17 0zM29 38a9 9 0 0 1 17 0zM19.500 48a8.500 8.500 0 0 1 17 0z"/></g>')}
+];
+const COUPONS = {
+  BOBGO10:{txt:'10% off your food', off:s => Math.round(s * .1)},
+  FREEDEL:{txt:'Free delivery', off:() => DELIVERY},
+  LUNCH5:{txt:'$5.00 off orders over $30.00', min:3000, off:() => 500},
+  SPRING25:{expired:'May 31'}
+};
+const DELIVERY = 299, SERVICE = 150, TAX = .08875, OPEN = 10, CLOSE = 23;
+
+let cart = seed(), coupon = null, busy = false, orderKey = null, cancelTimer;
+
+/* ---------- money ---------- */
+function totals(){
+  const sub = cart.reduce((n, i) => n + (i.gone ? 0 : i.qty * i.price), 0);
+  const c = coupon && COUPONS[coupon], short = c && c.min && sub < c.min ? c.min - sub : 0;
+  const off = c && !short ? c.off(sub) : 0;
+  const tax = Math.round((sub + DELIVERY + SERVICE - off) * TAX);
+  return {sub, off, short, tax, total: sub + DELIVERY + SERVICE - off + tax};
+}
+const count = () => cart.reduce((n, i) => n + (i.gone ? 0 : i.qty), 0);
+
+function renderMoney(){
+  const t = totals(), n = count();
+  $('sum').innerHTML =
+    `<div><dt>Food, ${n} ${n === 1 ? 'item' : 'items'}</dt><dd>${money(t.sub)}</dd></div>
+     <div><dt>Delivery fee</dt><dd>${money(DELIVERY)}</dd></div>
+     <div><dt>Service fee</dt><dd>${money(SERVICE)}</dd></div>` +
+    (t.off ? `<div class="disc"><dt>Coupon ${coupon}</dt><dd>${money(-t.off)}</dd></div>` : '') +
+    `<div><dt>Sales tax</dt><dd>${money(t.tax)}</dd></div><div class="tot"><dt>Total</dt><dd>${money(t.total)}</dd></div>`;
+  $('barTot').innerHTML = `<span class="lbl">Total </span>${money(t.total)}`;
+  $('cpnForm').hidden = !!coupon; $('cpnOn').hidden = !coupon;
+  if (coupon){
+    $('cpnOn').classList.toggle('idle', !!t.short);
+    $('cpnName').textContent = coupon + (t.short ? ' is not active' : ' applied');
+    $('cpnTxt').textContent = t.short ? `Add ${money(t.short)} more food to use it.` : `${COUPONS[coupon].txt}. You save ${money(t.off)}.`;
+  }
+}
+
+/* ---------- items ---------- */
+function renderItems(){
+  $('items').innerHTML = cart.map(i => i.gone
+    ? `<li class="gone"><span>${i.name} ${i.gone === 'sold' ? 'sold out and was removed' : 'removed'}</span>${i.gone === 'sold' ? '' : `<button type="button" class="link" data-k="undo-${i.id}">Undo<span class="vh"> removing ${i.name}</span></button>`}</li>`
+    : `<li class="item">${i.art}<div><h3>${i.name}</h3><p class="sub">${i.opt}</p></div><span class="price num">${money(i.price * i.qty)}</span>
+       <div class="acts"><div class="step" role="group" aria-label="Quantity of ${i.name}">
+       <button type="button" data-k="dec-${i.id}" aria-label="One fewer ${i.name}" aria-disabled="${i.qty <= 1}">${ic('<path d="M4 10h12"/>')}</button><span class="num">${i.qty}</span>
+       <button type="button" data-k="inc-${i.id}" aria-label="One more ${i.name}" aria-disabled="${i.qty >= i.max}">${ic('<path d="M4 10h12M10 4v12"/>')}</button></div>
+       <button type="button" class="link" data-k="rem-${i.id}">Remove<span class="vh"> ${i.name}</span></button></div></li>`).join('');
+}
+const focusKey = k => { const b = document.querySelector(`[data-k="${k}"]`); if (b) b.focus(); };
+$('items').addEventListener('click', e => {
+  const b = e.target.closest('[data-k]'); if (!b || busy) return;
+  const [act, id] = b.dataset.k.split('-'), it = cart.find(i => i.id === id);
+  if (b.getAttribute('aria-disabled') === 'true'){ say(act === 'dec' ? `Use Remove to take ${it.name} out of your order` : `${it.max} is the most you can order`); return; }
+  let next = b.dataset.k;
+  if (act === 'inc') it.qty++;
+  if (act === 'dec') it.qty--;
+  if (act === 'rem'){ it.gone = 'user'; next = 'undo-' + id; }
+  if (act === 'undo'){ it.gone = null; next = 'rem-' + id; }
+  if (!count()) return emptyView(id);
+  renderItems(); renderMoney(); focusKey(next);
+  say(`${it.name} ${it.gone ? 'removed' : 'quantity ' + it.qty}. Total ${money(totals().total)}`);
+});
+
+/* ---------- delivery time ---------- */
+const clock = d => d.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'});
+const range = (a, b) => { const x = clock(a), y = clock(b); return (x.slice(-2) === y.slice(-2) ? x.slice(0, -3) : x) + '–' + y; };
+const plus = (d, m) => new Date(+d + m * 6e4);
+const at = (d, h) => { const x = new Date(d); x.setHours(h, 0, 0, 0); return x; };
+const isOpen = n => n >= at(n, OPEN) && plus(n, 40) <= at(n, CLOSE);
+function refreshTimes(){
+  const n = new Date(), open = isOpen(n), keep = $('slot').value;
+  $('asap').disabled = !open; $('asapBox').classList.toggle('off', !open);
+  $('asapTxt').textContent = open ? `25–40 min, around ${range(plus(n, 25), plus(n, 40))}` : `Not available now. Seoul Table delivers ${OPEN} AM to ${CLOSE - 12} PM.`;
+  const tomorrow = new Date(n); tomorrow.setDate(n.getDate() + 1);
+  const group = (label, day, from) => {
+    const q = 9e5; let s = new Date(Math.ceil(Math.max(+from, +at(day, OPEN) + 18e5) / q) * q), o = '';
+    for (; plus(s, 15) <= at(day, CLOSE); s = plus(s, 15)) o += `<option value="${+s}">${label}, ${range(s, plus(s, 15))}</option>`;
+    return o && `<optgroup label="${label}">${o}</optgroup>`;
+  };
+  $('slot').innerHTML = '<option value="">Choose a time</option>' + group('Today', n, plus(n, 45)) + group('Tomorrow', tomorrow, at(tomorrow, OPEN));
+  $('slot').value = keep; if ($('slot').selectedIndex < 0) $('slot').value = '';
+  if (!open && $('asap').checked) $('later').checked = true;
+  renderWhen();
+  return !!keep && !$('slot').value;
+}
+const radio = n => { const r = document.querySelector(`input[name=${n}]:checked`); return r ? r.value : ''; };
+const slotText = () => $('slot').value ? $('slot').selectedOptions[0].textContent : '';
+function renderWhen(){
+  $('laterMore').hidden = radio('when') !== 'later';
+  $('barWhen').textContent = radio('when') === 'asap' ? 'Arrives in 25–40 min' : slotText() || 'Choose a delivery time';
+}
+const renderPay = () => { $('cardMore').hidden = radio('pay') !== 'card'; };
+setInterval(() => { if (!$('form').hidden && !busy && document.activeElement !== $('slot')) refreshTimes(); }, 6e4);
+
+/* ---------- validation ---------- */
+const digits = id => $(id).value.replace(/\D/g, '');
+function setErr(id, msg){
+  const el = $(id), e = $(id + '-e'); if (!e) return '';
+  e.innerHTML = msg ? ic(WARN, 18) + `<span><span class="vh">Error: </span>${esc(msg)}</span>` : '';
+  msg ? el.setAttribute('aria-invalid', 'true') : el.removeAttribute('aria-invalid');
+  if (id === 'zip' && msg) $('zip-ok').innerHTML = '';
+  return msg;
+}
+const area = z => /^10[0-2]/.test(z) ? 'New York, NY' : /^112/.test(z) ? 'Brooklyn, NY' : null;
+function parseExp(){
+  const v = $('exp').value.trim(); let m = v.match(/^(\d{1,2})\s*[\/\-. ]\s*(\d{2}|\d{4})$/) || v.match(/^(\d{2})(\d{2}|\d{4})$/);
+  if (!m || +m[1] < 1 || +m[1] > 12) return null;
+  return {m:+m[1], y:2000 + (+m[2] % 100)};
+}
+const luhn = s => [...s].reverse().reduce((n, c, i) => { let d = +c; if (i % 2 && (d *= 2) > 9) d -= 9; return n + d; }, 0) % 10 === 0;
+const amex = () => /^3[47]/.test(digits('card'));
+const rules = {
+  street:() => !$('street').value.trim() && 'Enter your street address',
+  zip:() => { const z = digits('zip'); return !z ? 'Enter your ZIP code' : z.length !== 5 && z.length !== 9 ? 'ZIP code must be 5 digits, like 10003' : !area(z) && `Seoul Table doesn’t deliver to ${z.slice(0, 5)}. Enter a ZIP code in Manhattan or Brooklyn.`; },
+  phone:() => { const p = digits('phone').replace(/^1(?=\d{10}$)/, ''); return !p ? 'Enter your mobile number' : p.length !== 10 && 'Mobile number must be 10 digits, like 212 555 0123'; },
+  slot:() => radio('when') === 'later' && !$('slot').value && 'Choose a delivery window',
+  pay:() => !radio('pay') && 'Choose a payment method',
+  card:() => { if (radio('pay') !== 'card') return; const c = digits('card'); return !c ? 'Enter your card number' : (c.length < 13 || c.length > 19 || !luhn(c)) && 'Card number doesn’t look right. Check it against your card.'; },
+  exp:() => { if (radio('pay') !== 'card') return; if (!$('exp').value.trim()) return 'Enter the expiry date'; const x = parseExp(), n = new Date(); return !x ? 'Expiry date must be a month and year, like 04/28' : x.y * 12 + x.m < n.getFullYear() * 12 + n.getMonth() + 1 && 'This card has expired. Use another card.'; },
+  cvc:() => { if (radio('pay') !== 'card') return; const c = digits('cvc'), n = amex() ? 4 : 3; return !c ? 'Enter the security code' : c.length !== n && `Security code must be ${n} digits`; },
+  coupon:() => !coupon && $('coupon').value.trim() && ($('coupon').getAttribute('aria-invalid') ? 'Correct or clear this coupon code' : 'Tap Apply to use this coupon, or clear the code')
+};
+const check = id => setErr(id, rules[id]() || '');
+Object.keys(rules).forEach(id => { if (id !== 'pay') $(id).addEventListener('input', () => { if ($(id).getAttribute('aria-invalid')) setErr(id, ''); }); });
+
+$('zip').addEventListener('input', () => { $('zip-ok').innerHTML = ''; });
+$('zip').addEventListener('change', () => {
+  const z = digits('zip'); if (!z) return; if (check('zip')) { say($('zip-e').textContent); return; }
+  $('zip-ok').innerHTML = ic(CHECK, 18) + `<span>We deliver to ${area(z)}</span>`;
+});
+$('exp').addEventListener('change', () => { const x = parseExp(); if (x) $('exp').value = String(x.m).padStart(2, '0') + '/' + String(x.y).slice(2); if ($('exp').value) if (check('exp')) say($('exp-e').textContent); });
+const group = c => /^3[47]/.test(c) ? [c.slice(0, 4), c.slice(4, 10), c.slice(10)].filter(Boolean).join(' ') : c.replace(/(.{4})(?=.)/g, '$1 ');
+$('card').addEventListener('input', () => { const el = $('card'); if (el.selectionStart === el.value.length) el.value = group(digits('card')); $('cvc-h').textContent = amex() ? 'On the front' : 'On the back'; });
+$('card').addEventListener('change', () => { $('card').value = group(digits('card')); });
+$('exp').addEventListener('input', e => { const el = $('exp'); if (/^\d{2}$/.test(el.value) && e.inputType && e.inputType.startsWith('insert')) el.value += '/'; });
+
+$('form').addEventListener('change', e => {
+  if (e.target.name === 'when'){ renderWhen(); setErr('slot', ''); }
+  if (e.target.id === 'slot') renderWhen();
+  if (e.target.name === 'pay'){ renderPay(); setErr('pay', ''); $('payNote').hidden = true; }
+  save();
+});
+
+/* Draft survives a reload. Card details are never stored. */
+const KEEP = ['street', 'unit', 'zip', 'phone', 'note'];
+function save(){ try { sessionStorage.setItem('bobgo-checkout', JSON.stringify(Object.fromEntries(KEEP.map(k => [k, $(k).value])))); } catch {} }
+function load(){ try { const d = JSON.parse(sessionStorage.getItem('bobgo-checkout') || '{}'); KEEP.forEach(k => { if (d[k]) $(k).value = d[k]; }); } catch {} }
+
+/* ---------- coupon ---------- */
+$('apply').onclick = () => {
+  if ($('apply').getAttribute('aria-disabled')) return;
+  const code = $('coupon').value.trim().toUpperCase().replace(/\s/g, '');
+  if (!code){ setErr('coupon', 'Enter a coupon code'); $('coupon').focus(); return; }
+  setErr('coupon', ''); $('apply').setAttribute('aria-disabled', 'true'); $('apply').textContent = 'Checking…';
+  setTimeout(() => {
+    $('apply').removeAttribute('aria-disabled'); $('apply').innerHTML = 'Apply<span class="vh"> coupon</span>';
+    if (busy || $('form').hidden) return;
+    const c = Object.hasOwn(COUPONS, code) && COUPONS[code], sub = totals().sub;
+    const bad = !c ? `We don’t recognize ${code}. Check the spelling and try again.` : c.expired ? `${code} expired on ${c.expired}. Try another code.` : c.min && sub < c.min ? `${code} needs ${money(c.min)} of food. Add ${money(c.min - sub)} more to use it.` : '';
+    if (bad){ setErr('coupon', bad); $('coupon').focus(); return; }
+    coupon = code; $('coupon').value = ''; renderMoney(); $('cpnOff').focus();
+    say(`${code} applied. You save ${money(totals().off)}. Total ${money(totals().total)}`);
+  }, 600);
+};
+$('cpnOff').onclick = () => { coupon = null; renderMoney(); $('coupon').focus(); say(`Coupon removed. Total ${money(totals().total)}`); };
+
+/* Enter never places an order by accident; it only applies a coupon. */
+$('form').addEventListener('submit', e => e.preventDefault());
+$('form').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+  e.preventDefault(); if (e.target.id === 'coupon') $('apply').click(); else e.target.dispatchEvent(new Event('change', {bubbles:true}));
+});
+
+/* ---------- messages ---------- */
+function say(t){ $('live').textContent = ''; setTimeout(() => { $('live').textContent = t; }, 50); }
+function note(id, head, body){
+  const n = $(id); n.innerHTML = ic(WARN, 22) + `<div><h2 id="${id}H">${head}</h2>${body}</div>`; n.hidden = false;
+  n.focus({preventScroll:true}); n.scrollIntoView({block: id === 'topNote' ? 'center' : 'start'});
+}
+$('topNote').addEventListener('click', e => { const a = e.target.closest('a'); if (a){ e.preventDefault(); const el = $(a.hash.slice(1)); el.focus({preventScroll:true}); (el.closest('.f') || el).scrollIntoView({block:'center'}); } });
+
+/* ---------- place order ---------- */
+function setBusy(on){
+  busy = on; $('lock').disabled = on; $('back').disabled = on;
+  $('place').setAttribute('aria-disabled', on);
+  $('place').innerHTML = on ? '<span class="spin" aria-hidden="true"></span>' + (radio('pay') === 'paypal' ? 'Waiting for PayPal…' : 'Placing order…') : 'Place order';
+}
+$('place').onclick = () => {
+  if (busy) return;
+  $('topNote').hidden = $('payNote').hidden = true;
+  const expired = refreshTimes();
+  const bad = Object.keys(rules).filter(id => check(id));
+  if (expired && bad.includes('slot')) setErr('slot', 'That time is no longer available. Choose a later one.');
+  document.title = (bad.length ? 'Error: ' : '') + 'Checkout - Bobgo';
+  if (bad.length){
+    note('topNote', bad.length === 1 ? 'Fix 1 thing to place your order' : `Fix ${bad.length} things to place your order`,
+      '<ul>' + bad.map(id => `<li><a href="#${id}">${$(id + '-e').querySelector('span').lastChild.textContent.replace(/[&<>]/g, '')}</a></li>`).join('') + '</ul>');
+    return;
+  }
+  orderKey = orderKey || 'k' + Date.now();   // a real client sends this so a retry can't create a second order
+  setBusy(true); say('Placing your order');
+  setTimeout(() => {
+    const r = navigator.onLine === false ? 'lost' : $('sim').value;
+    setBusy(false);
+    if (r === 'ok') return done();
+    $('sim').value = 'ok';                    // the next try succeeds
+    if (r === 'lost') return note('topNote', 'Your order wasn’t placed', '<p>The connection dropped and you haven’t been charged. Check your internet connection, then tap Place order again. Everything you entered is still here.</p>');
+    if (r === 'decline' && radio('pay') !== 'cash') return note('payNote', 'Your payment was declined',
+      `<p>${radio('pay') === 'card' ? 'Your bank declined the card' : 'PayPal declined the payment'}, and you haven’t been charged. Check the details or choose another payment method, then place your order again.</p>`);
+    if (r === 'sold'){
+      const it = cart.filter(i => !i.gone).pop(); it.gone = 'sold';
+      if (!count()) return emptyView(null, it.name);
+      renderItems(); renderMoney();
+      return note('topNote', `${it.name} just sold out`, `<p>We took it out of your order. Your new total is <b>${money(totals().total)}</b>, and you haven’t been charged. To go ahead without it, tap Place order again.</p>`);
+    }
+    done();
+  }, 1600);
+};
+
+/* ---------- other views ---------- */
+function show(name){
+  $('loading').hidden = true; $('form').hidden = $('bar').hidden = name !== 'form'; $('view').hidden = name === 'form';
+  $('proto').hidden = name !== 'form'; $('back').hidden = name !== 'form';
+}
+function view(html, title){ show('view'); $('view').innerHTML = html; document.title = title + ' - Bobgo'; scrollTo(0, 0); const h = $('view').querySelector('h1'); h.tabIndex = -1; h.focus(); }
+function openForm(){ clearTimeout(cancelTimer); show('form'); document.title = 'Checkout - Bobgo'; renderItems(); refreshTimes(); renderPay(); renderMoney(); scrollTo(0, 0); }
+
+function emptyView(undoId, sold){
+  view(`<h1>Your cart is empty</h1><p>${sold ? `${sold} just sold out, and it was the last item in your order. You haven’t been charged.` : 'You removed the last item.'} Add something from the menu to check out. Your address is saved.</p>
+    <button type="button" class="cta solo" id="v1">Browse the menu</button>${undoId ? '<div class="stack"><button type="button" class="btn2" id="v2">Undo remove</button></div>' : ''}`, 'Your cart is empty');
+  $('v1').onclick = menuView;
+  if (undoId) $('v2').onclick = () => { cart.find(i => i.id === undoId).gone = null; openForm(); focusKey('rem-' + undoId); };
+}
+function menuView(){
+  const has = count();
+  view(`<h1>Menu</h1><p>This prototype covers checkout only, so the menu isn’t built. ${has ? 'Your cart and details are saved.' : ''}</p><button type="button" class="cta solo" id="v1">${has ? 'Return to checkout' : 'Start again with 3 items'}</button>`, 'Menu');
+  $('v1').onclick = () => { if (!has){ cart = seed(); coupon = null; } openForm(); $('h1').focus(); };
+}
+$('back').onclick = menuView;
+
+function done(){
+  const t = totals(), pay = radio('pay'), asap = radio('when') === 'asap', n = new Date(), p = v => esc($(v).value.trim());
+  const no = 'BG-' + String(orderKey).slice(-5);
+  const when = asap ? `Today, ${range(plus(n, 25), plus(n, 40))}` : slotText();
+  const how = {card:`Card ending ${digits('card').slice(-4)}`, paypal:'PayPal', cash:'Cash to the courier'}[pay];
+  const later = {card:'Your card is charged when they accept.', paypal:'PayPal is charged when they accept.', cash:`Have ${money(t.total)} ready for the courier.`}[pay];
+  const lines = cart.filter(i => !i.gone).map(i => `${i.qty} × ${i.name}`).join('<br>');
+  view(`<p class="tag">${ic(CHECK)}Order placed</p><h1>Arriving ${when.replace(/^(\w+), (.*)$/, (_, d, w) => `${d.toLowerCase()}, <span style="display:inline-block">${w}</span>`)}</h1>
+    <p id="stat">Waiting for Seoul Table to accept your order, usually within 2 minutes. ${later}</p>
+    <div class="panel" id="cx"><h2>Changed your mind?</h2><p>You can cancel for free until the restaurant accepts.</p><div class="stack"><button type="button" class="btn2" id="c1">Cancel order</button></div></div>
+    <dl class="facts"><div><dt>Order number</dt><dd>${no}</dd></div><div><dt>Deliver to</dt><dd>${p('street')}${p('unit') ? ', ' + p('unit') : ''}<br>${area(digits('zip'))} ${digits('zip').slice(0, 5)}</dd></div>${p('note') ? `<div><dt>Note for the courier</dt><dd>${p('note')}</dd></div>` : ''}
+    <div><dt>Receipt and updates by text</dt><dd>${p('phone')}</dd></div><div><dt>From Seoul Table</dt><dd>${lines}</dd></div><div><dt>Total</dt><dd class="num">${money(t.total)}, ${how}</dd></div></dl>`, 'Order placed');
+  ['card', 'exp', 'cvc'].forEach(k => { $(k).value = ''; }); orderKey = null;
+  const cx = $('cx'), first = cx.innerHTML;
+  const ask = () => { $('c1').onclick = () => {
+    cx.innerHTML = '<h2 tabindex="-1" id="cq">Cancel this order?</h2><p>The restaurant won’t make your food, and you won’t be charged.</p><div class="stack"><button type="button" class="btn2" id="cy">Yes, cancel order</button><button type="button" class="btn2" id="cn">No, keep it</button></div>';
+    $('cq').focus();
+    $('cn').onclick = () => { cx.innerHTML = first; ask(); $('c1').focus(); };
+    $('cy').onclick = () => { clearTimeout(cancelTimer); view(`<h1>Order cancelled</h1><p>Order ${no} was cancelled and you haven’t been charged. Your cart is still here if you want to order again.</p><button type="button" class="cta solo" id="v1">Return to checkout</button>`, 'Order cancelled'); $('v1').onclick = () => { openForm(); $('h1').focus(); }; };
+  }; };
+  ask();
+  cancelTimer = setTimeout(() => {
+    const had = cx.contains(document.activeElement);
+    $('stat').textContent = 'Seoul Table accepted your order. ' + (pay === 'cash' ? later : `${money(t.total)} was charged to ${pay === 'card' ? 'your card' : 'PayPal'}.`);
+    cx.innerHTML = '<h2 tabindex="-1" id="cq">Need to change something?</h2><p>The restaurant has accepted, so call support using the number below.</p>'; if (had) $('cq').focus();
+    say($('stat').textContent);
+  }, 12e4);
+}
+
+/* ---------- prototype controls ---------- */
+$('fill').onclick = () => {
+  Object.entries({street:'214 E 9th St', unit:'Apt 3B', zip:'10003', phone:'212 555 0123', card:'4242 4242 4242 4242', exp:'04/' + String(new Date().getFullYear() + 2).slice(2), cvc:'123'}).forEach(([k, v]) => { $(k).value = v; setErr(k, ''); });
+  $('pay').checked = true; setErr('pay', ''); renderPay(); $('zip').dispatchEvent(new Event('change', {bubbles:true})); say('Sample details filled in');
+};
+
+/* ---------- start ---------- */
+load();
+document.querySelector(isOpen(new Date()) ? '#asap' : '#later').checked = true;
+setTimeout(() => { openForm(); if ($('zip').value) $('zip').dispatchEvent(new Event('change')); }, 700);
+})();
+</script>
+</body>
+</html>

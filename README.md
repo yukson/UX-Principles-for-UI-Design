@@ -4,14 +4,19 @@ UX principles to follow when designing UI. An agent skill for designing, buildin
 
 Each rule carries an evidence grade, and every source is listed with a note on how thoroughly it was read.
 
+## Does it improve results?
+
+Not shown yet. In a small blind comparison on 2026-12-29, screens made with the skill won one of three comparisons and lost two. Current AI models already handled basics such as contrast and labels without it. The skill now puts tracing the user's work first, and that revision has not been tested. See [the full results](evaluation/2026-12-29/README.md).
+
 ## Example
 
-![Two login screens shown side by side: without the skill, and with it](examples/login/comparison.png)
+![Two login screens shown side by side: one with common habits, one with the rules applied](examples/login/comparison.png)
 
-The same login screen designed without and with these rules. This is an illustration, not a benchmark. See [what changed and why](examples/login/README.md). A [Korean version](examples/login/ko/README.md) is also available.
+This example explains some of the rules. One AI model made both screens for that purpose, so it is **not** a before-and-after result of using the skill. See [the details](examples/login/README.md) or the [Korean version](examples/login/ko/README.md).
 
 ## What it covers
 
+- Task flow: known data, next steps, interruptions, and bulk work
 - Layout, typography, and color, including Korean text
 - Components, forms, navigation, search, tables, and charts
 - Differences between web and mobile
@@ -65,7 +70,7 @@ skills/ux-principles-for-ui-design/
 - Conflict counts cover only the sources collected here, not the whole literature.
 - Some studies are old, small, or limited to English text.
 - The legal and accessibility summaries do not replace the official texts, and are not legal advice.
-- The skill has not been benchmarked against a baseline.
+- No benefit over a baseline has been shown. The one test so far was small, and used an AI reviewer instead of real users.
 
 The guidance is paraphrased. The original publications belong to their respective owners.
 

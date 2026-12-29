@@ -1,0 +1,50 @@
+# Task Flow: What the Work Needs Around the Screen
+
+Read this before drawing a new screen or flow. A screen can pass every contrast and label check and still waste people's time because it ignores what happens before and after it.
+
+Most of this file is [D]: working questions, not findings. They were added after a small blind test in which screens lost mainly on gaps like these. Skip any question that does not fit, and do not add features only to satisfy the list.
+
+## 1. Who arrives, and with what?
+
+- Is this person new, returning, or both? Decide it, state it, and design the more common case first. [D]
+- Within one process, do not ask for the same information twice. [B] [WCAG22] [KRDS2024]
+- Across visits, what does the product already know, such as addresses, payment methods, or past choices? Offer it, visible and easy to change. [D]
+- How few steps does the common case need? A returning user with nothing to change should reach the main action almost at once. [D]
+- Using known data is not permission to preselect consent or paid extras. See `ethical-design.md`.
+
+## 2. What does the next step need?
+
+- Follow the item after this screen: who handles it next, and what must they know? Ask for that at the moment it is created, not on a separate screen later. [D]
+- When a status changes, check what the new status implies, such as a reference number, a date, a reason, or a message to someone. Ask for it there, or show clearly that it is missing. [D]
+- Say what will happen outside the screen, such as an email being sent, before it happens. An undo cannot recall it. [D]
+
+## 3. What survives an interruption?
+
+List the state the user builds up: typed text, choices, applied codes, selections, filters, scroll position. For each, decide what happens on:
+
+- reload, back, and returning later
+- a failed request and a retry
+- searching, filtering, sorting, or changing page while items are selected
+- a price, stock, or permission change made by someone else
+
+Keep the state by default. If it must be lost, say so. Never change a total or a selection silently. Do not store card numbers or passwords to achieve this. [D]
+
+## 4. What is half done?
+
+- Look for input that was typed but not applied, selected but not saved, or edited but not submitted. When the user moves on, apply it, or stop and ask. [D]
+- After a failure, let people retry with what they already gave, and offer another way to finish. [D]
+
+## 5. What about many, and what about odd input?
+
+- If one item can be handled, will someone need to handle twenty? Show how many are selected, including those out of view, and report partial failures item by item. [D]
+- Search by what people have in hand: any identifier on the screen, with or without prefixes, spaces, or a particular name order. [D]
+- Accept codes and numbers with stray spaces or different letter case. [A] [Seckler2014]
+
+## 6. Where could the design get in the way?
+
+- Messages must not cover the control the user needs next. Keep an undo available long enough to notice the mistake. [D]
+- Every extra screen needs a reason that helps the user. Put consequences and alternatives on the screen where the decision is made. [D]
+
+## Before finishing
+
+Walk through the flow three times in a browser if one is available: as a returning user in a hurry, as someone who makes a mistake at each step, and as someone interrupted halfway. Fix what you find.

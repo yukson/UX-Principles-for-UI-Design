@@ -5,21 +5,25 @@ description: UX principles to follow when designing UI. Design, build, and revie
 
 # UX Principles for UI Design
 
-Make interfaces that people can use, and be honest about how strong the reason for each decision is. Many popular UX "laws" have weak or contested support, so this skill separates what was measured from what is convention.
+Make interfaces that let people finish real work, and be honest about how strong the reason for each decision is.
+
+You probably know the basics already: labels, contrast, focus, error text. Do them, but do not spend most of your effort there. In a small blind test, screens made with an earlier edition of this skill passed the basics but lost two of three comparisons on the work itself, for example by asking returning customers for details the product should already have. Put your attention on the task first.
 
 ## Workflow
 
-1. **Frame the task.** Identify the user, their main goal on this screen, the platform (web, app, or both), and the content language. Make a sensible assumption and state it when a detail is missing; ask only if the answer would change the design.
-2. **Pick one primary action** for the screen. If there seem to be two, split the screen or demote one.
-3. **Read the references you need** from the table below. Do not load them all.
-4. **Design every state**, not only the ideal one: loading, empty, error, partial, success, disabled, long text, and small screen. Missing states cause many real usability failures.
-5. **Check the result** against the quality gate at the end of this file. Use `scripts/contrast.py` for colors instead of judging contrast by eye.
-6. **Explain key decisions briefly.** Name the reason, and its evidence grade when it matters.
+1. **Frame the task.** Identify the user, their goal, the platform (web, app, or both), and the content language. State your assumption when a detail is missing; ask only if the answer would change the design.
+2. **Trace the work.** For a new screen or flow, read `references/task-flow.md` and answer its questions before layout: who arrives and what the product already knows, what the next step needs, what survives an interruption, what can be left half done, and what happens with many items.
+3. **Pick one primary action** for each screen. If there seem to be two, split the screen or demote one.
+4. **Read only the other references you need** from the table below.
+5. **Design the states** this task can reach: loading, empty, error, partial, success, long text, and small screen.
+6. **Walk through it** as a returning user, as someone who makes mistakes, and as someone interrupted. Then use the quality gate. Check colors with `scripts/contrast.py`.
+7. **Explain key decisions briefly**, with an evidence grade when it matters.
 
 ## Which reference to read
 
 | Task | File |
 |---|---|
+| Any new screen or flow: known data, next steps, interruptions, bulk work | `references/task-flow.md` |
 | Spacing, hierarchy, type, color, Korean text | `references/layout-type-color.md` |
 | Buttons, modals, tabs, toasts, empty states, loading, motion | `references/components.md` |
 | Forms, validation, error messages, login, checkout | `references/forms.md` |
@@ -47,30 +51,22 @@ Use these unless the brand, platform, or user says otherwise.
 
 | Item | Default | Grade |
 |---|---|---|
-| Body text | 16px minimum; 17px for Korean | B |
-| Line height | 1.5 (1.5-1.6 for Korean) | B/A |
+| Body text | 16px minimum; 17px for Korean, line height 1.5-1.6 | B/A |
 | Line length | Up to 80 Latin or 40 CJK characters; aim for 30-40 in Korean | B/A |
-| Text contrast | 4.5:1; 3:1 for text of 18pt+, or 14pt+ bold | B |
-| Component and icon contrast | 3:1 | B |
-| Touch target | 44x44 CSS px or larger; 48dp on Android | B/C |
-| Spacing | 8px steps, 4px for fine adjustment | B |
-| Primary buttons | One per screen | B |
+| Contrast | Text 4.5:1; large text, components, and icons 3:1 | B |
+| Touch target | 44x44 CSS px; 48dp on Android. Dense mouse-first tools may go smaller, never under 24px | B/C |
 | Form layout | One column, label above the field | A |
 | Feedback | React within 0.1s; show progress past 1s | C |
-| Transitions | 100-500ms, shorter when frequent | C |
 
-## Core rules
+## Judgment calls
 
-1. **Show system status.** Respond to every action, in proportion to its importance. [C]
-2. **Let people undo.** Prefer undo to confirmation. Repeated warnings lose attention, so save confirmation for serious, irreversible actions. [A/C]
-3. **Prevent errors first**, then explain what happened and how to fix it. Never erase what the user typed. [A/B]
-4. **Keep needed information visible** so people do not carry it between screens. [C]
-5. **Be familiar and simple.** People judged sites that were visually simple and typical of their category as more attractive. [A]
-6. **Make clickable things look clickable.** Weak signifiers slowed people down. [C]
-7. **Label icons.** Icon-only interfaces performed much worse at first use. [A]
-8. **Group related items and keep density even.** Do not rely on alignment or white space alone to make things findable. [A]
-9. **Never use color alone** to carry meaning. [B]
-10. **Respect choice.** Declining, cancelling, and leaving must be as easy as accepting. [B]
+These are the places where a familiar habit is often the weaker choice.
+
+1. **Prefer undo to confirmation.** Repeated warnings lose attention, so save confirmation for serious, irreversible actions. [A/C]
+2. **Be familiar before being original.** People judged sites that were visually simple and typical of their category as more attractive. [A]
+3. **Label icons.** Icon-only interfaces performed much worse at first use. [A]
+4. **Keep density even.** Alignment and white space alone do not make things findable. [A]
+5. **Respect choice.** Declining, cancelling, and leaving must be as easy as accepting, even when the business wants to keep people. [B]
 
 ## Claims to avoid
 
@@ -106,13 +102,18 @@ Severity: **Blocker** (task cannot be finished, or an accessibility failure that
 
 ## Quality gate
 
-- [ ] The main task and primary action are obvious
+The work:
+
+- [ ] The common case is short, and known information is not asked for again
+- [ ] What the next step needs is asked for, or clearly shown as missing
+- [ ] Choices, input, and selections survive reload, failure, and searching, or the user is told
+- [ ] Nothing typed or selected is silently ignored
+- [ ] Mistakes can be undone or corrected without starting over
+
+The basics:
+
 - [ ] Contrast was calculated, and meaning does not depend on color
-- [ ] Everything works by keyboard, with visible focus; gestures and drags have a button alternative
-- [ ] Touch targets are at least 44px
-- [ ] Every field has a visible label; placeholders are only hints
-- [ ] Errors say what happened and how to fix it, and keep the input
-- [ ] Loading, empty, error, and success states exist
-- [ ] Content works at 320px width and at 200% text size
-- [ ] Motion respects `prefers-reduced-motion`
+- [ ] Everything works by keyboard with visible focus, and gestures have a button alternative
+- [ ] Every field has a visible label, and errors say how to fix the problem
+- [ ] Content works at 320px width and at 200% text size, and motion respects `prefers-reduced-motion`
 - [ ] No preselected paid or consent options, hidden costs, or obstructed cancellation

@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFCF33">
+<title>Subscription - Noriter</title>
+<!--
+  Front-end prototype. Every server response is simulated in request().
+  Prototype controls (other account states, forced failures) appear beside the
+  app on wide windows, or below it on a phone when the URL ends in ?demo.
+  Assumptions to confirm: prices, no refund for unused days, pause of 1-3 months,
+  upgrades start now, cheaper and yearly plans start on the next payment date.
+-->
+<style>
+:root{
+  --ink:#1B1F3B; --muted:#565B76; --line:#DCDEE8; --edge:#777C97;
+  --sun:#FFCF33; --sun-soft:#FFF6D6; --quiet:#E7E9F2; --paper:#fff;
+  --bad:#A8231B; --bad-soft:#FDECEA; --good:#0B6245; --good-soft:#E4F5ED; --focus:#2446D8;
+  --display:ui-rounded,"SF Pro Rounded","Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--quiet);color:var(--ink);font:1rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:break-word}
+h1,h2,p,ul,dl,dd,fieldset{margin:0;padding:0}
+fieldset{border:0;min-width:0}
+ul{list-style:none}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+svg{flex:none}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+h1:focus{outline:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.stage{display:flex;justify-content:center;gap:32px;align-items:flex-start}
+#app{width:100%;max-width:480px;min-height:100vh;min-height:100dvh;background:var(--paper);padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+.pad{padding-left:20px;padding-right:20px}
+
+/* Plan panel */
+.plan{background:var(--sun);padding:16px 20px 24px}
+.plan.quiet{background:var(--quiet)}
+.brand{display:flex;align-items:center;gap:8px;font:700 1.125rem/1.3 var(--display)}
+.plan h1{font:700 1rem/1.5 system-ui,sans-serif;margin-top:20px}
+.plan .name{font:800 2.5rem/1.1 var(--display);letter-spacing:-.02em;margin-top:4px}
+.plan .price{font-size:1.125rem;margin-top:4px}
+.next{border-top:2px solid var(--ink);margin-top:20px;padding-top:12px}
+.next dt{font-weight:400}
+.next dd{font:700 1.375rem/1.3 var(--display)}
+.next p{margin-top:4px}
+.plan .btn{margin-top:20px}
+.under{margin-top:8px}
+
+/* Rows */
+.rows{border-bottom:1px solid var(--line)}
+.rows li+li{border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 20px;background:none;border:0;text-align:left}
+.row>span{flex:1;min-width:0}
+.row b,.row small{display:block}
+.row small{font-size:.9375rem;color:var(--muted)}
+.row:active{background:var(--quiet)}
+@media(hover:hover){.row:hover{background:#F5F6FA}.link:hover{text-decoration-thickness:2px}}
+.help{margin-top:20px}
+a,.link{color:var(--ink);text-decoration:underline;text-underline-offset:3px;font-weight:600}
+.link{background:none;border:0;padding:0;min-height:44px;text-align:left}
+.help a{display:inline-flex;align-items:center;min-height:44px}
+
+/* Inner screens */
+.bar{padding:8px 8px 0}
+.back{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 12px 0 8px;background:none;border:0;font-weight:600;border-radius:8px}
+.view .pad h1{font:800 1.75rem/1.2 var(--display);letter-spacing:-.01em;margin:8px 0 8px;text-wrap:balance}
+.view h2{font:700 1.125rem/1.4 var(--display);margin:24px 0 8px}
+.lead+*{margin-top:20px}
+.hint{color:var(--muted)}
+
+/* Buttons */
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;padding:12px 16px;border:2px solid var(--ink);border-radius:14px;background:var(--ink);color:#fff;font-weight:700;text-align:center}
+.btn.alt{background:transparent;color:var(--ink)}
+.btn:active{transform:translateY(1px)}
+.btn[aria-disabled=true]{cursor:progress}
+.acts{display:grid;gap:12px;margin-top:24px}
+.spin{width:18px;height:18px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s .8s linear infinite}
+@keyframes s{to{transform:rotate(1turn)}}
+
+/* Messages */
+.msg{display:flex;gap:10px;padding:14px 16px;border-radius:12px;background:var(--good-soft);border:1px solid var(--good)}
+.msg.bad{background:var(--bad-soft);border-color:var(--bad)}
+.msg>svg{margin-top:2px;color:var(--good)}
+.msg.bad>svg{color:var(--bad)}
+.msg b{display:block}
+.msg div{min-width:0}
+.plan .msg{margin-top:16px}
+.flash{padding:16px 20px;border-bottom:1px solid var(--line)}
+#err:not(:empty){margin-top:20px}
+
+/* Choices */
+.choice{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;min-height:52px;border:1px solid var(--edge);border-radius:14px;cursor:pointer}
+.choice+.choice{margin-top:12px}
+.choice input{appearance:none;flex:none;width:22px;height:22px;margin:1px 0 0;border:2px solid var(--edge);border-radius:50%;background:#fff}
+.choice input:checked{border:7px solid var(--ink)}
+.choice:has(input:checked){box-shadow:0 0 0 2px var(--ink);border-color:var(--ink);background:var(--sun-soft)}
+.choice:has(:focus-visible){outline:3px solid var(--focus);outline-offset:4px}
+.choice input:focus-visible{outline:none}
+.choice>span{flex:1;min-width:0}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;font-weight:700}
+.choice small{display:block;font-size:.9375rem;color:var(--muted)}
+.tight .choice{align-items:center;padding:10px 14px}
+.tight .choice+.choice{margin-top:8px}
+.tight .choice input{margin:0}
+
+/* Summaries */
+.sum{border-top:1px solid var(--line)}
+.sum>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.sum dt{color:var(--muted)}
+.sum dd{font-weight:600;text-align:right;margin-left:auto}
+.facts li{position:relative;padding-left:20px}
+.facts li+li{margin-top:8px}
+.facts li::before{content:"";position:absolute;left:2px;top:.6em;width:7px;height:7px;border-radius:50%;background:var(--ink)}
+.box{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.box .row{padding:12px 16px}
+.box .row:focus-visible{outline-offset:-3px}
+
+/* Form */
+.field{margin-top:20px}
+.field label,legend{display:block;font-weight:600;padding:0;margin-bottom:4px}
+.field .hint{font-size:.9375rem;margin-bottom:6px}
+.field input,.field textarea{width:100%;min-height:52px;padding:12px 14px;border:1px solid var(--edge);border-radius:12px;background:#fff}
+.field .short{max-width:10rem}
+.field [aria-invalid=true]{border:2px solid var(--bad)}
+.ferr{color:var(--bad);font-weight:600;margin:6px 0;display:flex;gap:6px}
+.ferr svg{margin-top:3px}
+.ferr:empty{display:none}
+
+.sk{background:var(--quiet);border-radius:8px;height:20px;margin-top:16px}
+.plan .sk{background:#E9B91F}
+
+/* Prototype panel */
+.demo{display:none;width:280px;margin-top:24px;padding:20px;background:#fff;border:1px dashed var(--edge);border-radius:14px;font-size:.9375rem}
+.demo h2{font-size:1rem}
+.demo button{display:block;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;text-align:left;background:#fff;border:1px solid var(--edge);border-radius:8px}
+.demo label{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:8px}
+.demo input{width:20px;height:20px;flex:none}
+.demo p{margin-top:8px}
+@media(min-width:840px){.demo{display:block;position:sticky;top:24px}}
+.show-demo .demo{display:block}
+@media(max-width:839px){.show-demo .stage{flex-direction:column;align-items:center;gap:0}.show-demo #app{min-height:0}.show-demo .demo{width:calc(100% - 32px);max-width:448px;margin:24px 16px}}
+@media(prefers-reduced-motion:no-preference){.view{animation:in .18s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+@media(prefers-reduced-motion:reduce){.spin{animation-duration:3s}.btn:active{transform:none}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <main id="app"></main>
+  <aside class="demo" aria-label="Prototype controls">
+    <h2>Prototype controls</h2>
+    <p>Not part of the product. Load an account state:</p>
+    <button data-demo="active">Active</button>
+    <button data-demo="pastdue">Payment declined</button>
+    <button data-demo="paused">Paused</button>
+    <button data-demo="cancelled">Cancelled, time left</button>
+    <button data-demo="ended">Ended, on Free</button>
+    <button data-demo="loaderror">Screen fails to load</button>
+    <label><input type="checkbox" id="fail"> Make requests fail</label>
+    <p>Card that works: 5555 5555 5555 4444<br>Card that is declined: 4000 0000 0000 0002<br>Any future date and any 3 digits.</p>
+  </aside>
+</div>
+<div id="live" class="sr" role="status"></div>
+<noscript>Turn on JavaScript to manage your subscription.</noscript>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s), app = $('#app');
+
+/* ---------- Data ---------- */
+const PLANS = {
+  lite:       {name:'Lite',              price:5.99,   per:'month', blurb:'Ad-free on one phone. No downloads.'},
+  individual: {name:'Individual',        price:10.99,  per:'month', blurb:'Ad-free on all your devices, with downloads.', dl:true},
+  yearly:     {name:'Individual yearly', price:109.90, per:'year',  blurb:'Same as Individual, paid once a year. $21.98 less than 12 monthly payments.', dl:true},
+  family:     {name:'Family',            price:17.99,  per:'month', blurb:'Individual for up to 6 people, each with their own account.', dl:true}
+};
+const USER = {email:'mina@example.com', playlists:38, downloads:214};
+const day = n => { const d = new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+n); return d; };
+const addMonths = (d, n) => { const r = new Date(d); const k = r.getDate(); r.setDate(1); r.setMonth(r.getMonth()+n);
+  r.setDate(Math.min(k, new Date(r.getFullYear(), r.getMonth()+1, 0).getDate())); return r; };
+const fmt = d => d.toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}).replace(/ /g, '\u00a0');
+const usd = n => '$' + n.toFixed(2);
+const per = p => `${usd(p.price)} a ${p.per}`;
+const period = p => p.per === 'year' ? 12 : 1;
+
+let sub, notice = null, loadFails = false, loading = true;
+function seed(status) {
+  const next = status === 'pastdue' ? day(-3) : status === 'paused' ? day(-10) : status === 'ended' ? day(-5) : day(16);
+  const paid = [1,2,3,4,5,6].map(i => ({date:addMonths(next,-i), plan:'Individual', amount:10.99, card:'Visa 4242', ok:true}));
+  if (status === 'pastdue') paid.unshift({date:next, plan:'Individual', amount:10.99, card:'Visa 4242', ok:false});
+  sub = {status, plan:'individual', next, scheduled:null, card:{brand:'Visa', last4:'4242', exp:'08/28'}, paid,
+         grace: day(7), restart: status === 'paused' ? addMonths(next, 2) : null, reasonSent:false};
+}
+const plan = () => PLANS[sub.plan];
+const card = () => `${sub.card.brand} ending ${sub.card.last4}`;
+const pay = amount => sub.paid.unshift({date:day(0), plan:plan().name, amount, card:`${sub.card.brand} ${sub.card.last4}`, ok:true});
+
+/* What a plan switch costs and when it starts */
+function quote(id) {
+  const to = PLANS[id], from = plan();
+  if (sub.status === 'ended') return {now:true, due:to.price, next:addMonths(day(0), period(to))};
+  if (from.per === 'year' || to.per === 'year' || to.price < from.price) return {now:false, due:0, next:sub.next};
+  const total = Math.round((sub.next - addMonths(sub.next,-1))/864e5), left = Math.max(1, Math.round((sub.next - day(0))/864e5));
+  return {now:true, due:Math.round((to.price-from.price)*left/total*100)/100, left, next:sub.next};
+}
+
+/* ---------- Simulated server ---------- */
+const request = (declined) => new Promise((ok, no) => setTimeout(() => {
+  if (!navigator.onLine || $('#fail').checked) no('network'); else if (declined) no('declined'); else ok();
+}, 1100));
+
+/* ---------- Small pieces ---------- */
+const ico = (d, s=22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const CHEV = ico('<path d="m9 5 7 7-7 7"/>'), BACK = ico('<path d="m15 5-7 7 7 7"/>');
+const OK = ico('<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 9.5"/>');
+const WARN = s => ico('<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.1"/>', s);
+const LOGO = `<svg width="30" height="26" viewBox="0 0 30 26" fill="none" stroke="#1B1F3B" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M3 23v-6M9 23V10M15 23V3c1 11 5 19 12 20"/></svg>`;
+const msg = (title, text, bad) => `<div class="msg${bad?' bad':''}">${bad?WARN():OK}<div><b>${title}</b>${text}</div></div>`;
+const row = (to, title, detail) => `<button class="row" data-go="${to}"><span><b>${title}</b>${detail?`<small>${detail}</small>`:''}</span>${CHEV}</button>`;
+const btn = (act, label, alt) => `<button type="button" class="btn${alt?' alt':''}" data-act="${act}">${label}</button>`;
+const inner = (title, body) => `<div class="view"><div class="bar"><button class="back" data-act="back">${BACK}Back</button></div><div class="pad"><h1 tabindex="-1">${title}</h1>${body}</div></div>`;
+const helpLink = `<p class="help">Need a person? <a href="mailto:help@noriter.example?subject=Subscription">Email billing help</a></p>`;
+
+/* ---------- Views ---------- */
+const canSwitch = () => sub.status === 'active' || sub.status === 'ended';
+const V = {
+  home() {
+    if (loading) return `<div aria-busy="true"><section class="plan"><div class="brand">${LOGO}Noriter</div><h1 tabindex="-1">Subscription</h1><p class="sr">Loading your subscription</p><div class="sk" style="width:60%;height:40px"></div><div class="sk" style="width:40%"></div><div class="sk" style="width:75%;height:52px"></div></section><div class="pad">${'<div class="sk" style="height:40px;margin-top:24px"></div>'.repeat(4)}</div></div>`;
+    if (loadFails) return `<section class="plan quiet"><div class="brand">${LOGO}Noriter</div><h1 tabindex="-1">Subscription</h1>${msg('We couldn’t load your subscription','Your plan and payments haven’t changed. Check your connection and try again.',true)}${btn('reload','Try again')}</section><div class="pad">${helpLink}</div>`;
+    const p = plan(), s = sub.status, sch = sub.scheduled && PLANS[sub.scheduled];
+    let name = p.name, price = per(p), body = '', act = '', under = '';
+    const next = (label, value, note) => `<dl class="next"><dt>${label}</dt><dd>${value}</dd></dl>${note?`<p class="under">${note}</p>`:''}`;
+    if (s === 'active') {
+      const n = sch || p;
+      body = sch
+        ? next(`Switching to ${sch.name}`, fmt(sub.next), `You’ll pay ${usd(n.price)} with ${card()} that day. ${p.name} works until then.`)
+        : next('Next payment', `${usd(n.price)} on ${fmt(sub.next)}`, `Paid with ${card()}. Renews every ${p.per} until you cancel.`);
+      act = sch ? btn('unschedule', `Stay on ${p.name}`) : `<button class="btn" data-go="plans">Change plan</button>`;
+    } else if (s === 'pastdue') {
+      body = msg('Your last payment was declined', `Your bank declined ${usd(p.price)} on ${card()} on ${fmt(sub.next)}. Update your payment method by ${fmt(sub.grace)} to keep ${p.name}.`, true);
+      act = `<button class="btn" data-go="payment">Update payment method</button>`;
+    } else if (s === 'pausing') {
+      body = next('Pause starts', fmt(sub.next), `${p.name} works until then. Payments restart on ${fmt(sub.restart)} at ${per(p)}. We’ll email you 3 days before.`);
+      act = btn('unpause', 'Undo pause');
+    } else if (s === 'paused') {
+      price = 'Paused. You’re using Noriter Free.';
+      body = next('Payments restart', `${usd(p.price)} on ${fmt(sub.restart)}`, `Paid with ${card()}. We’ll email you 3 days before.`);
+      act = btn('restart', `Restart now for ${usd(p.price)}`);
+    } else if (s === 'cancelled') {
+      price = 'Cancelled. No more payments.';
+      body = next(`${p.name} works until`, fmt(sub.next), `Then you move to Noriter Free. If you resume, you’ll pay ${usd(p.price)} on ${fmt(sub.next)}, then every ${p.per}.`);
+      act = btn('resume', 'Resume subscription');
+    } else {
+      name = 'Noriter Free'; price = 'No payments';
+      body = `<p class="under">You can listen with ads. Your ${USER.playlists} playlists are still in your account.</p>`;
+      act = `<button class="btn" data-go="plans">See paid plans</button>`;
+    }
+    const rows = [];
+    if (s === 'active' && sch) rows.push(row('plans','Change plan','See all plans'));
+    if (s !== 'pastdue') rows.push(row('payment','Payment method', `${card()}, expires ${sub.card.exp}`));
+    if (s === 'active' && !sch) rows.push(row('pause','Pause payments','Take a break for 1 to 3 months'));
+    rows.push(row('history','Past payments', `Last: ${usd((sub.paid.find(x=>x.ok)).amount)} on ${fmt(sub.paid.find(x=>x.ok).date)}`));
+    if (s !== 'cancelled' && s !== 'ended') rows.push(row('cancel','Cancel subscription',''));
+    return `<div class="view"><section class="plan${/paus|cancel|ended/.test(s)?' quiet':''}"><div class="brand">${LOGO}Noriter</div>
+      <h1 tabindex="-1">Subscription</h1><p class="name">${name}</p><p class="price">${price}</p>${body}${act}<div id="err" role="alert"></div></section>
+      ${notice?`<div class="flash">${msg(notice[0], notice[1])}</div>`:''}
+      <ul class="rows">${rows.map(r=>`<li>${r}</li>`).join('')}</ul><div class="pad">${helpLink}</div></div>`;
+  },
+
+  plans() {
+    if (!canSwitch()) return null;
+    const ended = sub.status === 'ended', sel = ended ? null : sub.scheduled || sub.plan;
+    return inner(ended ? 'Choose a plan' : 'Change plan', `<p class="lead">You’ll see the exact cost and start date before anything changes. Prices include tax.</p>
+      <form novalidate data-form="plans"><fieldset aria-describedby="planerr"><legend class="sr">Plan</legend>
+      ${Object.entries(PLANS).map(([id,p]) => `<label class="choice"><input type="radio" name="plan" value="${id}"${id===sel?' checked':''}><span><span class="top"><span>${p.name}</span><span>${per(p)}</span></span>${!ended&&id===sub.plan?'<b>Your plan now</b>':''}${id===sub.scheduled?`<b>Starts ${fmt(sub.next)}</b>`:''}<small>${p.blurb}</small></span></label>`).join('')}
+      </fieldset><p class="ferr" id="planerr" role="alert"></p><div class="acts"><button class="btn">Review change</button></div></form>
+      ${ended?'':`<p class="help">Prefer Noriter Free? <button class="link" data-go="cancel">Cancel your subscription</button></p>`}`);
+  },
+
+  review(id) {
+    const to = PLANS[id], from = plan(), ended = sub.status === 'ended';
+    if (!to || !canSwitch() || (!ended && id === sub.plan)) return null;
+    const q = quote(id), d = fmt(q.next), facts = [];
+    if (!ended) {
+      facts.push(q.now ? `${to.name} starts right away.` : `${from.name} works until ${d}. Then ${to.name} starts.`);
+      if (from.dl && !to.dl) facts.push(`Your ${USER.downloads} downloaded songs stop playing offline on ${d}. They stay in your library.`);
+      if (id === 'lite') facts.push('You can listen on one phone only.');
+      if (sub.plan === 'family') facts.push(`Everyone else on your Family plan moves to Noriter Free on ${d}.`);
+      if (!q.now) facts.push(`You can undo this any time before ${d}.`);
+    }
+    if (id === 'family') facts.push('We’ll email you a link to invite up to 5 people.');
+    return inner(ended ? `Start ${to.name}` : `Switch to ${to.name}`, `<dl class="sum">
+      <div><dt>Pay today</dt><dd>${usd(q.due)}</dd></div>
+      <div><dt>${q.now?'Next payment':'First payment'}</dt><dd>${usd(to.price)} on ${d}</dd></div>
+      <div><dt>After that</dt><dd>${usd(to.price)} every ${to.per}</dd></div>
+      <div><dt>Payment method</dt><dd>${card()}</dd></div></dl>
+      ${!ended&&q.now?`<p class="hint under">Today’s payment is the price difference for the ${q.left} days left before ${d}.</p>`:''}
+      ${facts.length?`<h2>What changes</h2><ul class="facts">${facts.map(f=>`<li>${f}</li>`).join('')}</ul>`:''}
+      <p class="under">Renews every ${to.per} until you cancel.</p>
+      <div id="err" role="alert"></div>
+      <div class="acts">${btn('switch', q.now ? `${ended?'Start':'Switch'} and pay ${usd(q.due)}` : `Switch on ${d}`)}</div>`);
+  },
+
+  payment() {
+    const due = sub.status === 'pastdue', p = sub.scheduled ? PLANS[sub.scheduled] : plan();
+    const when = due ? `We’ll charge the missed ${usd(p.price)} to this card when you save it.`
+      : sub.status === 'cancelled' || sub.status === 'ended' ? 'You have no upcoming payments, so nothing will be charged.'
+      : `You won’t be charged today. We’ll use this card on ${fmt(sub.restart || sub.next)} for ${usd(p.price)}.`;
+    const f = (id, label, hint, attrs, cls='') => `<div class="field"><label for="${id}">${label}</label>${hint?`<p class="hint" id="${id}-h">${hint}</p>`:''}<p class="ferr" id="${id}-e"></p><input class="${cls}" id="${id}" name="${id}" inputmode="numeric" autocorrect="off" spellcheck="false" aria-describedby="${hint?id+'-h ':''}${id}-e" ${attrs}></div>`;
+    return inner('Update payment method', `<p class="lead">Current card: ${card()}. ${when}</p>
+      <form novalidate data-form="payment">
+      ${f('number','Card number','','autocomplete="cc-number"')}
+      ${f('exp','Expiry date','Month and year, such as 08/28','autocomplete="cc-exp" maxlength="9"','short')}
+      ${f('cvc','Security code','3 digits on the back, or 4 on the front of an Amex','autocomplete="cc-csc" maxlength="4"','short')}
+      <div id="err" role="alert"></div>
+      <div class="acts"><button class="btn">${due?`Save and pay ${usd(p.price)}`:'Save card'}</button></div></form>`);
+  },
+
+  pause() {
+    if (sub.status !== 'active' || sub.scheduled) return null;
+    const p = plan();
+    return inner('Pause payments', `<p class="lead">${p.name} works until ${fmt(sub.next)}. Then you use Noriter Free, with ads, and pay nothing until the pause ends.</p>
+      <form novalidate data-form="pause"><fieldset aria-describedby="pauseerr"><legend>How long?</legend>
+      ${[1,2,3].map(n=>`<label class="choice"><input type="radio" name="months" value="${n}"><span><b>${n} month${n>1?'s':''}</b><small>Payments restart ${fmt(addMonths(sub.next,n))} at ${usd(p.price)}</small></span></label>`).join('')}
+      </fieldset><p class="ferr" id="pauseerr" role="alert"></p>
+      <h2>Good to know</h2><ul class="facts"><li>${p.name} restarts by itself. We’ll email you 3 days before.</li><li>You can restart or cancel at any time.</li>${p.dl?'<li>Downloads don’t play during the pause. Your library stays the same.</li>':''}${sub.plan==='family'?'<li>Everyone else on your Family plan uses Noriter Free during the pause too.</li>':''}</ul>
+      <div id="err" role="alert"></div><div class="acts"><button class="btn">Pause payments</button></div></form>`);
+  },
+
+  history: () => inner('Past payments', `<dl class="sum">${sub.paid.map(x=>`<div><dt>${fmt(x.date)}<br>${x.plan}, ${x.card}</dt><dd>${usd(x.amount)}<br>${x.ok?'Paid':'Declined'}</dd></div>`).join('')}</dl><p class="under">We email a receipt to ${USER.email} after each payment.</p>${helpLink}`),
+
+  cancel() {
+    const s = sub.status, p = plan(), d = fmt(sub.next);
+    if (s === 'cancelled' || s === 'ended') return null;
+    const timeLeft = s === 'active' || s === 'pausing';
+    const lead = timeLeft ? `You won’t be charged again. ${p.name} keeps working until ${d}.`
+      : s === 'paused' ? `Payments won’t restart on ${fmt(sub.restart)}. You stay on Noriter Free.`
+      : `${p.name} ends today, and we won’t charge the missed ${usd(p.price)}.`;
+    const facts = [];
+    if (timeLeft) facts.push(`After ${d} you move to Noriter Free, with ads. Days you’ve already paid for aren’t refunded.`);
+    if (s === 'pastdue') facts.push('You move to Noriter Free, with ads.');
+    if (p.dl && s !== 'paused') facts.push(`Your ${USER.downloads} downloaded songs stop playing offline.`);
+    facts.push(`Your ${USER.playlists} playlists and liked songs stay in your account.`);
+    if (sub.plan === 'family') facts.push('Everyone else on your Family plan moves to Noriter Free too.');
+    if (sub.scheduled) facts.push(`Your switch to ${PLANS[sub.scheduled].name} won’t happen.`);
+    const opts = [];
+    if (s === 'active' && !sub.scheduled) opts.push(row('pause','Pause for 1 to 3 months','No payments during the pause. Restarts by itself.'));
+    if (s === 'active' && sub.plan !== 'lite' && sub.scheduled !== 'lite') opts.push(row('review/lite',`Switch to Lite, ${per(PLANS.lite)}`,PLANS.lite.blurb));
+    return inner('Cancel subscription', `<p class="lead">${lead}</p><ul class="facts">${facts.map(f=>`<li>${f}</li>`).join('')}</ul>
+      ${opts.length?`<h2>Other options</h2><ul class="rows box">${opts.map(o=>`<li>${o}</li>`).join('')}</ul>`:''}
+      <div id="err" role="alert"></div>
+      <div class="acts">${btn('cancel','Cancel subscription')}${btn('keep','Keep subscription',true)}</div>`);
+  },
+
+  cancelled() {
+    const s = sub.status, p = plan();
+    if (s !== 'cancelled' && s !== 'ended') return null;
+    const R = ['It costs too much','I don’t use it enough','Music I want is missing','The app has problems','I’m using another service','Something else'];
+    return `<div class="view"><div class="pad" style="padding-top:24px"><span style="color:var(--good)">${ico('<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 9.5"/>',44)}</span>
+      <h1 tabindex="-1">Your subscription is cancelled</h1>
+      <p>${s==='cancelled'?`${p.name} works until ${fmt(sub.next)}. You won’t be charged again. You can resume before then from the Subscription screen.`:'You’re on Noriter Free, and you won’t be charged again.'}</p>
+      <p class="under">We sent a confirmation to ${USER.email}.</p>
+      <div class="acts">${btn('keep','Done')}</div>
+      <div id="fb"><h2>Why did you cancel? (optional)</h2><form novalidate data-form="reason"><fieldset class="tight" aria-describedby="reasonerr"><legend class="sr">Reason for cancelling, optional</legend>
+      ${R.map((r,i)=>`<label class="choice"><input type="radio" name="reason" value="${i}"><span>${r}</span></label>`).join('')}</fieldset>
+      <div class="field" id="more" hidden><label for="note">Tell us more (optional)</label><textarea id="note" rows="3" maxlength="500"></textarea></div>
+      <p class="ferr" id="reasonerr" role="alert"></p><div id="err" role="alert"></div>
+      <div class="acts"><button class="btn alt">Send feedback</button></div></form></div></div></div>`;
+  }
+};
+
+/* ---------- Navigation (works with the browser's Back button) ---------- */
+let idx = 0, stack = ['home'], usesHistory = true;
+const hist = (fn, r) => { try { history[fn]({i:idx, r}, '', '#' + r); } catch { usesHistory = false; } };
+function show(r, focus = true) {
+  const [name, arg] = r.split('/');
+  let html = Object.hasOwn(V, name) ? V[name](arg) : null;
+  if (html == null) { r = 'home'; hist('replaceState', r); html = V.home(); }
+  stack[idx] = r;
+  app.innerHTML = html;
+  const h = $('h1', app);
+  document.title = h.textContent + ' - Noriter';
+  if (focus) { scrollTo(0,0); h.focus({preventScroll:true}); }
+}
+function go(r) { if (r !== 'home') notice = null; idx++; hist('pushState', r); show(r); }
+function replace(r) { hist('replaceState', r); show(r); }
+function back() {
+  notice = null;
+  if (!idx) return replace('home');
+  if (usesHistory) history.back(); else { idx--; show(stack[idx]); }
+}
+addEventListener('popstate', e => { idx = e.state?.i ?? 0; notice = null; show(e.state?.r || location.hash.slice(1) || 'home'); });
+const say = t => { const l = $('#live'); l.textContent = ''; setTimeout(() => l.textContent = t, 150); };
+function finish(title, text) { notice = [title, text]; replace('home'); say(`${title}. ${text}`); }
+
+/* ---------- Actions ---------- */
+let busy = false;
+async function send(b, label, what, apply, declined) {
+  if (busy) return;
+  busy = true;
+  const start = stack[idx], old = b.innerHTML, err = b.closest('form')?.querySelector('#err') || $('#err', app);
+  if (err) err.innerHTML = '';
+  b.setAttribute('aria-disabled','true'); b.innerHTML = `<span class="spin" aria-hidden="true"></span>${label}`; say(label);
+  try {
+    await request(declined);
+    busy = false;
+    if (stack[idx] === start && b.isConnected) apply();
+    else { const s = stack[idx]; apply(true); if (stack[idx] !== s) return; if (s === 'home') show('home', false); }
+  } catch (e) {
+    busy = false;
+    if (typeof e !== 'string') throw e;
+    if (!b.isConnected) return;
+    b.removeAttribute('aria-disabled'); b.innerHTML = old;
+    if (err) { err.innerHTML = e === 'declined'
+      ? msg('Your bank declined this card', `Nothing was charged, and ${card()} is still your payment method. Try another card or contact your bank.`, true)
+      : msg(`We couldn’t ${what}`, 'Nothing has changed. Check your connection and try again. If it keeps happening, email <a href="mailto:help@noriter.example?subject=Subscription">billing help</a>.', true);
+      err.scrollIntoView({block:'nearest'}); }
+  }
+}
+const ACT = {
+  back, keep: () => { notice = null; replace('home'); },
+  reload() { loadFails = false; load(); },
+  unschedule: b => send(b, 'Saving', 'undo the switch', () => { sub.scheduled = null; finish(`You’re staying on ${plan().name}`, `Your next payment is ${usd(plan().price)} on ${fmt(sub.next)}.`); }),
+  unpause: b => send(b, 'Saving', 'undo the pause', () => { sub.status = 'active'; sub.restart = null; finish('Pause removed', `Your next payment is ${usd(plan().price)} on ${fmt(sub.next)}.`); }),
+  resume: b => send(b, 'Resuming', 'resume your subscription', () => { sub.status = 'active'; finish('Subscription resumed', `Your next payment is ${usd(plan().price)} on ${fmt(sub.next)}.`); }),
+  restart: b => send(b, 'Restarting', 'restart your subscription', () => { sub.status = 'active'; sub.restart = null; sub.next = addMonths(day(0), period(plan())); pay(plan().price); finish(`${plan().name} is back on`, `You paid ${usd(plan().price)} today.`); }),
+  cancel: b => send(b, 'Cancelling', 'cancel your subscription', () => {
+    sub.status = sub.status === 'active' || sub.status === 'pausing' ? 'cancelled' : 'ended'; sub.scheduled = sub.restart = null; replace('cancelled'); }),
+  switch: b => { const id = stack[idx].split('/')[1], q = quote(id), to = PLANS[id];
+    send(b, 'Switching', 'change your plan', () => {
+      if (q.now) { sub.plan = id; sub.status = 'active'; sub.scheduled = null; sub.next = q.next; pay(q.due); finish(`You’re on ${to.name}`, `You paid ${usd(q.due)} today.${id==='family'?' Check your email for the invite link.':''}`); }
+      else { sub.scheduled = id; finish('Switch scheduled', `${to.name} starts on ${fmt(sub.next)}. You haven’t been charged today.`); }
+    }); }
+};
+const fieldErr = (id, text) => { const e = $(`#${id}-e`), i = $('#'+id); e.innerHTML = text ? WARN(18) + `<span>${text}</span>` : ''; text ? i.setAttribute('aria-invalid','true') : i.removeAttribute('aria-invalid'); };
+const groupErr = (id, name, text) => { $('#'+id).innerHTML = WARN(18) + `<span>${text}</span>`; $(`[name=${name}]`).focus(); };
+const digits = s => s.replace(/\D/g,'');
+const luhn = n => [...n].reverse().reduce((t,c,i) => { let d = +c; if (i%2) { d*=2; if (d>9) d-=9; } return t+d; }, 0) % 10 === 0;
+const brand = n => /^4/.test(n) ? 'Visa' : /^(5[1-5]|2[2-7])/.test(n) ? 'Mastercard' : /^3[47]/.test(n) ? 'Amex' : 'Card';
+const group = n => brand(n) === 'Amex' ? n.replace(/^(.{4})(.{0,6})(.*)$/, '$1 $2 $3').trim() : n.replace(/(.{4})(?=.)/g,'$1 ');
+function parseExp(v) {
+  const m = v.trim().match(/^(\d{1,2})\s*[\/\-. ]\s*(\d{2}|\d{4})$/) || v.trim().match(/^(\d{2})(\d{2}|\d{4})$/);
+  if (!m || +m[1] < 1 || +m[1] > 12) return null;
+  const y = +m[2] % 100;
+  return {text:`${m[1].padStart(2,'0')}/${String(y).padStart(2,'0')}`, end:new Date(2000+y, +m[1], 1)};
+}
+const CHECK = {
+  number(v) { const n = digits(v); return !n ? 'Enter your card number' : n.length < 13 || n.length > 19 || !luhn(n) ? 'Check the card number. It doesn’t match a valid card.' : ''; },
+  exp(v) { if (!v.trim()) return 'Enter the expiry date'; const e = parseExp(v); return !e ? 'Enter the expiry date as month and year, such as 08/28' : e.end <= new Date() ? 'This card has expired. Use a different card.' : ''; },
+  cvc(v) { const amex = brand(digits($('#number').value)) === 'Amex', n = amex ? 4 : 3; return !v.trim() ? 'Enter the security code' : !new RegExp(`^\\d{${n}}$`).test(v.trim()) ? `Security code must be ${n} digits` : ''; }
+};
+const FORM = {
+  plans(f) {
+    const id = f.elements.plan.value;
+    if (!id) return groupErr('planerr','plan','Choose a plan');
+    if (sub.status !== 'ended' && id === sub.plan) {
+      if (sub.scheduled) return ACT.unschedule($('.btn', f));
+      $('#planerr').innerHTML = WARN(18) + `<span>You’re already on ${plan().name}. Choose a different plan to continue.</span>`; f.querySelector(':checked').focus(); return;
+    }
+    if (id === sub.scheduled) { $('#planerr').innerHTML = WARN(18) + `<span>${PLANS[id].name} is already set to start on ${fmt(sub.next)}. Choose a different plan to continue.</span>`; f.querySelector(':checked').focus(); return; }
+    go('review/' + id);
+  },
+  payment(f) {
+    if (busy) return;
+    let first;
+    for (const id in CHECK) { const e = CHECK[id]($('#'+id).value); fieldErr(id, e); if (e && !first) first = $('#'+id); }
+    if (first) return first.focus();
+    const n = digits($('#number').value), exp = parseExp($('#exp').value).text;
+    send($('.btn', f), 'Checking your card', 'save your card', () => {
+      sub.card = {brand:brand(n), last4:n.slice(-4), exp};
+      if (sub.status === 'pastdue') { sub.status = 'active'; sub.next = addMonths(sub.next, period(plan())); pay(plan().price); finish('Payment received', `You paid ${usd(plan().price)} with ${card()}. ${plan().name} continues as normal.`); }
+      else finish('Payment method updated', `Future payments will use ${card()}.`);
+    }, n === '4000000000000002');
+  },
+  pause(f) {
+    const n = +f.elements.months.value;
+    if (!n) return groupErr('pauseerr','months','Choose how long to pause');
+    send($('.btn', f), 'Saving', 'pause your payments', () => { sub.status = 'pausing'; sub.restart = addMonths(sub.next, n); finish('Pause scheduled', `No payments from ${fmt(sub.next)} until ${fmt(sub.restart)}.`); });
+  },
+  reason(f) {
+    if (!f.elements.reason.value) return groupErr('reasonerr','reason','Choose a reason, or select Done to skip');
+    send($('.btn', f), 'Sending', 'send your feedback', left => { if (left) return; const fb = $('#fb'); fb.innerHTML = '<div class="acts" tabindex="-1">' + msg('Feedback sent','Thank you. This helps us improve Noriter.') + '</div>'; fb.firstChild.focus(); });
+  }
+};
+
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'), a = e.target.closest('[data-act]'), d = e.target.closest('[data-demo]');
+  if (g) go(g.dataset.go);
+  else if (a) ACT[a.dataset.act](a);
+  else if (d) { const s = d.dataset.demo; busy = false; notice = null; loadFails = s === 'loaderror'; seed(loadFails ? 'active' : s); replace('home'); }
+});
+document.addEventListener('submit', e => { e.preventDefault(); FORM[e.target.dataset.form]?.(e.target); });
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'number' && t.selectionStart === t.value.length) t.value = group(digits(t.value).slice(0,19));
+  if (CHECK[t.id] && t.getAttribute('aria-invalid') && !CHECK[t.id](t.value)) fieldErr(t.id, '');
+  if (t.type === 'radio') { const f = t.form; f.querySelector('.ferr').innerHTML = ''; if (t.name === 'reason') $('#more').hidden = t.value !== '5'; }
+});
+document.addEventListener('focusout', e => {
+  const t = e.target;
+  if (!CHECK[t.id] || !t.value.trim() || !t.isConnected) return;
+  if (t.id === 'number') t.value = group(digits(t.value));
+  if (t.id === 'exp') { const x = parseExp(t.value); if (x) t.value = x.text; fieldErr('exp', CHECK.exp(t.value)); }
+});
+
+/* ---------- Start ---------- */
+if (/[?&]demo\b/.test(location.search)) document.documentElement.classList.add('show-demo');
+seed('active');
+function load() {
+  loading = true; show('home', false);
+  setTimeout(() => { loading = false; loadFails = loadFails || !navigator.onLine; show('home', false); say(loadFails ? 'We couldn’t load your subscription' : 'Subscription loaded'); }, 700);
+}
+hist('replaceState', 'home');
+load();
+})();
+</script>
+</body>
+</html>

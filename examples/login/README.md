@@ -2,12 +2,12 @@
 
 [한국어](ko/README.md)
 
-The same request, "Build a login screen for a grocery shopping app", designed twice. Brand, color, and available features are the same in both.
+Two versions of a login screen for a grocery shopping app, made to explain some of the rules. Brand, color, and available features are the same in both.
 
 ![Two login screens shown side by side, in their default state and after a wrong password](comparison.png)
 
-- [`without-skill.html`](without-skill.html): follows a common minimal style
-- [`with-skill.html`](with-skill.html): follows the rules in this skill
+- [`common-habits.html`](common-habits.html): deliberately shows habits that cause problems
+- [`rules-applied.html`](rules-applied.html): follows the rules in this skill
 
 Open either file in a browser. They are demos: nothing is sent, and every login fails so that you can see the error state.
 
@@ -15,7 +15,7 @@ Open either file in a browser. They are demos: nothing is sent, and every login 
 
 Both pages were checked with the same script at 390x844.
 
-| Check | Without | With |
+| Check | Common habits | Rules applied |
 |---|---|---|
 | Text items below 4.5:1 contrast | 8 | 0 |
 | Smallest text | 12px | 16px |
@@ -35,4 +35,4 @@ Both pages were checked with the same script at 390x844.
 
 ## Read this comparison with care
 
-This is an illustration, not a benchmark. One author, an AI model that already knew the skill, made both screens, and wrote the first one to show common habits. The measurements describe these two files only. No user test was run, so this does not show that people log in faster or more successfully.
+This is not a result of using the skill. One author, an AI model that already knew the skill, made both screens and drew the first one to show common habits. In a [later test](../../evaluation/2026-12-29/README.md), AI models without the skill avoided most of the problems in that first version, though on other tasks. No user test was run.

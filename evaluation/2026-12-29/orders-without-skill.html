@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orders · Dotori admin</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f3f5f6; --surface:#fff; --line:#dde1e4; --line-strong:#878f97;
+  --ink:#1d2226; --muted:#59626a;
+  --brand:#74431b; --brand-dark:#58310f; --brand-tint:#faf3ec;
+  --danger:#b3261e; --danger-tint:#fdf0ef;
+  --r:8px;
+  font-size:16px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:.9375rem/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}
+ul,ol{list-style:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:focus-visible{outline:3px solid #1c62b8;outline-offset:2px}
+[tabindex="-1"]:focus{outline:none}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+
+/* top bar */
+.top{background:var(--surface);border-bottom:1px solid var(--line)}
+.top>div{max-width:1320px;margin:auto;padding:10px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.0625rem}
+.logo svg{width:24px;height:24px}
+.logo small{font-weight:400;color:var(--muted);font-size:.875rem}
+.top .staff{margin-left:auto;font-size:.875rem;color:var(--muted)}
+.proto{position:relative;font-size:.875rem}
+.proto summary{cursor:pointer;padding:6px 10px;border:1px dashed var(--line-strong);border-radius:var(--r)}
+.proto>div{position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:300px;max-width:calc(100vw - 32px);background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:0 8px 28px #1d222626;padding:16px;display:grid;gap:12px}
+
+main{max-width:1320px;margin:auto;padding:24px 24px 96px}
+.head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:1.625rem;line-height:1.2;letter-spacing:-.01em;margin-right:auto}
+.head p{font-size:.875rem;color:var(--muted)}
+
+/* controls */
+.btn{min-height:40px;padding:0 14px;border:1px solid var(--line-strong);border-radius:var(--r);background:#fff;font-weight:600;white-space:nowrap}
+.btn:hover:not(:disabled){background:#eef1f3}
+.btn:disabled,.btn[aria-disabled=true]{opacity:.55;cursor:not-allowed}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover:not(:disabled){background:var(--brand-dark)}
+.btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+.btn.danger:hover:not(:disabled){background:#8f1c15}
+.btn.danger-text{color:var(--danger)}
+.link{background:none;border:0;padding:4px 2px;min-height:28px;color:var(--brand);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.link:hover{color:var(--brand-dark);text-decoration-thickness:2px}
+input:not([type=checkbox]),select,textarea{min-height:40px;border:1px solid var(--line-strong);border-radius:var(--r);background:#fff;padding:0 10px;max-width:100%}
+textarea{padding:8px 10px;width:100%;resize:vertical}
+input[aria-invalid=true],select[aria-invalid=true],textarea[aria-invalid=true]{border:2px solid var(--danger)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--brand);margin:0;flex:none}
+label+.err,.trk .err{margin-top:6px}
+.err{color:var(--danger);font-size:.875rem;font-weight:500}
+label.f,.f>label{display:grid;gap:4px;font-size:.8125rem;font-weight:600}
+.f>*{font-size:.9375rem;font-weight:400}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.tabs{display:flex;gap:4px;padding:0 12px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{flex:none;min-height:48px;padding:0 12px;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);font-weight:600}
+.tabs button:hover{color:var(--ink)}
+.tabs button:focus-visible{outline-offset:-3px}
+.tabs button[aria-pressed=true]{color:var(--ink);border-color:var(--brand)}
+.tabs span{font-weight:400;margin-left:4px;font-variant-numeric:tabular-nums}
+.filters{display:flex;gap:12px;padding:16px;flex-wrap:wrap;align-items:flex-end}
+.filters .search{flex:1 1 320px}
+.filters .search input{width:100%}
+.filters .err{flex-basis:100%}
+#sortField{display:none}
+
+.bar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px 12px;min-height:56px;padding:7px 16px;background:#fff;border-block:1px solid var(--line);flex-wrap:wrap}
+.bar.sel{background:var(--brand-tint)}
+.bar .grow{margin-right:auto}
+
+/* table */
+table{width:100%;border-collapse:collapse}
+#orders th{text-align:left;font-size:.8125rem;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);padding:0 12px;height:40px;white-space:nowrap}
+#orders th button{background:none;border:0;padding:0;min-height:32px;font-weight:600;color:inherit}
+#orders th button:hover,#orders th[aria-sort] button{color:var(--ink)}
+#orders th i{display:inline-block;width:1em;font-style:normal;text-align:center}
+#orders td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+#orders tbody tr:hover{background:#f7f9fa;cursor:pointer}
+#orders tbody tr.on{background:var(--brand-tint)}
+#orders .r{text-align:right}
+#orders .c-chk{width:48px;padding:0}
+.chk{display:grid;place-items:center;width:48px;height:44px;cursor:pointer}
+#orders td.c-id{white-space:nowrap}
+.c-cust{overflow-wrap:anywhere;min-width:150px}
+.c-date,.c-total,.c-pay{white-space:nowrap}
+.sub{display:block;font-size:.8125rem;color:var(--muted)}
+.wait{color:#8a4300;font-weight:600}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:2px 9px 2px 7px;border-radius:99px;font-size:.8125rem;font-weight:600;white-space:nowrap;background:var(--b);color:var(--c)}
+.badge::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.new{--b:#e5eefb;--c:#17509b}.preparing{--b:#fdefcf;--c:#754700}.shipped{--b:#ece8fa;--c:#5538a0}
+.delivered{--b:#e0f2e6;--c:#1c6237}.cancelled{--b:#e9ecee;--c:#4b545b}.returned{--b:#fbe6ec;--c:#96244c}
+.cancelled::before,.returned::before{background:none!important;border:2px solid currentColor}
+.state{padding:56px 24px;text-align:center;display:grid;gap:12px;justify-items:center}
+.state h2{font-size:1.125rem}
+.sk{display:block;height:14px;border-radius:4px;background:#e6eaec;animation:pulse 1.2s infinite alternate}
+@keyframes pulse{to{opacity:.45}}
+.pager{display:flex;align-items:center;gap:12px;padding:12px 16px;flex-wrap:wrap}
+.pager label{display:flex;align-items:center;gap:8px;margin-right:auto;font-size:.875rem}
+
+/* dialogs */
+dialog{border:0;padding:0;color:inherit;background:#fff}
+dialog::backdrop{background:#1d222673}
+#drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(600px,100vw);height:100dvh;max-height:none;max-width:none;box-shadow:-8px 0 32px #1d222626}
+#drawer[open]{animation:slide .18s ease-out}
+@keyframes slide{from{transform:translateX(32px);opacity:.4}}
+.dwrap{height:100%;overflow-y:auto;overscroll-behavior:contain}
+.dhead{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid var(--line);padding:12px 24px;display:flex;align-items:center;gap:8px}
+.dhead h2{font-size:1.25rem;margin-right:auto}
+.icon{width:40px;padding:0;display:grid;place-items:center}
+.icon svg{width:18px;height:18px}
+.sec{padding:20px 24px;border-bottom:1px solid var(--line)}
+.sec h3{font-size:1rem;margin-bottom:10px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.cols p,.cols a{overflow-wrap:anywhere}
+.cols a{color:var(--brand)}
+.items td{padding:8px 0;vertical-align:top;border-bottom:1px solid var(--line)}
+.items td+td{text-align:right;white-space:nowrap;padding-left:16px}
+.sum{display:grid;grid-template-columns:1fr auto;gap:4px 16px;margin-top:12px}
+.sum dd{text-align:right}
+.sum .t{font-weight:700;font-size:1.0625rem;padding-top:6px}
+.note{background:#fff8e5;border:1px solid #ecd9a4;border-radius:var(--r);padding:10px 12px;margin-top:16px}
+.log li{padding:8px 0 8px 18px;border-left:2px solid var(--line);margin-left:5px;position:relative;overflow-wrap:anywhere}
+.log li::before{content:"";position:absolute;left:-6px;top:14px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--line-strong)}
+.log li:first-child::before{background:var(--brand);border-color:var(--brand)}
+.notes li{padding:10px 12px;background:var(--bg);border-radius:var(--r);margin-bottom:8px;overflow-wrap:anywhere;white-space:pre-line}
+
+#change{margin:auto;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 32px);border-radius:12px;box-shadow:0 16px 48px #1d222640}
+#change[open]{display:flex}
+#change form{display:flex;flex-direction:column;min-height:0;width:100%}
+#change h2{font-size:1.1875rem;padding:20px 24px 0}
+.cbody{padding:12px 24px 20px;overflow-y:auto;display:grid;gap:16px}
+.cfoot{display:flex;justify-content:flex-end;gap:8px;padding:14px 24px;border-top:1px solid var(--line);flex-wrap:wrap}
+.trk{display:grid;gap:10px}
+.trk>div{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:4px 12px;align-items:center}
+.trk input{width:100%}
+.trk .err{grid-column:1/-1}
+.check{display:flex;gap:10px;align-items:flex-start;padding:4px 0}
+.box{padding:10px 12px;border-radius:var(--r);background:var(--bg);font-size:.875rem}
+.box.bad{background:var(--danger-tint);color:#8f1c15;font-size:.9375rem}
+.box li{margin-top:4px}
+
+#toasts{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:50;display:grid;gap:8px;width:min(480px,calc(100vw - 24px));pointer-events:none}
+#drawer #toasts{left:auto;right:max(12px,min(60px,calc((100vw - 480px)/2)));transform:none}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:12px;background:#23292e;color:#fff;border-radius:var(--r);padding:8px 8px 8px 16px;box-shadow:0 8px 24px #1d222640}
+.toast.bad{background:#8f1c15}
+.toast p{flex:1;overflow-wrap:anywhere}
+.toast button{min-height:36px;min-width:36px;border:0;border-radius:6px;background:#ffffff24;color:#fff;font-weight:600;padding:0 12px}
+.toast button:hover{background:#ffffff40}
+.toast :focus-visible{outline-color:#fff}
+
+@media (max-width:1080px){#orders .c-pay,.c-cust .sub{display:none}}
+@media (max-width:780px){
+  input:not([type=checkbox]),select,textarea{font-size:16px;min-height:44px}
+  .btn{min-height:44px}
+  main{padding:16px 0 96px}
+  .head{padding:0 16px}
+  .top>div{padding:8px 16px;gap:8px 12px}
+  .staff{display:none}.proto{margin-left:auto}
+  .panel{border-radius:0;border-inline:0}
+  .filters .search{flex-basis:100%}
+  .filters label:not(.search){flex:1 1 140px}
+  .filters select,.filters input{width:100%}
+  #sortField{display:grid}
+  #orders,#orders tbody{display:block}
+  #orders thead{display:none}
+  #orders tr{display:grid;grid-template-columns:44px 1fr auto;gap:2px 8px;padding:12px 16px 12px 4px;border-bottom:1px solid var(--line)}
+  #orders td:not(.c-pay){border:0;padding:0;display:block}
+  .head p{order:9;flex-basis:100%}
+  #orders .c-chk{grid-row:1/4;width:44px}.chk{width:44px;margin-top:-10px}
+  #orders .c-id{grid-area:1/2}#orders .c-status{grid-area:1/3;text-align:right}
+  #orders .c-cust{grid-area:2/2}#orders .c-total{grid-area:2/3}
+  #orders .c-items{grid-area:3/2}#orders .c-date{grid-area:3/3;text-align:right}
+  .icon{width:44px}
+}
+@media (max-width:480px){
+  .cols{grid-template-columns:1fr}
+  .sec,.dhead{padding-inline:16px}
+  .trk>div{grid-template-columns:1fr}
+  .cfoot .btn{flex:1}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div>
+  <div class="logo">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14c0 5-3.500 8.500-7 10.500C8.500 19.500 5 16 5 11z" fill="#b87333"/><path d="M3.500 10.500C3.500 6.500 7 4.500 12 4.500s8.500 2 8.500 6z" fill="#74431b"/><path d="M12 5V2" stroke="#74431b" stroke-width="2" stroke-linecap="round"/></svg>
+    Dotori <small>Admin</small>
+  </div>
+  <span class="staff">Signed in as Jiwoo Han</span>
+  <details class="proto" id="proto">
+    <summary>Prototype settings</summary>
+    <div>
+      <label class="f">Simulated server response
+        <select id="simMode">
+          <option value="ok">Normal</option>
+          <option value="slow">Slow (3 seconds)</option>
+          <option value="fail">Next save fails</option>
+          <option value="conflict">Next save: one order was edited elsewhere</option>
+          <option value="loadfail">Next refresh fails</option>
+        </select>
+      </label>
+      <button class="btn" id="resetBtn" type="button">Reset sample data</button>
+      <p class="muted">Sample data only. Changes last until you close this tab.</p>
+    </div>
+  </details>
+</div></header>
+
+<main>
+  <div class="head">
+    <h1>Orders</h1>
+    <p id="updated"></p>
+    <button class="btn" id="refreshBtn" type="button">Refresh</button>
+    <button class="btn" id="exportBtn" type="button">Export CSV</button>
+  </div>
+
+  <div class="panel">
+    <div class="tabs" id="tabs" role="group" aria-label="Filter by status"></div>
+    <div class="filters">
+      <label class="f search">Search
+        <input id="q" type="search" autocomplete="off" placeholder="Order, customer, phone, product or tracking number">
+      </label>
+      <label class="f">Order date
+        <select id="range">
+          <option value="any">Any time</option><option value="today">Today</option>
+          <option value="7">Last 7 days</option><option value="30">Last 30 days</option>
+          <option value="custom">Custom dates</option>
+        </select>
+      </label>
+      <label class="f custom" hidden>From<input id="from" type="date" aria-describedby="dateErr"></label>
+      <label class="f custom" hidden>To<input id="to" type="date" aria-describedby="dateErr"></label>
+      <label class="f" id="sortField">Sort by
+        <select id="sortSel">
+          <option value="date-desc">Newest first</option><option value="date-asc">Oldest first</option>
+          <option value="total-desc">Highest total</option><option value="total-asc">Lowest total</option>
+          <option value="customer-asc">Customer A–Z</option><option value="customer-desc">Customer Z–A</option>
+          <option value="status-asc">Status, earliest stage first</option><option value="status-desc">Status, latest stage first</option>
+          <option value="id-desc">Order number, high to low</option><option value="id-asc">Order number, low to high</option>
+        </select>
+      </label>
+      <button class="btn" id="clearBtn" type="button" hidden>Clear filters</button>
+      <p class="err" id="dateErr" role="alert" hidden></p>
+    </div>
+    <div class="bar" id="bar"></div>
+    <div id="results"></div>
+    <div class="pager" id="pager"></div>
+  </div>
+</main>
+
+<dialog id="drawer" aria-labelledby="dTitle"><div class="dwrap" id="dBody"></div></dialog>
+<dialog id="change" aria-labelledby="cTitle"><form id="cForm" novalidate></form></dialog>
+<div id="toasts"><div id="toastList" role="status"></div></div>
+<div class="sr" id="live" role="status"></div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const won = n => '₩' + n.toLocaleString('en-US');
+const ME = 'Jiwoo Han';
+const DAY = 864e5;
+
+/* ---------- Status rules ---------- */
+const STATUS = {
+  new:{label:'New'}, preparing:{label:'Preparing'}, shipped:{label:'Shipped'},
+  delivered:{label:'Delivered'}, cancelled:{label:'Cancelled'}, returned:{label:'Returned'}
+};
+const KEYS = Object.keys(STATUS);
+// First entry is the usual next step. Cancelled and Returned refund the customer, so they are final.
+const NEXT = {
+  new:['preparing','shipped','cancelled'],
+  preparing:['shipped','new','cancelled'],
+  shipped:['delivered','preparing','returned'],
+  delivered:['returned','shipped'],
+  cancelled:[], returned:[]
+};
+const FINAL = ['cancelled','returned'];
+// Bulk changes only move orders forward. Corrections are made one at a time in the order details.
+const canBulk = (o, to) => NEXT[o.status].includes(to) && KEYS.indexOf(to) > KEYS.indexOf(o.status);
+const CARRIERS = ['CJ Logistics','Hanjin Express','Lotte Global Logistics','Korea Post'];
+const REASONS = {
+  cancelled:['Customer asked to cancel','Out of stock','Wrong address or unreachable','Suspected fraud','Other'],
+  returned:['Customer changed their mind','Damaged on arrival','Wrong item sent','Delivery failed','Other']
+};
+const actionLabel = (from, to) => ({
+  new:'Move back to New',
+  preparing: from === 'shipped' ? 'Move back to Preparing' : 'Start preparing',
+  shipped: from === 'delivered' ? 'Move back to Shipped' : 'Mark as shipped',
+  delivered:'Mark as delivered', cancelled:'Cancel order', returned:'Record return'
+}[to]);
+const badge = s => `<span class="badge ${s}">${STATUS[s].label}</span>`;
+
+/* ---------- Sample data ---------- */
+function seed() {
+  let r = 71; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647; const pick = a => a[Math.floor(rnd() * a.length)];
+  const products = [['Acorn enamel pin','PIN-ACN',9000],['Walnut pen tray','DSK-WPT',38000],['Linen notebook A5','NTB-LN5',16000],['Brass bookmark','BMK-BRS',12000],['Forest sticker set','STK-FOR',5500],['Moss glaze mug','MUG-MOS',27000],['Canvas tote, natural','BAG-CNV',24000],['Wool felt coasters, set of 4','CST-WF4',19000],['Weekly planner 2027','PLN-W27',22000],['Beeswax candle','CND-BWX',18500],['Squirrel letterpress card','CRD-SQR',4500]];
+  const names = ['Seoyeon Kim','Minjun Lee','Hana Park','Doyun Choi','Yuna Jung','Jihoon Kang','Sora Yoon','Eunji Lim','Taeyang Shin','Mina Oh','Hyunwoo Seo','Chaewon Kwon','Alexandra Montgomery-Whitfield','Junseo Hwang','Nari Ahn','Daniel Song','Boram Ryu','Siwoo Jang','Ara Moon','Gyuri Bae','Leo Nam','Haeun Cho','Woojin Han','Sumin Ko'];
+  const streets = ['12 Yeonnam-ro, Mapo-gu, Seoul','88 Haeundae-ro, Haeundae-gu, Busan','5 Dongseong-ro, Jung-gu, Daegu','231 Gyeongdong-ro, Andong','47 Songdo-daero, Yeonsu-gu, Incheon','19 Sanho-daero, Gumi','63 Pangyo-ro, Bundang-gu, Seongnam'];
+  const pays = ['Visa ending 4821','KakaoPay','Naver Pay','Mastercard ending 1177','Bank transfer'];
+  const msgs = ['Please leave it at the door.','Gift: please leave out the price slip.','Call before delivery.'];
+  const flow = ['new','new','new','preparing','new','new','new','preparing','cancelled','preparing','new','preparing','preparing','shipped','preparing','new','shipped','preparing','shipped','shipped','preparing','shipped','cancelled','shipped','delivered','shipped','shipped','delivered','shipped','delivered','returned','delivered','delivered','delivered','delivered','cancelled','delivered','delivered','returned','delivered','delivered','delivered'];
+  const now = Date.now(); let t = now - 11 * 6e4;
+  return flow.map((status, i) => {
+    if (i) t -= (i < 12 ? 2 + rnd() * 9 : 14 + rnd() * 50) * 36e5;
+    const name = i < names.length ? names[i] : pick(names);
+    const items = [...products].sort(() => rnd() - .5).slice(0, i === 6 ? 7 : 1 + Math.floor(rnd() * 3)).map(([n, sku, price]) => ({name:n, sku, price, qty: rnd() < .7 ? 1 : 2 + Math.floor(rnd() * 3)}));
+    const subtotal = items.reduce((a, x) => a + x.price * x.qty, 0);
+    const shipping = subtotal >= 50000 ? 0 : 3000, discount = rnd() < .2 ? Math.round(subtotal * .001) * 100 : 0;
+    const total = subtotal + shipping - discount;
+    const at = f => t + (now - t) * f;
+    const log = [{at:t, text:'Order placed and paid', by:'Customer'}];
+    const sent = ['shipped','delivered','returned'].includes(status);
+    const step = Math.min(DAY, (now - t) / 4);
+    if (sent || status === 'preparing') log.push({at:t + step, text:'New → Preparing', by:'Minseo Park'});
+    if (sent) log.push({at:t + 2 * step, text:'Preparing → Shipped', by:ME});
+    if (sent && status !== 'shipped') log.push({at:t + 3 * step, text:'Shipped → Delivered', by:'Carrier update'});
+    let reason = '';
+    if (FINAL.includes(status)) { reason = pick(REASONS[status].slice(0, 3)); log.push({at:t + 3.6 * step, text:`${status === 'returned' ? 'Delivered' : 'New'} → ${STATUS[status].label}. ${won(total)} refunded. Reason: ${reason}`, by:'Minseo Park'}); }
+    const phone = '010-0000-' + String(1000 + Math.floor(rnd() * 8999));
+    return {
+      id:'DT-' + (10342 - i), date:t, status, customer:name, email:name.toLowerCase().replace(/[^a-z]+/g, '.') + '@example.com', phone,
+      address:`${pick(['Apt 302','Unit 1104','2F','Apt 15'])}, ${pick(streets)}`, message: rnd() < .25 ? pick(msgs) : '',
+      items, subtotal, shipping, discount, total, payment:pick(pays), refunded:FINAL.includes(status), reason,
+      carrier: sent ? pick(CARRIERS) : '', tracking: sent && i !== 16 ? String(Math.floor(1e11 + rnd() * 8.9e11)) : '',
+      notes: i === 11 ? [{at:at(.5), by:'Minseo Park', text:'Waiting on the walnut trays. Restock is due this week.'}] : [], log
+    };
+  });
+}
+
+/* ---------- Simulated server ---------- */
+const server = (() => {
+  const KEY = 'dotori-orders-v1'; let db;
+  try { db = JSON.parse(sessionStorage.getItem(KEY)); } catch {}
+  const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
+  if (!Array.isArray(db)) { db = seed(); save(); }
+  const mode = () => $('#simMode').value;
+  const once = m => { if (mode() !== m) return false; $('#simMode').value = 'ok'; return true; };
+  const wait = () => new Promise(r => setTimeout(r, mode() === 'slow' ? 3000 : 450));
+  const find = id => db.find(o => o.id === id);
+  const copy = x => JSON.parse(JSON.stringify(x));
+  return {
+    async list() { await wait(); if (once('loadfail')) throw new Error('load'); return copy(db); },
+    reset() { db = seed(); save(); },
+    // Each change is {id, to, expected, carrier, tracking, reason, email}
+    async setStatus(changes, undo) {
+      await wait(); if (once('fail')) throw new Error('save');
+      const clash = once('conflict') ? changes[0].id : null, ok = [], failed = [];
+      for (const c of changes) {
+        const o = find(c.id);
+        if (c.id === clash) { o.notes.push({at:Date.now(), by:'Minseo Park', text:'Customer called about this order. Please check with me before changing it.'}); failed.push(copy(o)); continue; }
+        if (o.status !== c.expected) { failed.push(copy(o)); continue; }
+        const from = o.status; o.status = c.to;
+        if (c.carrier !== undefined) { o.carrier = c.carrier; o.tracking = c.tracking; }
+        let text = `${STATUS[from].label} → ${STATUS[c.to].label}`;
+        if (undo) text += ' (undone)';
+        if (FINAL.includes(c.to)) { o.refunded = true; o.reason = c.reason; text += `. ${won(o.total)} refunded. Reason: ${c.reason}`; }
+        if (c.email) text += '. Customer emailed';
+        o.log.push({at:Date.now(), text, by:ME}); ok.push(copy(o));
+      }
+      save(); return {ok, failed};
+    },
+    async setTracking(id, carrier, tracking) {
+      await wait(); if (once('fail')) throw new Error('save');
+      const o = find(id); o.carrier = carrier; o.tracking = tracking;
+      o.log.push({at:Date.now(), text:tracking ? `Tracking set to ${carrier} ${tracking}` : 'Tracking number removed', by:ME}); save(); return copy(o);
+    },
+    async addNote(id, text) {
+      await wait(); if (once('fail')) throw new Error('save');
+      const o = find(id); o.notes.push({at:Date.now(), by:ME, text}); save(); return copy(o);
+    }
+  };
+})();
+
+/* ---------- State ---------- */
+const DEF = {status:'all', range:'any', from:'', to:'', sort:'date', dir:'desc', page:1, size:20};
+const S = {...DEF, q:'', orders:null, error:false, loading:false, updated:0, sel:new Set(), open:null, nav:[], busy:false, drafts:{}, noteErr:''};
+
+const dkey = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const fmtDay = t => new Date(t).toLocaleDateString('en-US', {month:'short', day:'numeric', ...(new Date(t).getFullYear() !== new Date().getFullYear() && {year:'numeric'})});
+const fmtTime = t => new Date(t).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+const fmt = t => `${fmtDay(t)}, ${fmtTime(t)}`;
+const waiting = o => { const d = Math.floor((Date.now() - o.date) / DAY); return ['new','preparing'].includes(o.status) && d >= 2 ? d : 0; };
+
+function dayStart(n) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - n); return d.getTime(); }
+function matchesBase(o) {
+  if (S.range === 'custom') { const k = dkey(o.date); if (S.from && k < S.from || S.to && k > S.to) return false; }
+  else if (S.range !== 'any' && o.date < dayStart(S.range === 'today' ? 0 : S.range - 1)) return false;
+  const q = S.q.trim().toLowerCase(); if (!q) return true;
+  const hay = [o.id, o.customer, o.email, o.phone, o.tracking, ...o.items.flatMap(i => [i.name, i.sku])].join('\n').toLowerCase();
+  const digits = q.replace(/[\s-]/g, '');
+  return q.split(/\s+/).every(w => hay.includes(w)) || /^\d{4,}$/.test(digits) && (o.phone.replace(/-/g, '') + '\n' + o.tracking).includes(digits);
+}
+function view() {
+  const base = (S.orders || []).filter(matchesBase);
+  const list = S.status === 'all' ? base : base.filter(o => o.status === S.status);
+  const val = {date:o => o.date, id:o => o.id, total:o => o.total, status:o => KEYS.indexOf(o.status)}[S.sort], m = S.dir === 'asc' ? 1 : -1;
+  list.sort((a, b) => (S.sort === 'customer' ? a.customer.localeCompare(b.customer) : val(a) < val(b) ? -1 : val(a) > val(b) ? 1 : 0) * m || b.date - a.date);
+  return {base, list};
+}
+const byId = id => S.orders?.find(o => o.id === id);
+const filtered = () => S.status !== 'all' || S.range !== 'any' || S.q.trim() !== '';
+const replaceOrder = o => { const i = S.orders.findIndex(x => x.id === o.id); if (i >= 0) S.orders[i] = o; };
+
+/* ---------- URL (search text is left out because it may hold customer details) ---------- */
+function writeUrl(push) {
+  const p = new URLSearchParams();
+  for (const k in DEF) if (S[k] !== DEF[k]) p.set(k, S[k]);
+  if (S.open) p.set('order', S.open);
+  const url = '#' + p;
+  try { push ? history.pushState({drawer:true}, '', url) : history.replaceState(history.state, '', url); } catch {}
+  try { sessionStorage.setItem('dotori-q', S.q); } catch {}
+}
+function readUrl() {
+  const p = new URLSearchParams(location.hash.slice(1)), get = (k, ok) => ok(p.get(k)) ? p.get(k) : DEF[k];
+  const isDate = v => /^\d{4}-\d\d-\d\d$/.test(v || '');
+  S.status = get('status', v => v in STATUS); S.range = get('range', v => ['any','today','7','30','custom'].includes(v));
+  S.from = get('from', isDate); S.to = get('to', isDate);
+  S.sort = get('sort', v => ['date','id','total','customer','status'].includes(v)); S.dir = get('dir', v => v === 'asc' || v === 'desc');
+  S.page = Math.max(1, parseInt(p.get('page')) || 1); S.size = +get('size', v => ['10','20','50'].includes(v));
+  return p.get('order');
+}
+
+/* ---------- List rendering ---------- */
+// Keeps keyboard focus on the same control when a region is redrawn.
+function paint(el, html) {
+  const k = el.contains(document.activeElement) && document.activeElement.dataset.k;
+  el.innerHTML = html;
+  if (k) el.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus({preventScroll:true});
+}
+const COLS = [['id','Order'],['date','Placed'],['customer','Customer'],[null,'Items'],[null,'Payment','c-pay'],['total','Total','r'],['status','Status']];
+
+let announced = '';
+function render() {
+  const {base, list} = view();
+  const pages = Math.max(1, Math.ceil(list.length / S.size)); if (S.orders) S.page = Math.min(S.page, pages);
+  // Only orders that match the current filters can stay selected, so nothing hidden is ever changed.
+  const ids = new Set(list.map(o => o.id)); if (S.orders) for (const id of S.sel) if (!ids.has(id)) S.sel.delete(id);
+  const rows = list.slice((S.page - 1) * S.size, S.page * S.size);
+
+  paint($('#tabs'), ['all', ...KEYS].map(k => `<button type="button" data-tab="${k}" data-k="tab-${k}" aria-pressed="${S.status === k}">${k === 'all' ? 'All' : STATUS[k].label}<span>${S.orders ? (k === 'all' ? base.length : base.filter(o => o.status === k).length) : ''}</span></button>`).join(''));
+  if (document.activeElement !== $('#q')) $('#q').value = S.q;
+  $('#range').value = S.range; $('#sortSel').value = S.sort + '-' + S.dir;
+  document.querySelectorAll('.custom').forEach(e => e.hidden = S.range !== 'custom');
+  $('#clearBtn').hidden = !filtered();
+  $('#exportBtn').disabled = !list.length; $('#refreshBtn').disabled = S.loading;
+  $('#refreshBtn').textContent = S.loading ? 'Refreshing…' : 'Refresh';
+  $('#updated').textContent = S.updated ? `Updated ${fmtTime(S.updated)}` : '';
+
+  renderBar(list, rows);
+  const res = $('#results');
+  res.setAttribute('aria-busy', S.loading);
+  if (S.error) paint(res, `<div class="state"><h2>Orders couldn’t be loaded</h2><p class="muted">Check your connection, then try again.</p><button class="btn primary" type="button" data-act="reload">Try again</button></div>`);
+  else if (!S.orders) paint(res, `<table id="orders" aria-hidden="true"><tbody>${Array(8).fill(`<tr><td class="c-chk"></td>${['c-id','c-date','c-cust','c-items','c-total','c-status'].map(c => `<td class="${c}"><span class="sk" style="width:${c === 'c-cust' || c === 'c-items' ? 140 : 80}px"></span></td>`).join('')}</tr>`).join('')}</tbody></table>`);
+  else if (!list.length) paint(res, `<div class="state"><h2>${filtered() ? 'No orders match' : 'No orders yet'}</h2><p class="muted">${filtered() ? 'Try a different search, status or date range.' : 'New orders will appear here.'}</p>${filtered() ? '<button class="btn" type="button" data-act="clear">Clear filters</button>' : ''}</div>`);
+  else paint(res, tableHtml(rows));
+  const all = $('#pageAll');
+  if (all) { const n = rows.filter(o => S.sel.has(o.id)).length; all.checked = n === rows.length; all.indeterminate = n > 0 && n < rows.length; }
+
+  $('#pager').hidden = !list.length || S.error;
+  paint($('#pager'), `<label>Orders per page <select id="size" data-k="size">${[10, 20, 50].map(n => `<option ${n === S.size ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    <span class="num">${(S.page - 1) * S.size + 1}–${Math.min(S.page * S.size, list.length)} of ${list.length}</span>
+    <button class="btn" type="button" data-page="-1" data-k="prev" aria-disabled="${S.page === 1}">Previous</button>
+    <button class="btn" type="button" data-page="1" data-k="next" aria-disabled="${S.page === pages}">Next</button>`);
+
+  const msg = S.error ? 'Orders couldn’t be loaded' : !S.orders ? 'Loading orders' : `${plural(list.length, 'order')} found, page ${S.page} of ${pages}`;
+  if (msg !== announced) { announced = msg; $('#live').textContent = msg; }
+}
+
+function renderBar(list, rows) {
+  const bar = $('#bar'), n = S.sel.size; bar.classList.toggle('sel', n > 0);
+  if (!n) return paint(bar, `<strong class="grow num" id="count" tabindex="-1">${S.error ? '' : S.orders ? plural(list.length, 'order') : 'Loading orders…'}</strong>${list.length ? `<button class="link" type="button" data-act="all" data-k="all">Select all ${list.length}</button>` : ''}`);
+  const chosen = list.filter(o => S.sel.has(o.id));
+  const opts = KEYS.slice(1).map(k => [k, chosen.filter(o => canBulk(o, k)).length]);
+  paint(bar, `<strong class="num" id="count" tabindex="-1">${n} selected</strong>
+    ${n < list.length ? `<button class="link" type="button" data-act="all" data-k="all">Select all ${list.length}</button>` : ''}
+    <button class="link grow" type="button" data-act="none" data-k="none">Clear selection</button>
+    <label class="sr" for="bulkTo">New status for selected orders</label>
+    <select id="bulkTo" data-k="bulkTo"><option value="">Change status to…</option>${opts.map(([k, c]) => `<option value="${k}" ${c ? '' : 'disabled'} ${bulkTo === k && c ? 'selected' : ''}>${STATUS[k].label}${c === n ? '' : c ? ` (${c} of ${n})` : ' (not possible)'}</option>`).join('')}</select>
+    <button class="btn primary" type="button" data-act="bulk" data-k="bulk">Continue</button>`);
+}
+let bulkTo = '';
+
+function tableHtml(rows) {
+  // Explicit roles keep table semantics when small screens switch rows to a card layout.
+  return `<table id="orders" role="table" aria-label="Orders"><thead role="rowgroup"><tr role="row"><th role="columnheader" class="c-chk"><label class="chk"><input type="checkbox" id="pageAll" data-k="pageAll"><span class="sr">Select all orders on this page</span></label></th>${COLS.map(([k, l, c]) => {
+    const on = k && S.sort === k;
+    return `<th role="columnheader" scope="col" class="${c || ''}" ${on ? `aria-sort="${S.dir === 'asc' ? 'ascending' : 'descending'}"` : ''}>${k ? `<button type="button" data-sort="${k}" data-k="sort-${k}">${l}<i aria-hidden="true">${on ? (S.dir === 'asc' ? '↑' : '↓') : ''}</i></button>` : l}</th>`;
+  }).join('')}</tr></thead><tbody role="rowgroup">${rows.map(o => {
+    const w = waiting(o), qty = o.items.reduce((a, i) => a + i.qty, 0);
+    return `<tr role="row" data-row="${o.id}" class="${S.sel.has(o.id) ? 'on' : ''}">
+      <td role="cell" class="c-chk"><label class="chk"><input type="checkbox" data-pick="${o.id}" data-k="pick-${o.id}" ${S.sel.has(o.id) ? 'checked' : ''}><span class="sr">Select ${o.id}, ${esc(o.customer)}</span></label></td>
+      <td role="cell" class="c-id"><button class="link num" type="button" data-open="${o.id}" data-k="open-${o.id}" style="padding:0;margin-top:-3px">${o.id}</button></td>
+      <td role="cell" class="c-date num">${fmt(o.date)}${w ? `<span class="sub wait">Waiting ${w} days</span>` : ''}</td>
+      <td role="cell" class="c-cust">${esc(o.customer)}<span class="sub">${esc(o.email)}</span></td>
+      <td role="cell" class="c-items">${esc(o.items[0].name)}<span class="sub">${o.items.length > 1 ? `+ ${plural(o.items.length - 1, 'other product')}, ` : ''}${plural(qty, 'item')}</span></td>
+      <td role="cell" class="c-pay">${esc(o.payment)}<span class="sub">${o.refunded ? 'Refunded' : 'Paid'}</span></td>
+      <td role="cell" class="c-total r num">${won(o.total)}</td>
+      <td role="cell" class="c-status">${badge(o.status)}</td></tr>`;
+  }).join('')}</tbody></table>`;
+}
+function update(keepPage) { if (!keepPage) S.page = 1; writeUrl(); render(); }
+
+async function load() {
+  if (S.loading) return; S.loading = true; S.error = false; render();
+  try { S.orders = await server.list(); S.updated = Date.now(); }
+  catch { if (S.orders) toast('Orders couldn’t be refreshed. You’re seeing the last loaded list.', {bad:true, action:['Try again', load]}); else S.error = true; }
+  S.loading = false; render();
+}
+
+/* ---------- List events ---------- */
+let timer;
+$('#q').addEventListener('input', e => { S.q = e.target.value; clearTimeout(timer); timer = setTimeout(() => update(), 200); });
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { S.status = b.dataset.tab; update(); } });
+$('#range').addEventListener('change', e => { S.range = e.target.value; if (S.range !== 'custom') { S.from = S.to = $('#from').value = $('#to').value = ''; dateError(''); } update(); });
+function dateError(m) { $('#dateErr').textContent = m; $('#dateErr').hidden = !m; ['#from', '#to'].forEach(s => m ? $(s).setAttribute('aria-invalid', 'true') : $(s).removeAttribute('aria-invalid')); }
+['#from', '#to'].forEach(s => $(s).addEventListener('change', () => {
+  const a = $('#from').value, b = $('#to').value;
+  if (a && b && a > b) return dateError('“From” must be on or before “To”. The list still shows the previous dates.');
+  dateError(''); S.from = a; S.to = b; update();
+}));
+$('#sortSel').addEventListener('change', e => { [S.sort, S.dir] = e.target.value.split('-'); update(); });
+function clearFilters() { clearTimeout(timer); Object.assign(S, {q:'', status:'all', range:'any', from:'', to:''}); $('#q').value = $('#from').value = $('#to').value = ''; dateError(''); update(); $('#q').focus(); }
+$('#clearBtn').onclick = clearFilters;
+$('#refreshBtn').onclick = load;
+$('#bar').addEventListener('change', e => { if (e.target.id === 'bulkTo') bulkTo = e.target.value; });
+$('#bar').addEventListener('click', e => {
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (act === 'all') { view().list.forEach(o => S.sel.add(o.id)); render(); if (!S.sel.size || document.activeElement === document.body) $('#count').focus(); }
+  if (act === 'none') { S.sel.clear(); bulkTo = ''; render(); $('#count').focus(); }
+  if (act === 'bulk') { const sel = $('#bulkTo'); if (!sel.value) { sel.focus(); toast('Choose a status first.'); try { sel.showPicker(); } catch {} return; } openChange([...S.sel], sel.value, true); }
+});
+let lastPick = null;
+$('#results').addEventListener('click', e => {
+  const t = e.target, act = t.closest('[data-act]')?.dataset.act;
+  if (act === 'reload') return load(); if (act === 'clear') return clearFilters();
+  const s = t.closest('[data-sort]');
+  if (s) { const k = s.dataset.sort; if (S.sort === k) S.dir = S.dir === 'asc' ? 'desc' : 'asc'; else { S.sort = k; S.dir = ['date','id','total'].includes(k) ? 'desc' : 'asc'; } return update(); }
+  if (t.id === 'pageAll') { document.querySelectorAll('[data-pick]').forEach(c => t.checked ? S.sel.add(c.dataset.pick) : S.sel.delete(c.dataset.pick)); return render(); }
+  if (t.dataset.pick) {
+    const ids = [...document.querySelectorAll('[data-pick]')].map(c => c.dataset.pick), i = ids.indexOf(t.dataset.pick), j = ids.indexOf(lastPick);
+    const span = e.shiftKey && j >= 0 ? ids.slice(Math.min(i, j), Math.max(i, j) + 1) : [t.dataset.pick];
+    span.forEach(id => t.checked ? S.sel.add(id) : S.sel.delete(id)); lastPick = t.dataset.pick; return render();
+  }
+  if (t.closest('.chk') || String(getSelection())) return;
+  const row = t.closest('[data-row]'); if (row) openOrder(row.dataset.row);
+});
+$('#pager').addEventListener('click', e => { const b = e.target.closest('[data-page]'); if (!b || b.getAttribute('aria-disabled') === 'true') return; S.page += +b.dataset.page; update(true); $('#bar').scrollIntoView({block:'nearest'}); $('.panel').scrollIntoView({block:'start'}); });
+$('#pager').addEventListener('change', e => { if (e.target.id === 'size') { S.size = +e.target.value; update(); } });
+$('#resetBtn').onclick = () => { server.reset(); S.sel.clear(); S.drafts = {}; $('#simMode').value = 'ok'; $('#proto').open = false; load().then(() => toast('Sample data reset.')); };
+$('#simMode').onchange = e => { if (e.target.value === 'loadfail') { $('#proto').open = false; load(); } };
+document.addEventListener('click', e => { if (!$('#proto').contains(e.target)) $('#proto').open = false; });
+$('#proto').addEventListener('keydown', e => { if (e.key === 'Escape') { $('#proto').open = false; $('#proto summary').focus(); } });
+
+$('#exportBtn').onclick = () => {
+  const cell = v => { v = String(v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; };
+  const picked = S.sel.size ? view().list.filter(o => S.sel.has(o.id)) : view().list;
+  const lines = [['Order','Placed','Status','Customer','Email','Phone','Address','Items','Total (KRW)','Payment','Carrier','Tracking'], ...picked.map(o => [o.id, `${dkey(o.date)} ${fmtTime(o.date)}`, STATUS[o.status].label, o.customer, o.email, o.phone, o.address, o.items.map(i => `${i.qty} x ${i.name}`).join('; '), o.total, o.payment, o.carrier, o.tracking])];
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.map(l => l.map(cell).join(',')).join('\r\n')], {type:'text/csv'}));
+  a.download = `dotori-orders-${dkey(Date.now())}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast(`Exported ${plural(picked.length, S.sel.size ? 'selected order' : 'order')}.`);
+};
+
+/* ---------- Order details ---------- */
+const drawer = $('#drawer');
+const ICON = {up:'M6 15l6-6 6 6', down:'M6 9l6 6 6-6', x:'M6 6l12 12M18 6L6 18'};
+const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
+
+function openOrder(id) { S.nav = view().list.map(o => o.id); S.open = id; S.noteErr = ''; writeUrl(true); showDrawer(); }
+function showDrawer() { renderDrawer(); if (!drawer.open) drawer.showModal(); drawer.firstElementChild.scrollTop = 0; $('#dTitle')?.focus(); }
+function closeDrawer() { if (drawer.open) drawer.close(); }
+drawer.addEventListener('close', () => {
+  const id = S.open; if (!id) return; S.open = null;
+  if (history.state?.drawer) history.back(); else writeUrl();
+  render(); (document.querySelector(`[data-open="${id}"]`) || $('#count')).focus();
+});
+drawer.addEventListener('mousedown', e => { if (e.target === drawer) closeDrawer(); });
+addEventListener('popstate', () => {
+  const id = readUrl();
+  if (!id || !byId(id)) { if (S.open) { S.open = null; closeDrawer(); } }
+  else if (id !== S.open) { S.open = id; if (!S.nav.includes(id)) S.nav = view().list.map(o => o.id); showDrawer(); }
+  render();
+});
+
+function renderDrawer() {
+  const o = byId(S.open); if (!o) return;
+  const i = S.nav.indexOf(o.id), w = waiting(o), [first, ...rest] = NEXT[o.status];
+  const act = (to, cls) => `<button class="btn ${cls}" type="button" data-to="${to}" data-k="to-${to}" ${S.busy ? 'disabled' : ''}>${actionLabel(o.status, to)}</button>`;
+  paint($('#dBody'), `
+  <div class="dhead"><h2 id="dTitle" tabindex="-1" class="num">Order ${o.id}</h2>
+    <button class="btn icon" type="button" data-nav="-1" data-k="nprev" aria-label="Previous order in list" title="Previous order" aria-disabled="${i <= 0}">${icon('up')}</button>
+    <button class="btn icon" type="button" data-nav="1" data-k="nnext" aria-label="Next order in list" title="Next order" aria-disabled="${i < 0 || i >= S.nav.length - 1}">${icon('down')}</button>
+    <button class="btn icon" type="button" data-close data-k="close" aria-label="Close order details" title="Close">${icon('x')}</button></div>
+  <section class="sec" aria-label="Status">
+    <p>${badge(o.status)} &nbsp;<span class="muted">Placed ${fmt(o.date)}</span>${w ? ` &nbsp;<span class="wait">Waiting ${w} days</span>` : ''}</p>
+    ${first ? `<div class="acts">${first === 'returned' ? act(first, 'danger-text') : act(first, 'primary')}${rest.map(t => act(t, FINAL.includes(t) ? 'danger-text' : '')).join('')}</div>`
+      : `<p style="margin-top:10px">${won(o.total)} was refunded to ${esc(o.payment)}. Reason: ${esc(o.reason)}. This status is final.</p>`}
+    ${o.message ? `<p class="note"><strong>Customer’s message:</strong> ${esc(o.message)}</p>` : ''}
+  </section>
+  <section class="sec"><h3>Items</h3>
+    <table class="items"><caption class="sr">Items in this order</caption><thead class="sr"><tr><th>Product</th><th>Quantity and price</th><th>Amount</th></tr></thead><tbody>${o.items.map(x => `<tr><td>${esc(x.name)}<span class="sub">${esc(x.sku)}</span></td><td class="num">${x.qty} × ${won(x.price)}</td><td class="num">${won(x.qty * x.price)}</td></tr>`).join('')}</tbody></table>
+    <dl class="sum num"><dt>Subtotal</dt><dd>${won(o.subtotal)}</dd>${o.discount ? `<dt>Discount</dt><dd>−${won(o.discount)}</dd>` : ''}<dt>Shipping</dt><dd>${o.shipping ? won(o.shipping) : 'Free'}</dd><dt class="t">Total</dt><dd class="t">${won(o.total)}</dd></dl>
+    <p class="muted" style="margin-top:8px">${o.refunded ? 'Refunded to' : 'Paid with'} ${esc(o.payment)}</p>
+  </section>
+  <section class="sec cols">
+    <div><h3>Customer</h3><p>${esc(o.customer)}</p><p><a href="mailto:${esc(o.email)}">${esc(o.email)}</a></p><p><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></p></div>
+    <div><h3>Delivery</h3><p>${esc(o.address)}</p><button class="link" type="button" data-copy="address" data-k="copyA">Copy address</button>
+    ${['shipped','delivered','returned'].includes(o.status) ? `<p style="margin-top:8px">${esc(o.carrier || 'No carrier')}<br><span class="num ${o.tracking ? '' : 'wait'}">${esc(o.tracking || 'No tracking number yet')}</span></p>${o.tracking ? '<button class="link" type="button" data-copy="tracking" data-k="copyT">Copy tracking number</button>' : ''}${o.status === 'shipped' ? ` <button class="link" type="button" data-track data-k="track">${o.tracking ? 'Edit' : 'Add tracking number'}</button>` : ''}` : ''}</div>
+  </section>
+  <section class="sec"><h3>Internal notes</h3>
+    ${o.notes.length ? `<ul class="notes">${o.notes.map(n => `<li>${esc(n.text)}<span class="sub">${esc(n.by)}, ${fmt(n.at)}</span></li>`).join('')}</ul>` : ''}
+    <form id="noteForm" novalidate><label class="f">Add a note (only staff can see it)<textarea id="noteText" data-k="note" rows="2" maxlength="500" ${S.noteErr ? 'aria-invalid="true" aria-describedby="noteErr"' : ''}>${esc(S.drafts[o.id] || '')}</textarea></label>
+    ${S.noteErr ? `<p class="err" id="noteErr" role="alert">${esc(S.noteErr)}</p>` : ''}<button class="btn" data-k="noteBtn" style="margin-top:8px" ${S.busy ? 'disabled' : ''}>Save note</button></form>
+  </section>
+  <section class="sec"><h3>History</h3><ol class="log">${[...o.log].reverse().map(l => `<li>${esc(l.text)}<span class="sub">${esc(l.by)}, ${fmt(l.at)}</span></li>`).join('')}</ol></section>`);
+}
+const refreshAll = () => { render(); if (S.open) renderDrawer(); };
+
+$('#dBody').addEventListener('input', e => { if (e.target.id === 'noteText') S.drafts[S.open] = e.target.value; });
+$('#dBody').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset, o = byId(S.open);
+  if ('close' in d) return closeDrawer();
+  if (d.nav) { if (b.getAttribute('aria-disabled') === 'true') return; S.open = S.nav[S.nav.indexOf(S.open) + +d.nav]; S.noteErr = ''; writeUrl(); renderDrawer(); $('#dBody').scrollTop = 0; $('#live').textContent = ''; toastHost(); $('#dBody [data-k="' + b.dataset.k + '"]').focus(); return; }
+  if (d.copy) { const v = d.copy === 'address' ? `${o.customer}\n${o.phone}\n${o.address}` : o.tracking; return toast(await copyText(v) ? (d.copy === 'address' ? 'Name, phone and address copied.' : 'Tracking number copied.') : 'Couldn’t copy. Select the text and copy it instead.'); }
+  if ('track' in d) return openChange([o.id], 'tracking', false);
+  if (d.to) {
+    // Low-risk single changes save at once and offer Undo. Shipping, cancelling and returns need input first.
+    if ((d.to === 'shipped' && o.status !== 'delivered') || FINAL.includes(d.to)) return openChange([o.id], d.to, false);
+    b.textContent = 'Saving…'; S.busy = true; document.querySelectorAll('#dBody [data-to],#noteForm button').forEach(x => x.disabled = true);
+    const change = {id:o.id, to:d.to, expected:o.status};
+    try { finish(await server.setStatus([change]), [change], d.to); }
+    catch { S.busy = false; refreshAll(); toast('The status wasn’t saved. Check your connection and try again.', {bad:true}); }
+    if (drawer.open && document.activeElement === document.body || document.activeElement === drawer) $('#dTitle')?.focus({preventScroll:true});
+  }
+});
+$('#dBody').addEventListener('submit', async e => {
+  e.preventDefault(); if (S.busy) return; const id = S.open, text = $('#noteText').value.trim();
+  if (!text) { S.noteErr = 'Write a note before saving.'; renderDrawer(); $('#noteText').focus(); return; }
+  S.noteErr = ''; S.busy = true; e.target.querySelector('button').textContent = 'Saving…';
+  try { replaceOrder(await server.addNote(id, text)); if ((S.drafts[id] || '').trim() === text) delete S.drafts[id]; S.busy = false; refreshAll(); toast('Note saved.'); }
+  catch { S.busy = false; if (S.open === id) S.noteErr = 'The note wasn’t saved. Your text is still here, so you can try again.'; refreshAll(); }
+  if (S.open === id) $('#noteText')?.focus();
+});
+async function copyText(v) {
+  try { await navigator.clipboard.writeText(v); return true; } catch {}
+  const t = document.createElement('textarea'), was = document.activeElement; t.value = v; (drawer.open ? drawer : document.body).append(t); t.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch {} t.remove(); was?.focus(); return ok;
+}
+
+/* ---------- Status change dialog ---------- */
+const dlg = $('#change'), form = $('#cForm'); let C = null;
+function openChange(ids, to, bulk) {
+  const all = ids.map(byId), can = to === 'tracking' ? all : all.filter(o => bulk ? canBulk(o, to) : NEXT[o.status].includes(to)), skip = all.filter(o => !can.includes(o));
+  if (!can.length) return;
+  C = {can, to, bulk, saving:false};
+  const n = can.length, one = n === 1, who = one ? can[0].id : plural(n, 'order'), ship = to === 'shipped' && can.some(o => o.status !== 'delivered') || to === 'tracking', fin = FINAL.includes(to);
+  const sum = can.reduce((a, o) => a + o.total, 0);
+  const title = to === 'tracking' ? `Tracking for ${who}` : to === 'cancelled' ? `Cancel ${who}?` : to === 'returned' ? `Record ${one ? 'a return' : 'returns'} for ${who}?` : `Mark ${who} as ${STATUS[to].label}?`;
+  const ok = to === 'tracking' ? 'Save tracking' : to === 'cancelled' ? `Cancel and refund ${won(sum)}` : to === 'returned' ? `Refund ${won(sum)}` : `Mark as ${STATUS[to].label}`;
+  const from = KEYS.map(k => [k, can.filter(o => o.status === k).length]).filter(x => x[1]);
+  form.innerHTML = `<h2 id="cTitle" tabindex="-1">${title}</h2><div class="cbody">
+    <div class="box bad" id="cErr" role="alert" hidden></div>
+    ${fin ? `<p>${one ? `${esc(can[0].customer)} will be refunded` : 'Customers will be refunded'} <strong>${won(sum)}</strong>${one ? ` to ${esc(can[0].payment)}` : ' in total, each to their original payment method'}. This can’t be undone.</p>` : bulk ? `<p>${from.map(([k, c]) => `${c} ${c === 1 ? 'is' : 'are'} now ${STATUS[k].label}`).join(', ')}.</p>` : ''}
+    ${skip.length ? `<div class="box"><strong>${plural(skip.length, 'selected order')} can’t move to ${STATUS[to].label} and won’t change</strong><ul>${KEYS.map(k => [k, skip.filter(o => o.status === k)]).filter(x => x[1].length).map(([k, l]) => `<li class="num">${l.length} ${k === to ? 'already' : 'currently'} ${STATUS[k].label}${l.length <= 4 ? ': ' + l.map(o => o.id).join(', ') : ''}</li>`).join('')}</ul>${skip.some(o => NEXT[o.status].includes(to)) ? '<p style="margin-top:6px">To move an order back a step, open its details.</p>' : ''}</div>` : ''}
+    ${fin ? `<div><label class="f">Reason<select id="cReason"><option value="">Choose a reason</option>${REASONS[to].map(r => `<option>${r}</option>`).join('')}</select></label><p class="err" id="cReasonErr" hidden>Choose a reason.</p></div>` : ''}
+    ${ship ? `<label class="f">Carrier<select id="cCarrier">${CARRIERS.map(c => `<option ${can[0].carrier === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+      <div class="trk"><p><strong>Tracking number</strong> <span class="muted">Optional. You can add it later from the order.</span></p>${can.map(o => `<div><label for="t-${o.id}"><span class="num">${o.id}</span><span class="sub">${esc(o.customer)}</span></label><input id="t-${o.id}" data-t="${o.id}" inputmode="numeric" autocomplete="off" aria-describedby="e-${o.id}" value="${esc(o.tracking)}"><p class="err" id="e-${o.id}" hidden></p></div>`).join('')}</div>` : ''}
+    ${fin || ship && to !== 'tracking' ? `<label class="check"><input type="checkbox" id="cEmail" checked><span>Email ${one ? 'the customer' : 'each customer'} about this<span class="sub">Emails go out when you confirm and can’t be recalled.</span></span></label>` : ''}
+  </div><div class="cfoot"><button class="btn" type="button" id="cNo">${fin ? 'Go back' : 'Cancel'}</button><button class="btn ${fin ? 'danger' : 'primary'}" id="cYes">${ok}</button></div>`;
+  C.ok = ok; dlg.showModal();
+  (to === 'tracking' ? form.querySelector('[data-t]') : $('#cTitle')).focus();
+}
+const closeChange = () => { if (C && !C.saving) dlg.close(); };
+dlg.addEventListener('cancel', e => { if (C?.saving) e.preventDefault(); });
+form.addEventListener('click', e => { if (e.target.id === 'cNo') closeChange(); });
+form.addEventListener('submit', async e => {
+  e.preventDefault(); if (C.saving) return; let bad = null;
+  const reason = $('#cReason'); if (reason) { const no = !reason.value; $('#cReasonErr').hidden = !no; reason.setAttribute('aria-invalid', no); reason.setAttribute('aria-describedby', 'cReasonErr'); if (no) bad = reason; }
+  const track = {}, seen = {};
+  form.querySelectorAll('[data-t]').forEach(i => {
+    const v = i.value.replace(/[\s-]/g, ''), p = $('#e-' + i.dataset.t); track[i.dataset.t] = v;
+    p.textContent = v && !/^\d{10,14}$/.test(v) ? 'Enter 10 to 14 digits, or leave it empty.' : v && seen[v] ? `Same number as ${seen[v]}.` : '';
+    seen[v] = i.dataset.t; p.hidden = !p.textContent; i.setAttribute('aria-invalid', !!p.textContent); if (p.textContent) bad ||= i;
+  });
+  if (bad) return bad.focus();
+  const {can, to, bulk} = C, carrier = $('#cCarrier')?.value, email = !!$('#cEmail')?.checked;
+  const busy = on => { C.saving = on; $('#cYes').textContent = on ? 'Saving…' : C.ok; [...form.elements].forEach(x => x.disabled = on); };
+  $('#cErr').hidden = true; busy(true);
+  try {
+    if (to === 'tracking') { const o = await server.setTracking(can[0].id, carrier, track[can[0].id]); C.saving = false; replaceOrder(o); dlg.close(); refreshAll(); return toast('Tracking saved.'); }
+    const changes = can.map(o => ({id:o.id, to, expected:o.status, reason:reason?.value, email, ...(carrier && {carrier, tracking:track[o.id]})}));
+    const res = await server.setStatus(changes);
+    C.saving = false; dlg.close(); if (bulk) { S.sel = new Set(res.failed.map(o => o.id)); bulkTo = ''; }
+    finish(res, changes, to); if (bulk) $('#count').focus({preventScroll:true}); else $('#dTitle')?.focus({preventScroll:true});
+  } catch { busy(false); $('#cErr').textContent = 'Nothing was saved. Check your connection and try again. Your entries are still here.'; $('#cErr').hidden = false; $('#cYes').focus(); }
+});
+
+function finish(res, changes, to) {
+  S.busy = false; [...res.ok, ...res.failed].forEach(replaceOrder); refreshAll();
+  const n = res.ok.length;
+  if (n) {
+    const emailed = changes.some(c => c.email), msg = `${n === 1 ? res.ok[0].id : plural(n, 'order')} ${n === 1 ? 'is' : 'are'} now ${STATUS[to].label}.`;
+    toast(msg, FINAL.includes(to) ? {} : {action:['Undo', () => undo(changes.filter(c => res.ok.some(o => o.id === c.id)), emailed)]});
+  }
+  if (res.failed.length) toast(`${res.failed.map(o => o.id).join(', ')} ${res.failed.length === 1 ? 'was' : 'were'} not changed because someone else just edited ${res.failed.length === 1 ? 'it' : 'them'}. The latest version is loaded. Review it and try again.`, {bad:true, sticky:true});
+}
+async function undo(changes, emailed) {
+  const back = changes.map(c => ({id:c.id, to:c.expected, expected:c.to}));
+  try {
+    const r = await server.setStatus(back, true); [...r.ok, ...r.failed].forEach(replaceOrder); refreshAll();
+    if (r.ok.length) toast(`${r.ok.length === 1 ? r.ok[0].id + ' is' : plural(r.ok.length, 'order') + ' are'} back to the previous status.${emailed ? ' The customer email was already sent.' : ''}`);
+    if (r.failed.length) toast(`${r.failed.map(o => o.id).join(', ')} couldn’t be undone because someone else changed the order.`, {bad:true, sticky:true});
+  } catch { toast('Undo didn’t save.', {bad:true, sticky:true, action:['Try again', () => undo(changes, emailed)]}); }
+}
+
+/* ---------- Messages ---------- */
+// Everything outside an open modal is inert, so messages move into the order drawer while it is open.
+// The status dialog shows its own errors, and messages stay behind it so they never cover its buttons.
+function toastHost() { const h = drawer.open ? drawer : document.body, t = $('#toasts'); if (t.parentNode !== h) h.append(t); }
+drawer.addEventListener('close', toastHost);
+new MutationObserver(toastHost).observe(drawer, {attributes:true, attributeFilter:['open']});
+function toast(text, {bad, sticky, action} = {}) {
+  toastHost(); const el = document.createElement('div'); el.className = 'toast' + (bad ? ' bad' : ''); el.style.marginTop = '8px';
+  el.innerHTML = `<p>${esc(text)}</p>${action ? `<button type="button" data-a>${esc(action[0])}</button>` : ''}<button type="button" data-x aria-label="Dismiss message">✕</button>`;
+  let id; const gone = () => { clearTimeout(id); const had = el.contains(document.activeElement); el.remove(); if (had) (drawer.open ? $('#dTitle') : $('#count'))?.focus({preventScroll:true}); };
+  const arm = () => { clearTimeout(id); if (!sticky) id = setTimeout(gone, action ? 12000 : 6000); };
+  const list = $('#toastList'); while (list.children.length > 2) list.firstChild.remove();
+  setTimeout(() => list.append(el), 30); arm();
+  ['mouseenter', 'focusin'].forEach(v => el.addEventListener(v, () => clearTimeout(id))); ['mouseleave', 'focusout'].forEach(v => el.addEventListener(v, arm));
+  el.querySelector('[data-x]').onclick = gone; if (action) el.querySelector('[data-a]').onclick = () => { gone(); action[1](); };
+}
+
+/* ---------- Start ---------- */
+const wanted = readUrl(); try { S.q = sessionStorage.getItem('dotori-q') || ''; } catch {}
+$('#from').value = S.from; $('#to').value = S.to;
+load().then(() => {
+  if (!wanted || !S.orders) return;
+  if (byId(wanted)) { S.nav = view().list.map(o => o.id); S.open = wanted; showDrawer(); } else { writeUrl(); toast(`Order ${wanted} wasn’t found.`, {bad:true}); }
+});
+</script>
+</body>
+</html>
