@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3a1a4d">
+<title>Haru Plus</title>
+<!--
+  Front-end prototype. Placeholder business facts to confirm before launch:
+  prices ($7.99 monthly, $69 yearly, tax included), $4.99 standard delivery fee, $25 free-delivery minimum,
+  the four benefits, the reminder email 7 days before the first charge, and the refund and cancellation rules.
+  Card details are only checked in the page. They are never stored or sent.
+-->
+<style>
+:root{
+  --plum:#3a1a4d;--plum-2:#53296c;--ink:#241530;--mute:#665a70;--line:#dcd6e1;--edge:#8b7f95;
+  --bg:#f5f3f7;--card:#fff;--citron:#d9ee62;--citron-soft:#f1f8cb;--bad:#b3261e;--bad-bg:#fdeeec;
+  --r:14px;color-scheme:light;
+  font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#e6e1ea;color:var(--ink);font-size:16px;line-height:1.45}
+h1,h2,p,dl,dd,ul,ol,fieldset{margin:0;padding:0}
+fieldset{border:0;min-width:0}
+ul,ol{list-style:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #7b3fd0;outline-offset:2px}
+h1:focus,h2:focus{outline:none}
+.app{max-width:440px;min-height:100vh;min-height:100dvh;margin:0 auto;background:var(--bg);display:flex;flex-direction:column}
+.screen{flex:1;display:flex;flex-direction:column}
+.body{flex:1;padding:8px 20px 28px}
+h1{font-size:1.75rem;line-height:1.15;letter-spacing:-.02em;font-weight:700;text-wrap:balance}
+h2{font-size:1.125rem;line-height:1.3;font-weight:700}
+.mute{color:var(--mute)}
+.small{font-size:.875rem}
+.num{font-variant-numeric:tabular-nums}
+
+/* top bar */
+.bar{display:flex;align-items:center;min-height:56px;padding:4px 8px;gap:4px}
+.bar .where{flex:1;text-align:center;font-size:.875rem;color:var(--mute)}
+.icon{color:var(--ink);width:44px;height:44px;border:0;background:none;border-radius:50%;display:grid;place-items:center;flex:none}
+.icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gap{width:44px}
+
+/* buttons */
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;padding:12px 18px;border-radius:var(--r);border:0;background:var(--plum);color:#fff;font-weight:700;font-size:1.0625rem;text-align:center}
+.btn:hover{background:var(--plum-2)}
+.btn.alt{background:#fff;color:var(--plum);box-shadow:inset 0 0 0 1.5px var(--edge)}
+.btn.alt:hover{background:#f3eef7}
+.btn[aria-disabled=true]{opacity:.75;cursor:progress}
+.link{border:0;background:none;padding:12px 4px;min-height:44px;color:var(--plum-2);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.inline{padding:0;min-height:0;font-size:inherit}
+.spin{width:18px;height:18px;border-radius:50%;border:2.5px solid #ffffff66;border-top-color:#fff;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(1turn)}}
+.foot{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 20px calc(12px + env(safe-area-inset-bottom));z-index:2}
+.foot p{text-align:center;margin-bottom:10px}
+.due{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px}
+.due b{font-size:1.25rem}
+
+/* benefits */
+.hero{background:var(--plum);color:#fff;padding-bottom:112px}
+.hero .where{color:#fff;font-weight:700;font-size:1rem}
+.hero :focus-visible{outline-color:var(--citron)}
+.hero h1{font-size:2.25rem;line-height:1.06;padding:12px 20px 0}
+.hero p{padding:14px 20px 0;color:#e9dff0}
+.receipt{background:#fff;margin:-84px 20px 0;padding:18px 18px 30px;
+  --z:7px;-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/calc(2*var(--z)) 100%;
+  mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/calc(2*var(--z)) 100%}
+.step{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:14px;border-bottom:1.5px dashed var(--edge)}
+.step h2{font-size:1rem}
+.count{display:flex;align-items:center;gap:2px}
+.count button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--edge);background:#fff;font-size:1.375rem;line-height:1}
+.count button:disabled{opacity:.35;cursor:default}
+.count output{min-width:34px;text-align:center;font-size:1.375rem;font-weight:700}
+.rows div{display:flex;justify-content:space-between;gap:16px;padding-top:10px}
+.rows dd{text-align:right;white-space:nowrap}
+.total{margin-top:14px;padding:12px 14px;background:var(--citron);font-weight:700;display:flex;justify-content:space-between;gap:12px}
+.total.no{background:#ece7f0}
+.receipt .small{margin-top:10px}
+.perks{margin-top:14px}
+.perks li{padding:14px 0;border-bottom:1px solid var(--line)}
+.perks li:last-child{border:0}
+.perks b{display:block}
+
+/* choices */
+.sec{margin-top:26px}
+.sec>h2,legend{font-size:1.125rem;font-weight:700;margin-bottom:10px;padding:0}
+.opts{display:grid;gap:10px}
+.opt{display:grid;grid-template-columns:22px 1fr;gap:12px;background:#fff;border-radius:var(--r);padding:16px;box-shadow:inset 0 0 0 1.5px var(--edge);cursor:pointer}
+.opt:has(input:checked){box-shadow:inset 0 0 0 3px var(--plum)}
+.opt:has(input:focus-visible){outline:3px solid #7b3fd0;outline-offset:2px}
+.opt input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--plum)}
+.opt input:focus-visible{outline:none}
+.opt.off{cursor:default;background:#efecf1;box-shadow:inset 0 0 0 1px var(--line);color:var(--mute)}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;font-weight:700}
+.save{background:var(--citron);padding:2px 9px;border-radius:5px;font-size:.875rem;font-weight:700}
+.price{display:block;font-size:1.75rem;font-weight:700;letter-spacing:-.02em;line-height:1.2;margin-top:6px}
+.price i{font-style:normal;font-size:1rem;font-weight:500;letter-spacing:0}
+.opt .mute{display:block}
+.note{background:var(--citron-soft);border-radius:var(--r);padding:14px 16px}
+.time li{display:grid;grid-template-columns:104px 1fr;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.time li:first-child{border:0}
+.time b{font-variant-numeric:tabular-nums}
+
+/* checkout */
+.sheet{background:#fff;border-radius:var(--r);padding:16px}
+.sheet .head{display:flex;justify-content:space-between;align-items:center;margin-top:-8px}
+.sheet dl div{display:flex;justify-content:space-between;gap:16px;padding:8px 0}
+.sheet dd{text-align:right}
+.sheet .big{border-top:1px solid var(--line);margin-top:6px;padding-top:14px!important;font-weight:700;font-size:1.125rem}
+.alert{background:var(--bad-bg);border-radius:var(--r);padding:14px 16px;margin-top:16px;box-shadow:inset 0 0 0 1.5px var(--bad)}
+.alert b{display:block;color:var(--bad)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px;background:#fff;border-radius:var(--r);padding:18px 16px;margin-top:10px}
+.f{grid-column:1/-1;min-width:0}
+.f.half{grid-column:auto}
+.f label{display:block;font-weight:600;font-size:.9375rem;margin-bottom:5px}
+.f input{width:100%;min-height:50px;border:1.5px solid var(--edge);border-radius:10px;padding:10px 12px;background:#fff;font-variant-numeric:tabular-nums}
+.f input[aria-invalid=true]{border-color:var(--bad);border-width:2px}
+.err{color:var(--bad);font-size:.875rem;font-weight:600;margin-top:5px}
+.err:empty{display:none}
+.legal{margin:22px 0 14px}
+
+.tick{width:60px;height:60px;border-radius:50%;background:var(--citron);display:grid;place-items:center;margin:28px 0 18px}
+.tick svg{width:30px;height:30px;fill:none;stroke:var(--plum);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.stack{display:grid;gap:10px;margin-top:22px}
+dialog{border:0;border-radius:18px;padding:22px 20px;max-width:400px;width:calc(100% - 32px);max-height:85vh;overflow:auto;color:var(--ink)}
+dialog::backdrop{background:#1d0c28a6}
+dialog li,dialog p{margin-top:12px}
+.proto{margin-top:34px;border:1.5px dashed var(--edge);border-radius:10px;padding:0 14px;font-size:.875rem}
+.proto summary{padding:12px 0;min-height:44px;cursor:pointer}
+.proto label{display:block;font-weight:600}
+.proto select{width:100%;min-height:44px;margin:6px 0 10px;border:1.5px solid var(--edge);border-radius:8px;background:#fff;padding:0 8px}
+@media (prefers-reduced-motion:reduce){*{animation-duration:2s!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:350px){.hero h1{font-size:1.9rem}.time li{grid-template-columns:1fr;gap:2px}.body{padding-inline:16px}}
+</style>
+</head>
+<body>
+<noscript><p style="padding:20px">Turn on JavaScript to join Haru Plus.</p></noscript>
+<div class="app">
+
+<!-- 1. Benefits -->
+<main class="screen" id="s-benefits" hidden>
+  <div class="hero">
+    <div class="bar"><span class="gap"></span><span class="where">Haru Plus</span>
+      <a class="icon" href="#store" aria-label="Close and go back to the store" style="color:#fff"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></a></div>
+    <h1 tabindex="-1">Free delivery on every order over $25</h1>
+    <p><span data-trial-only>Try it free for 30 days. Then it’s </span><span data-notrial-only>It’s </span>$69 a year or $7.99 a month.</p>
+  </div>
+  <section class="receipt" aria-label="What you would save">
+    <div class="step"><h2 id="ol">Orders a month</h2>
+      <div class="count" role="group" aria-labelledby="ol">
+        <button type="button" data-step="-1" aria-label="One fewer order">−</button>
+        <output id="orders" class="num"></output>
+        <button type="button" data-step="1" aria-label="One more order">+</button>
+      </div></div>
+    <dl class="rows num">
+      <div><dt>Delivery fees now, a year</dt><dd id="r-fee"></dd></div>
+      <div><dt>Delivery fees with Plus</dt><dd>$0.00</dd></div>
+      <div><dt>Haru Plus, yearly plan</dt><dd>$69.00</dd></div>
+    </dl>
+    <p class="total num" id="r-total" aria-live="polite"><span></span><span></span></p>
+    <p class="small mute" id="r-note"></p>
+  </section>
+  <div class="body">
+    <h2 style="margin-top:22px">Also included</h2>
+    <ul class="perks">
+      <li><b>Member prices</b><span class="mute">Lower prices on a new set of groceries every week.</span></li>
+      <li><b>First pick of delivery times</b><span class="mute">Book slots a day before they open to everyone.</span></li>
+      <li><b>Share with one person at home</b><span class="mute">They get the same benefits on their own Haru account.</span></li>
+    </ul>
+    <div class="proto-slot"></div>
+  </div>
+  <div class="foot"><p class="small mute">Cancel online at any time.</p><a class="btn" href="#plan" style="text-decoration:none">Choose a plan</a></div>
+</main>
+
+<!-- 2. Plan -->
+<main class="screen" id="s-plan" hidden>
+  <div class="bar"><a class="icon" href="#benefits" aria-label="Back to benefits"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><span class="where">Step 1 of 2</span><span class="gap"></span></div>
+  <div class="body">
+    <h1 tabindex="-1" id="plan-h">Choose your plan</h1>
+    <p class="mute" style="margin:6px 0 18px">Both plans have the same benefits.</p>
+    <fieldset aria-labelledby="plan-h"><div class="opts num">
+      <label class="opt"><input type="radio" name="plan" value="yearly"><span>
+        <span class="top"><span>Yearly</span><span class="save">Save $26.88 a year</span></span>
+        <span class="price">$69.00 <i>a year</i></span>
+        <span class="mute">Works out at $5.75 a month, paid once a year</span></span></label>
+      <label class="opt"><input type="radio" name="plan" value="monthly"><span>
+        <span class="top"><span>Monthly</span></span>
+        <span class="price">$7.99 <i>a month</i></span>
+        <span class="mute">$95.88 over 12 months</span></span></label>
+    </div></fieldset>
+
+    <fieldset class="sec" data-trial-only><legend>When to start paying</legend><div class="opts num">
+      <label class="opt"><input type="radio" name="trial" value="yes"><span><b>Start with 30 days free</b><span class="mute" id="t-yes"></span></span></label>
+      <label class="opt"><input type="radio" name="trial" value="no"><span><b>Skip the free trial</b><span class="mute" id="t-no"></span></span></label>
+    </div></fieldset>
+    <p class="note sec" data-notrial-only>You’ve already had a Haru Plus free trial, so this membership starts with a payment today.</p>
+
+    <section class="sec"><h2>What happens next</h2><ol class="time" id="timeline"></ol></section>
+  </div>
+  <div class="foot"><p class="due num"><span>Due today</span><b data-t="due"></b></p><a class="btn" href="#checkout" style="text-decoration:none">Continue to payment</a></div>
+</main>
+
+<!-- 3. Checkout -->
+<main class="screen" id="s-checkout" hidden>
+  <div class="bar"><a class="icon" href="#plan" aria-label="Back to plans"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><span class="where">Step 2 of 2</span><span class="gap"></span></div>
+  <form class="body" id="pay" novalidate>
+    <h1 tabindex="-1" id="co-h" style="margin-bottom:18px">Confirm and pay</h1>
+    <section class="sheet num" aria-label="Your membership">
+      <div class="head"><h2 data-t="planName"></h2><a class="link" href="#plan" aria-label="Change plan">Change</a></div>
+      <dl id="sum"></dl>
+    </section>
+
+    <div class="alert" id="alert" role="alert" tabindex="-1" hidden><b></b><span></span></div>
+
+    <fieldset class="sec" id="methods"><legend>Payment method</legend><div class="opts num">
+      <label class="opt" data-saved><input type="radio" name="pay" value="saved"><span><b>Visa ending 4417</b><span class="mute">Expires 09/29. Used for your Haru orders.</span></span></label>
+      <div class="opt off" data-saved><span></span><span><b>Mastercard ending 8023</b><span class="mute">Expired 08/26</span></span></div>
+      <label class="opt" data-saved><input type="radio" name="pay" value="new"><span><b>Add a new card</b></span></label>
+    </div>
+    <div class="form" id="card">
+      <div class="f"><label for="cc">Card number</label><input id="cc" inputmode="numeric" autocomplete="cc-number" maxlength="23" aria-describedby="cc-e"><p class="err" id="cc-e"></p></div>
+      <div class="f half"><label for="ex">Expiry (MM/YY)</label><input id="ex" inputmode="numeric" autocomplete="cc-exp" maxlength="7" aria-describedby="ex-e"><p class="err" id="ex-e"></p></div>
+      <div class="f half"><label for="cv">Security code</label><input id="cv" inputmode="numeric" autocomplete="cc-csc" maxlength="4" aria-describedby="cv-e"><p class="err" id="cv-e"></p></div>
+      <div class="f"><label for="nm">Name on card</label><input id="nm" autocomplete="cc-name" autocapitalize="words" spellcheck="false" aria-describedby="nm-e"><p class="err" id="nm-e"></p></div>
+      <div class="f"><label for="zp">Billing ZIP code</label><input id="zp" inputmode="numeric" autocomplete="billing postal-code" maxlength="10" aria-describedby="zp-e"><p class="err" id="zp-e"></p></div>
+      <p class="f small mute">We’ll save this card to your Haru account and use it for membership payments.</p>
+    </div></fieldset>
+
+    <p class="legal num" id="legal"></p>
+    <button class="btn" id="join"></button>
+    <p class="small mute" style="margin-top:14px">Joining as mina.park@example.com. By joining you agree to the <button type="button" class="link inline" id="terms">Haru Plus terms</button>.</p>
+  </form>
+</main>
+
+<!-- 4. Joined -->
+<main class="screen" id="s-welcome" hidden>
+  <div class="body">
+    <div class="tick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4.5 4.5L19 7.5"/></svg></div>
+    <h1 tabindex="-1">You’re a Haru Plus member</h1>
+    <p style="margin:8px 0 20px" id="w-lead"></p>
+    <section class="sheet num" aria-label="Membership details"><dl data-member></dl></section>
+    <p class="small mute" style="margin-top:14px">We’ve sent these details to mina.park@example.com.</p>
+    <div class="stack"><a class="btn" href="#store" style="text-decoration:none">Start shopping</a><a class="btn alt" href="#manage" style="text-decoration:none">Manage membership</a></div>
+  </div>
+</main>
+
+<!-- 5. Manage -->
+<main class="screen" id="s-manage" hidden>
+  <div class="bar"><a class="icon" href="#store" aria-label="Back to the store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><span class="where">Account</span><span class="gap"></span></div>
+  <div class="body">
+    <h1 tabindex="-1" style="margin-bottom:18px">Your membership</h1>
+    <p class="note" id="m-status" role="status" style="margin-bottom:14px" hidden></p>
+    <section class="sheet num" aria-label="Membership details"><dl data-member></dl></section>
+    <div class="stack"><button class="btn alt" id="cancel" type="button">Cancel membership</button><button class="btn" id="resume" type="button">Keep my membership</button></div>
+  </div>
+</main>
+
+<!-- Store placeholder -->
+<main class="screen" id="s-store" hidden>
+  <div class="body" style="padding-top:36px">
+    <h1 tabindex="-1">Haru store</h1>
+    <p style="margin-top:10px" id="st-t"></p>
+    <div class="stack"><a class="btn" id="st-b" style="text-decoration:none"></a></div>
+    <div class="proto-slot"></div>
+  </div>
+</main>
+</div>
+
+<dialog id="d-terms" aria-labelledby="dt"><h2 id="dt">Haru Plus terms</h2>
+  <ul class="num">
+    <li><b>Price.</b> $69.00 a year or $7.99 a month, tax included. We’ll email you at least 30 days before any price change.</li>
+    <li><b>Renewal.</b> Your plan renews automatically at the end of each year or month until you cancel.</li>
+    <li><b>Free trial.</b> 30 days, once per customer. Cancel before the first payment date and you pay nothing.</li>
+    <li><b>Cancelling.</b> Go to Account, then Membership. You keep Plus until the end of the time you’ve paid for. We don’t refund part of a year or month.</li>
+    <li><b>Delivery.</b> Free on orders over $25. Smaller orders pay the standard $4.99.</li>
+  </ul>
+  <form method="dialog" style="margin-top:20px"><button class="btn">Close</button></form></dialog>
+
+<dialog id="d-cancel" aria-labelledby="dc"><h2 id="dc">Cancel Haru Plus?</h2><p id="dc-t" class="num"></p>
+  <form method="dialog" class="stack"><button class="btn" value="yes">Cancel membership</button><button class="btn alt" value="no">Go back</button></form></dialog>
+
+<template id="proto"><details class="proto"><summary>Prototype settings (not part of the product)</summary>
+  <label for="sc">Customer and server response</label>
+  <select id="sc"><option value="ok">Saved card, payment works</option><option value="nocard">No saved card</option><option value="used">Free trial already used</option><option value="declined">Saved card is declined</option><option value="network">Connection fails on first try</option></select>
+  <p>New card that works: 4242 4242 4242 4242. New card that is declined: 4000 0000 0000 0002. Use any future expiry, 3-digit code and 5-digit ZIP.</p>
+  <button type="button" class="link" id="reset">Restart prototype</button></details></template>
+
+<script>
+(() => {
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const KEY = 'haru-plus-proto', FEE = 4.99;
+const PLANS = {yearly:{price:69, name:'Yearly plan', per:'a year', every:'every year', period:'year'},
+               monthly:{price:7.99, name:'Monthly plan', per:'a month', every:'every month', period:'month'}};
+const fresh = () => ({plan:'yearly', trial:true, orders:2, pay:'saved', scenario:'ok', member:null});
+let S = fresh(), busy = false, tries = 0;
+try { S = {...S, ...JSON.parse(sessionStorage.getItem(KEY) || '{}')}; } catch {}
+const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+
+const usd = n => '$' + n.toFixed(2);
+const fmt = d => new Date(d).toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'});
+const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return d; };
+const addPeriod = plan => { // clamps to the last day of a shorter month
+  const d = new Date(), day = d.getDate(); d.setDate(1);
+  d.setMonth(d.getMonth() + (plan === 'yearly' ? 12 : 1));
+  d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return d; };
+const canTrial = () => S.scenario !== 'used';
+const onTrial = () => canTrial() && S.trial;
+const hasSaved = () => S.scenario !== 'nocard';
+const usingNew = () => !hasSaved() || S.pay === 'new';
+const rows = list => list.map(([k, v, c]) => `<div${c ? ` class="${c}"` : ''}><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+const joinLabel = () => onTrial() ? 'Start 30-day free trial' : `Join and pay ${usd(PLANS[S.plan].price)}`;
+
+function render() {
+  const p = PLANS[S.plan], price = usd(p.price), trial = onTrial(), first = addDays(30), next = trial ? first : addPeriod(S.plan);
+  $$('[data-trial-only]').forEach(e => e.hidden = !canTrial());
+  $$('[data-notrial-only]').forEach(e => e.hidden = canTrial());
+
+  // savings receipt
+  const fees = S.orders * 12 * FEE, diff = fees - PLANS.yearly.price, t = $('#r-total');
+  $('#orders').textContent = S.orders;
+  $('[data-step="-1"]').disabled = S.orders <= 1; $('[data-step="1"]').disabled = S.orders >= 12;
+  $('#r-fee').textContent = usd(fees);
+  t.classList.toggle('no', diff < 0);
+  t.children[0].textContent = diff < 0 ? 'Plus costs you more by' : 'You save, a year';
+  t.children[1].textContent = usd(Math.abs(diff));
+  $('#r-note').textContent = `Based on ${S.orders * 12} orders over $25 at the standard $4.99 delivery fee.` + (diff < 0 ? ' Member prices could still make up the difference.' : '');
+
+  // plan
+  $$('[name=plan]').forEach(i => i.checked = i.value === S.plan);
+  $$('[name=trial]').forEach(i => i.checked = (i.value === 'yes') === S.trial);
+  $('#t-yes').textContent = `Pay nothing today, then ${price} on ${fmt(first)}`;
+  $('#t-no').textContent = `Pay ${price} today`;
+  const steps = trial
+    ? [['Today', 'Your benefits start. You pay nothing.'], [fmt(addDays(23)), 'We email you a reminder that your trial is ending.'],
+       [fmt(first), `You pay ${price}, then ${price} ${p.every} until you cancel. Cancel before this date and you pay nothing.`]]
+    : [['Today', `You pay ${price} and your benefits start.`], [fmt(next), `Your plan renews at ${price}, then ${p.every} until you cancel.`]];
+  $('#timeline').innerHTML = steps.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('');
+  $$('[data-t=due]').forEach(e => e.textContent = trial ? '$0.00' : price);
+  $$('[data-t=planName]').forEach(e => e.textContent = p.name);
+
+  // checkout
+  $('#co-h').textContent = trial ? 'Confirm your free trial' : 'Confirm and pay';
+  $('#sum').innerHTML = rows([
+    ...(trial ? [['Free trial', `Until ${fmt(first)}`]] : []),
+    [trial ? 'First payment' : 'Next payment', `${price} on ${fmt(next)}`],
+    ['Renews', `${price} ${p.per}`], ['Due today', trial ? '$0.00' : price, 'big']]);
+  $$('[data-saved]').forEach(e => e.hidden = !hasSaved());
+  $$('[name=pay]').forEach(i => i.checked = i.value === (usingNew() ? 'new' : 'saved'));
+  $('#card').hidden = !usingNew();
+  $('#legal').innerHTML = trial
+    ? `<b>You’ll be charged ${price} on ${fmt(first)}</b>, then ${price} ${p.every} until you cancel. Cancel before ${fmt(first)} in Account and you pay nothing.`
+    : `<b>You’ll be charged ${price} today</b>, then ${price} ${p.every} from ${fmt(next)} until you cancel in Account.`;
+  if (!busy) $('#join').textContent = joinLabel();
+
+  // member
+  const m = S.member;
+  if (m) {
+    const mp = PLANS[m.plan], mprice = usd(mp.price);
+    $('#w-lead').textContent = m.trial ? 'Your free trial has started, and free delivery applies to your next order over $25.' : 'Free delivery applies to your next order over $25.';
+    const html = rows([['Plan', mp.name], ['Paid today', m.trial ? '$0.00' : mprice],
+      ...(m.trial ? [['Reminder email', m.cancelled ? 'Not needed' : fmt(m.remind)]] : []),
+      m.cancelled ? ['Benefits end', fmt(m.next)] : [m.trial ? 'First payment' : 'Next payment', `${mprice} on ${fmt(m.next)}`],
+      ['Payment method', m.card]]);
+    $$('[data-member]').forEach(e => e.innerHTML = html);
+    $('#m-status').hidden = !m.cancelled;
+    $('#m-status').textContent = m.cancelled ? `Your membership is cancelled. You won’t be charged again, and your benefits last until ${fmt(m.next)}.` : '';
+    $('#cancel').hidden = !!m.cancelled; $('#resume').hidden = !m.cancelled;
+    $('#dc-t').textContent = `You’ll keep your benefits until ${fmt(m.next)} and won’t be charged ${m.trial ? 'anything' : 'again'}.`;
+  }
+  $('#st-t').textContent = !m ? 'You haven’t joined Haru Plus, and nothing has been charged. Your basket is as you left it.'
+    : m.cancelled ? `Haru Plus is cancelled. Free delivery on orders over $25 lasts until ${fmt(m.next)}.` : 'Haru Plus is on. Delivery is free on orders over $25.';
+  const b = $('#st-b'); b.textContent = m ? 'Manage membership' : 'See Haru Plus'; b.href = m ? '#manage' : '#benefits';
+  save();
+}
+
+/* routing: hashes, so the phone's back button works */
+const TITLES = {benefits:'Haru Plus', plan:'Choose your plan', checkout:'Payment', welcome:'Welcome to Haru Plus', manage:'Your membership', store:'Haru store'};
+let current;
+function route() {
+  let r = location.hash.slice(1); if (!TITLES[r]) r = 'benefits';
+  if (busy && r !== 'checkout') { history.replaceState(null, '', '#checkout'); r = 'checkout'; } // payment in progress
+  if (S.member && ['benefits', 'plan', 'checkout'].includes(r)) r = 'manage';
+  if (!S.member && ['welcome', 'manage'].includes(r)) r = 'benefits';
+  if (location.hash !== '#' + r) history.replaceState(null, '', '#' + r);
+  const firstLoad = current === undefined;
+  if (r === current) return;
+  current = r; hideAlert(); render();
+  $$('.screen').forEach(s => s.hidden = s.id !== 's-' + r);
+  $$('.proto-slot').forEach(s => s.replaceChildren());
+  const slot = $('#s-' + r + ' .proto-slot');
+  if (slot) { slot.append($('#proto').content.cloneNode(true)); $('#sc').value = S.scenario; }
+  document.title = r === 'benefits' ? 'Haru Plus' : TITLES[r] + ' | Haru';
+  window.scrollTo(0, 0);
+  if (!firstLoad) $('#s-' + r + ' h1').focus({preventScroll:true});
+}
+addEventListener('hashchange', route);
+
+document.addEventListener('click', e => {
+  const st = e.target.closest('[data-step]');
+  if (st) { S.orders = Math.min(12, Math.max(1, S.orders + +st.dataset.step)); render(); }
+  if (e.target.id === 'reset') { S = fresh(); tries = 0; clearCard(); render(); location.hash = '#benefits'; $('#sc').value = 'ok'; window.scrollTo(0, 0); }
+});
+document.addEventListener('change', e => {
+  const {name, value, id} = e.target;
+  if (name === 'plan') S.plan = value;
+  else if (name === 'trial') S.trial = value === 'yes';
+  else if (name === 'pay') { S.pay = value; hideAlert(); }
+  else if (id === 'sc') { S.scenario = value; S.pay = 'saved'; tries = 0; }
+  else return;
+  render();
+});
+
+/* card form */
+const F = {cc:$('#cc'), ex:$('#ex'), cv:$('#cv'), nm:$('#nm'), zp:$('#zp')};
+const dig = s => s.replace(/\D/g, '');
+const brand = n => /^4/.test(n) ? 'Visa' : /^(5[1-5]|2[2-7])/.test(n) ? 'Mastercard' : /^3[47]/.test(n) ? 'American Express' : /^6(011|5)/.test(n) ? 'Discover' : 'Card';
+const luhn = n => [...n].reverse().reduce((s, c, i) => { let d = +c; if (i % 2 && (d *= 2) > 9) d -= 9; return s + d; }, 0) % 10 === 0;
+const check = {
+  cc: v => { const n = dig(v); return !n ? 'Enter your card number' : n.length < 13 || n.length > 19 || !luhn(n) ? 'Check the card number. It doesn’t look right' : ''; },
+  ex: v => { const n = dig(v), m = +n.slice(0, 2); if (!n) return 'Enter the expiry date'; if (n.length !== 4 || m < 1 || m > 12) return 'Use MM/YY, like 09/29';
+             return new Date(2000 + +n.slice(2), m, 1) <= new Date() ? 'This card has expired' : ''; },
+  cv: v => { const need = brand(dig(F.cc.value)) === 'American Express' ? 4 : 3; return !v ? 'Enter the security code' : dig(v).length !== need ? `Enter the ${need}-digit code` : ''; },
+  nm: v => v.trim() ? '' : 'Enter the name on the card',
+  zp: v => !v.trim() ? 'Enter your billing ZIP code' : /^\d{5}(-?\d{4})?$/.test(v.trim()) ? '' : 'Enter a 5-digit ZIP code'
+};
+const setErr = (k, msg) => { F[k].toggleAttribute('aria-invalid', false); if (msg) F[k].setAttribute('aria-invalid', 'true'); $('#' + k + '-e').textContent = msg; };
+const clearCard = () => Object.keys(F).forEach(k => { F[k].value = ''; setErr(k, ''); });
+function reformat(el, fn) { // keep the caret beside the same digit
+  const before = dig(el.value.slice(0, el.selectionStart)).length, atEnd = el.selectionStart === el.value.length;
+  el.value = fn(el.value);
+  let i = 0, seen = 0; while (i < el.value.length && seen < before) if (/\d/.test(el.value[i++])) seen++;
+  if (atEnd) i = el.value.length;
+  if (document.activeElement === el) el.setSelectionRange(i, i);
+}
+F.cc.addEventListener('input', () => reformat(F.cc, v => { const n = dig(v).slice(0, 19);
+  return /^3[47]/.test(n) ? [n.slice(0, 4), n.slice(4, 10), n.slice(10, 15)].filter(Boolean).join(' ') : n.replace(/(.{4})(?=.)/g, '$1 '); }));
+F.ex.addEventListener('input', () => reformat(F.ex, v => { let n = dig(v);
+  if (n.length === 6 && n.slice(2, 4) === '20') n = n.slice(0, 2) + n.slice(4); // autofilled MM/YYYY
+  else if (/^[2-9]$/.test(n)) n = '0' + n;
+  n = n.slice(0, 4); return n.length > 2 ? n.slice(0, 2) + '/' + n.slice(2) : n; }));
+F.cv.addEventListener('input', () => F.cv.value = dig(F.cv.value));
+Object.keys(F).forEach(k => {
+  F[k].addEventListener('blur', () => { if (F[k].value) setErr(k, check[k](F[k].value)); });
+  F[k].addEventListener('input', () => { if (F[k].hasAttribute('aria-invalid') && !check[k](F[k].value)) setErr(k, ''); });
+});
+
+const hideAlert = () => { $('#alert').hidden = true; };
+function showAlert(title, text) {
+  const a = $('#alert'); a.children[0].textContent = title; a.children[1].textContent = text; a.hidden = false;
+  a.scrollIntoView({block:'center'}); a.focus({preventScroll:true});
+}
+
+/* simulated server */
+const server = card => new Promise((ok, no) => setTimeout(() => {
+  tries++;
+  if (!navigator.onLine || (S.scenario === 'network' && tries === 1)) return no('network');
+  if (card === '4000000000000002' || (S.scenario === 'declined' && card === 'saved')) return no('declined');
+  ok();
+}, 1400));
+
+$('#pay').addEventListener('submit', async e => {
+  e.preventDefault(); if (busy) return; hideAlert();
+  const isNew = usingNew();
+  if (isNew) {
+    const bad = Object.keys(F).filter(k => { const m = check[k](F[k].value); setErr(k, m); return m; });
+    if (bad.length) { F[bad[0]].focus(); return; }
+  }
+  const num = dig(F.cc.value), trial = onTrial(), btn = $('#join');
+  busy = true; $$('#pay input').forEach(i => i.disabled = true);
+  btn.setAttribute('aria-disabled', 'true');
+  btn.innerHTML = `<span class="spin" aria-hidden="true"></span><span role="status">${trial ? 'Starting your trial' : 'Taking payment'}</span>`;
+  let fail;
+  try { await server(isNew ? num : 'saved'); } catch (x) { fail = x; }
+  busy = false; $$('#pay input').forEach(i => i.disabled = false); btn.removeAttribute('aria-disabled');
+  if (fail) {
+    if (fail === 'declined') {
+      if (!isNew) S.pay = 'new';
+      F.cv.value = '';
+      render(); showAlert('Your card was declined', 'You haven’t joined and nothing was charged. ' + (isNew ? 'Check the details or try another card.' : 'Add a different card below, or contact your bank.'));
+    } else { render(); showAlert('We couldn’t connect', 'You haven’t joined and nothing was charged. Check your connection and try again.'); }
+    return;
+  }
+  S.member = {plan:S.plan, trial, next:+(trial ? addDays(30) : addPeriod(S.plan)), remind:+addDays(23), card:isNew ? `${brand(num)} ending ${num.slice(-4)}` : 'Visa ending 4417', cancelled:false};
+  clearCard(); save(); history.replaceState(null, '', '#welcome'); route();
+});
+
+$('#terms').onclick = () => $('#d-terms').showModal();
+$('#cancel').onclick = () => { $('#d-cancel').returnValue = ''; $('#d-cancel').showModal(); };
+$('#d-cancel').addEventListener('close', () => { if ($('#d-cancel').returnValue === 'yes') { S.member.cancelled = true; render(); $('#resume').focus(); } });
+$('#resume').onclick = () => { S.member.cancelled = false; render(); $('#cancel').focus(); };
+route();
+})();
+</script>
+</body>
+</html>

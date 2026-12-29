@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jangbu expenses</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--ink:#1b2130;--soft:#545c6e;--rule:#d9dde5;--edge:#7d8596;--wash:#f4f6f9;--blue:#2a3f9d;--blue-d:#1e2f7c;--blue-w:#ebeefa;--red:#a82a1e;--red-w:#fcefed;--amber:#7a4a00;--amber-w:#fdf4e0;--green:#1c6640;--green-w:#e9f5ee}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#fff;font:16px/1.5 Pretendard,"Segoe UI",system-ui,-apple-system,"Noto Sans KR",sans-serif;overflow-wrap:break-word}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}
+h1{font-size:28px;line-height:1.25;font-weight:700;letter-spacing:-.01em}h2{font-size:19px;line-height:1.35;font-weight:700}
+h1:focus,h2:focus{outline:none}
+a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:#fff;padding:10px;z-index:9}
+.wrap{max-width:1120px;margin:auto;padding:0 24px}
+header{border-bottom:1px solid var(--rule)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;column-gap:28px}
+.brand{font-weight:800;font-size:19px;text-decoration:none;color:var(--ink);display:flex;align-items:center;min-height:56px;letter-spacing:-.01em}
+nav{display:flex;gap:4px;flex:1}
+nav a{display:flex;align-items:center;gap:8px;min-height:56px;padding:0 12px;text-decoration:none;color:var(--soft);font-weight:600;border-bottom:3px solid transparent}
+nav a:hover{color:var(--ink)}nav a[aria-current]{color:var(--ink);border-color:var(--blue)}
+nav small{font-size:14px;font-weight:600;padding:0 7px;border-radius:10px;background:var(--wash);color:var(--soft)}nav small.red{background:var(--red-w);color:var(--red)}
+.me{color:var(--soft);font-size:15px}
+main.wrap{padding-top:32px;padding-bottom:56px;min-height:70vh}main *{scroll-margin:80px}.fx.mo{display:none}td.d{white-space:nowrap}.skip{min-height:44px}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-bottom:20px}
+.sub{color:var(--soft);margin-top:4px}
+.back{display:inline-flex;align-items:center;min-height:44px;margin:-14px 0 4px}
+button,.btn{font:inherit;font-weight:600;min-height:44px;padding:9px 16px;border-radius:6px;border:1px solid var(--edge);background:#fff;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;text-align:center}
+button:hover,.btn:hover{background:var(--wash)}
+.pri{background:var(--blue);border-color:var(--blue);color:#fff}.pri:hover{background:var(--blue-d)}
+.pri[aria-disabled=true]{background:var(--soft);border-color:var(--soft);cursor:progress}
+.txt{border-color:transparent;background:none;color:var(--blue);padding:9px 10px;text-decoration:underline;text-underline-offset:3px}
+.danger{color:var(--red)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+input,select,textarea{font:inherit;color:inherit;background:#fff;border:1px solid var(--edge);border-radius:6px;min-height:44px;padding:9px 12px;max-width:100%}
+textarea{width:100%;min-height:76px;resize:vertical;display:block}
+input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--blue);flex:none}
+.tick{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-width:44px;min-height:44px;cursor:pointer}
+label.l{display:block;font-weight:600;margin-bottom:4px}label.l span{font-weight:400;color:var(--soft)}
+.hint{color:var(--soft);font-size:15px}.f{margin-bottom:20px}.f .hint{margin-top:5px}
+.err{color:var(--red);font-weight:600;font-size:15px;margin-top:5px}.err:before{content:"! ";font-weight:800}
+[aria-invalid=true]{border:2px solid var(--red);padding:8px 11px}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+input.vh:focus-visible+label{outline:3px solid var(--blue);outline-offset:2px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:600;padding:2px 9px;border-radius:4px;background:var(--wash);white-space:nowrap}
+.tag.returned{background:var(--red-w);color:var(--red)}.tag.review,.tag.finance{background:var(--blue-w);color:var(--blue-d)}.tag.paid{background:var(--green-w);color:var(--green)}
+#flash{position:sticky;top:0;z-index:5}
+.flash{background:var(--ink);color:#fff}.flash .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding-top:6px;padding-bottom:6px}.flash p{flex:1 1 220px}
+.flash button{background:none;color:#fff;border-color:#fff}.flash button:hover{background:#3a4257}.flash .txt{border-color:transparent}.flash :focus-visible{outline-color:#fff}
+.tools{display:flex;flex-wrap:wrap;gap:12px 20px;justify-content:space-between;align-items:end;margin-bottom:12px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button[aria-pressed=true]{background:var(--blue-w);border-color:var(--blue);color:var(--blue-d)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:15px;color:var(--soft);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--ink);white-space:nowrap}
+td{padding:6px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+td>.pad,td.pad{padding-top:14px}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td a.row{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+td.c{width:44px;padding-left:0;padding-right:0}
+.fx{display:block;color:var(--soft);font-size:15px}
+.iss{font-size:15px;padding-bottom:6px;display:grid;gap:3px}
+.iss li,.mk{display:flex;gap:7px}.iss svg,.mk svg{flex:none;margin-top:3px}
+.fix{color:var(--red)}.explain{color:var(--amber)}.ok{color:var(--green)}
+.said{margin:2px 0 8px;padding:8px 12px;background:var(--red-w);border-radius:6px;font-size:15px}
+.said b{display:block}.said .ok,.said .fix{font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:32px;align-items:start}
+.sum{background:var(--wash);border-radius:8px;padding:20px;position:sticky;top:70px}
+.total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}.total b{font-size:26px;font-variant-numeric:tabular-nums;border-bottom:4px double var(--ink);line-height:1.3}
+.sum hr{border:0;border-top:1px solid var(--rule);margin:16px 0}
+.probs{margin:6px 0 4px;display:grid}.probs a,.probs button{display:flex;justify-content:flex-start;text-align:left;gap:8px;padding:8px 0;min-height:44px;width:100%;font-size:15px;color:var(--ink);text-decoration:none;border:0;border-top:1px solid var(--rule);border-radius:0;background:none;font-weight:400}
+.probs a:hover u,.probs button:hover u{text-decoration-thickness:2px}.probs svg{flex:none;margin-top:3px}
+.probs u{color:var(--blue)}
+.sum .pri{width:100%;margin-top:14px}.sum .hint{margin-top:8px}
+.box{border-radius:8px;padding:16px 20px;margin-bottom:24px}.box.red{background:var(--red-w)}.box.blue{background:var(--blue-w)}.box.amber{background:var(--amber-w)}.box.wash{background:var(--wash)}
+.box .btns{margin-top:10px}
+section{margin-bottom:32px}section>.top{margin-bottom:8px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
+.steps li{border-top:4px solid var(--rule);padding-top:10px;font-size:15px;color:var(--soft)}.steps b{display:block;color:var(--ink);font-size:16px}
+.steps .done{border-color:var(--green)}.steps .now{border-color:var(--blue)}.steps .now span{color:var(--blue-d);font-weight:600}
+.hist li{padding:10px 0;border-top:1px solid var(--rule)}.hist time{color:var(--soft);font-size:15px;display:block}
+.bar{position:sticky;bottom:0;background:#fff;border-top:2px solid var(--ink);padding:12px 0;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:16px}
+.bar p{flex:1 1 170px}.bar select{flex:0 1 250px;min-width:0}
+.empty{padding:36px 0;max-width:520px}.empty h2{margin-bottom:4px}.empty .btns{margin-top:14px}
+.ex{display:grid;grid-template-columns:minmax(0,380px) minmax(0,480px);gap:48px;align-items:start}
+.drop{border:2px dashed var(--edge);border-radius:8px;padding:28px 20px;text-align:center}.drop.over{border-color:var(--blue);background:var(--blue-w)}.drop .hint{margin-top:10px}
+.shot{background:var(--wash);border-radius:8px;padding:16px}.shot img{display:block;max-width:100%;max-height:460px;margin:auto}
+.paper{background:#fff;max-width:280px;margin:auto;padding:22px 20px;font:14px/1.7 ui-monospace,Menlo,Consolas,monospace;box-shadow:0 1px 4px #0003}
+.paper div{display:flex;justify-content:space-between;gap:10px}.paper .t{border-top:1px dashed var(--ink);margin-top:8px;padding-top:8px;font-weight:700}.paper p{text-align:center;font-weight:700;margin-bottom:8px}
+.fn{margin-top:10px;overflow-wrap:anywhere;font-size:15px}
+.amt{display:flex;gap:8px}.amt select{width:92px}.amt input{width:190px;text-align:right;min-width:0;font-variant-numeric:tabular-nums}
+.act{border-top:1px solid var(--rule);padding-top:20px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:10px 24px}.facts dt{color:var(--soft)}
+.demo{border-top:1px solid var(--rule);background:var(--wash);font-size:15px}.demo summary{min-height:48px;display:list-item;padding:12px 0;cursor:pointer;color:var(--soft)}.demo .btns{padding-bottom:20px}
+@media(max-width:900px){.two{display:block}.sum{position:static}.ex{display:block}.ex>div:first-child{margin-bottom:24px}}
+@media(max-width:700px){
+ .wrap{padding:0 16px}main.wrap{padding-top:20px;padding-bottom:40px}.me{display:none}header .wrap{column-gap:8px}.brand,nav a{min-height:48px}nav a{padding:0 8px;gap:6px}nav{flex:none;margin-left:-8px}header .wrap{padding-bottom:0}.brand{min-height:44px;width:100%}.fx.mo{display:block}td.d,td.g{display:none!important}.seg{gap:4px}.seg button{padding:9px 11px}h1{font-size:24px}
+ thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ table,tbody{display:block}tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;border-bottom:1px solid var(--rule);padding:8px 0;column-gap:12px}
+ tbody tr.sel{grid-template-columns:44px minmax(0,1fr) auto}
+ td,td.c{border:0;padding:0;width:auto}td>.pad,td.pad{padding-top:0}td.m{order:1}td.n{order:2;padding-top:10px}td.c{order:0}td.d,td.g,td.s{order:3;grid-column:1/-1;color:var(--soft);font-size:15px}tr.sel td.d,tr.sel td.g{grid-column:2/-1}td.rm{order:4;grid-column:1/-1}td.rm button{padding-left:0}td.hid{display:none}
+ .steps{display:block}.steps li{border-top:0;border-left:4px solid var(--rule);padding:4px 0 14px 14px}
+ .bar .pri{flex:1 1 100%}.bar select{flex:1 1 100%}.act .pri{width:100%}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap"><a class="brand" href="#/reports">Jangbu</a><nav aria-label="Main" id="nav"></nav><span class="me">Minji Kang</span></div></header>
+<div id="flash" role="status"></div>
+<main id="main" class="wrap" tabindex="-1" style="outline:none"><p class="sub">Loading your reports…</p></main>
+<footer class="demo"><div class="wrap"><details><summary>Prototype controls (not part of the product)</summary><div class="btns" id="demo"></div></details></div></footer>
+<noscript>Jangbu needs JavaScript.</noscript>
+<script>
+'use strict';
+const KEY='jangbu.v1', ME='Minji Kang', BOSS='Seo-yeon Park', DAY=864e5;
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS=['Meals','Local transport','Train or flight','Hotel','Office supplies','Software','Other'];
+const RATE={KRW:1,USD:1440,EUR:1560,JPY:9.4}, SIGN={KRW:'₩',USD:'$',EUR:'€',JPY:'¥'};
+const LIMIT={receipt:30000,meal:50000,hotel:200000,days:60};
+const won=n=>'₩'+Math.round(n).toLocaleString('en-US');
+const cash=(n,c)=>c==='KRW'?won(n):SIGN[c]+n.toLocaleString('en-US',c==='JPY'?{}:{minimumFractionDigits:2,maximumFractionDigits:2});
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+const iso=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return iso(d)};
+const day=s=>{if(!s)return 'No date';const d=typeof s==='string'?new Date(s+'T00:00'):new Date(s);return d.toLocaleDateString('en-US',{month:'short',day:'numeric',...(d.getFullYear()!==new Date().getFullYear()&&{year:'numeric'})})};
+const when=t=>day(t)+', '+new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+const uid=()=>'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const svg=p=>`<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const I={fix:`<span class="fix">${svg('<circle cx="9" cy="9" r="7.5"/><path d="M9 5v4.5M9 12.6v.1"/>')}</span>`,explain:`<span class="explain">${svg('<path d="M2 3h14v10H9l-4 3v-3H2z"/>')}</span>`,ok:`<span class="ok">${svg('<path d="M3 9.5 7 13.5 15 5"/>')}</span>`};
+const STATUS={draft:'Draft',returned:'Sent back',review:'With manager',finance:'With finance',paid:'Paid'};
+
+/* ---------- sample data ---------- */
+function seed(){
+  const now=Date.now(),ex=[],rec=(m,d,t,more={})=>({id:uid(),name:m.toLowerCase().replace(/\W+/g,'-')+'.jpg',sample:{m,d,t,...more}});
+  const add=(reportId,date,merchant,category,amount,o={})=>{const e={id:uid(),reportId,date,merchant,category,amount,cur:'KRW',people:'',nights:'',note:'',reason:'',noReceipt:false,receipt:rec(merchant,date,cash(amount,o.cur||'KRW')),...o};ex.push(e);return e};
+  const ev=(d,who,what,note)=>({at:now-d*DAY,who,what,note});
+  add('ER-1042',ago(9),'Korail','Train or flight',59800);
+  const hotel=add('ER-1042',ago(9),'Haeundae Stay','Hotel',380000,{nights:2,receipt:{...rec('Haeundae Stay',ago(20),won(380000),{title:'BOOKING CONFIRMATION',line:'2 nights, pay at checkout'}),name:'booking-confirmation.jpg'}});
+  const din=add('ER-1042',ago(8),'Millak Seafood','Meals',186000,{people:3,note:'Dinner with Dongbaek Logistics',reason:'Client chose the restaurant.',receipt:rec('Millak Seafood',ago(8),won(186000),{line:'Table 7, 4 guests'})});
+  add('ER-1042',ago(7),'Busan Taxi','Local transport',14200,{receipt:null});
+  add('ER-1042',ago(7),'Korail','Train or flight',59800);
+  add('ER-1046',ago(6),'Figma','Software',45,{cur:'USD',receipt:null,note:'Extra editor seat for December'});
+  add('ER-1046',ago(5),'Mapo Galbi','Meals',312000,{people:5,note:'Team dinner after release'});
+  add('ER-1046',ago(4),'Alpha Stationery','Office supplies',24500);
+  add('ER-1044',ago(6),'SRT','Train or flight',48400);add('ER-1044',ago(6),'Yuseong Kitchen','Meals',84000,{people:3});add('ER-1044',ago(6),'Daejeon Taxi','Local transport',11800);
+  add('ER-1039',ago(18),'Kyobo Books','Office supplies',67500);add('ER-1039',ago(17),'JetBrains','Software',129,{cur:'USD'});
+  add('ER-1035',ago(38),'Korean Air','Train or flight',184600);add('ER-1035',ago(37),'Jeju Rent and Stay','Hotel',172000,{nights:1});
+  add('ER-1031',ago(52),'Gangnam Bistro','Meals',138000,{people:3});
+  add('',ago(3),'Kakao T','Local transport',18700);add('',ago(3),'Kakao T','Local transport',18700);
+  add('',ago(2),'Blue Bottle Seongsu','Meals',21500,{people:3});
+  ex.push({id:uid(),reportId:'',date:'',merchant:'',category:'',amount:null,cur:'KRW',people:'',nights:'',note:'',reason:'',noReceipt:false,receipt:{id:uid(),name:'IMG_2291.jpg',sample:{m:'Hanbat Print Shop',d:ago(1),t:won(46000),line:'Poster A1 x 4'}}});
+  const total=ex.filter(e=>e.reportId==='ER-1042').reduce((s,e)=>s+toWon(e),0);
+  const R=(id,title,purpose,status,history,o={})=>({id,title,purpose,status,history,created:history[history.length-1].at,reply:'',...o});
+  const sub=d=>ev(d,ME,'Submitted to '+BOSS),mk=d=>ev(d,ME,'Created');
+  return {v:1,next:1047,expenses:ex,forms:{},ui:{sel:[],q:'',filter:'all'},fail:false,reports:[
+    R('ER-1042','Busan client visit','On-site contract review with Dongbaek Logistics','returned',[ev(1.1,BOSS,'Sent back','Nearly there. I left comments on the hotel and the dinner.'),sub(4),mk(5)],{back:{at:now-1.1*DAY,msg:'Nearly there. I left comments on the hotel and the dinner.',total,items:{[hotel.id]:'This is the booking confirmation. Please attach the receipt from checkout.',[din.id]:'The receipt shows 4 guests, the report says 3. Please correct it.'},snap:{[hotel.id]:{...hotel},[din.id]:{...din}}}}),
+    R('ER-1046','December team costs','','draft',[mk(4)]),
+    R('ER-1044','Daejeon vendor workshop','Workshop on the 2027 support contract','review',[sub(2),mk(3)]),
+    R('ER-1039','Developer tools and books','Yearly tools for the platform team','finance',[ev(3,BOSS,'Approved'),sub(8),mk(9)]),
+    R('ER-1035','Jeju partner summit','Annual partner summit','paid',[ev(20,'Finance','Paid to your account ending 4821'),ev(24,BOSS,'Approved'),sub(26),mk(30)]),
+    R('ER-1031','Client lunch, Hanseong','Renewal discussion','paid',[ev(40,'Finance','Paid to your account ending 4821'),ev(44,BOSS,'Approved'),sub(46),mk(47)])]};
+}
+function toWon(e){return (Number(e.amount)||0)*RATE[e.cur]}
+
+/* ---------- storage: data in localStorage, receipt files in IndexedDB ---------- */
+let db,saveBroken=false;
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.v===1)return d}catch{}return seed()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));saveBroken=false}catch{if(!saveBroken){saveBroken=true;say('This browser is not saving your changes. Keep this tab open until you submit.')}}}
+const mem=new Map();
+const idb=new Promise(ok=>{try{const q=indexedDB.open('jangbu',1);q.onupgradeneeded=()=>q.result.createObjectStore('files');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
+async function putFile(id,f){mem.set(id,f);const d=await idb;if(!d)return;await new Promise(ok=>{const t=d.transaction('files','readwrite');t.objectStore('files').put(f,id);t.oncomplete=ok;t.onerror=t.onabort=ok})}
+async function getFile(id){if(mem.has(id))return mem.get(id);const d=await idb;if(!d)return null;return new Promise(ok=>{const q=d.transaction('files').objectStore('files').get(id);q.onsuccess=()=>{if(q.result)mem.set(id,q.result);ok(q.result||null)};q.onerror=()=>ok(null)})}
+
+/* ---------- rules ---------- */
+const report=id=>db.reports.find(r=>r.id===id), expense=id=>db.expenses.find(e=>e.id===id);
+const items=id=>db.expenses.filter(e=>e.reportId===id).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
+const editable=r=>!r||r.status==='draft'||r.status==='returned';
+const sum=l=>l.reduce((s,e)=>s+toWon(e),0);
+const missing=e=>[[!e.amount,'amount'],[!e.date,'date'],[!e.merchant,'merchant'],[!e.category,'category'],[e.category==='Meals'&&!e.people,'number of people'],[e.category==='Hotel'&&!e.nights,'number of nights']].filter(x=>x[0]).map(x=>x[1]);
+const label=e=>e.merchant||(e.receipt?e.receipt.name:'Unnamed expense');
+function issues(e,inForm){
+  const out=[],add=(level,text,field)=>out.push({level,text,field}),w=toWon(e),m=missing(e);
+  if(!inForm&&db.forms[e.id])add('fix','Has edits you have not saved','date');
+  if(!inForm&&m.length)add('fix','Add the '+m.join(', ').replace(/, ([^,]*)$/,' and $1'),({merchant:'merchant',amount:'amount',date:'date',category:'category','number of people':'people','number of nights':'nights'})[m[0]]);
+  if(w>LIMIT.receipt&&!e.receipt)e.noReceipt?add('explain','No receipt','reason'):inForm||add('fix',`Attach a receipt (needed above ${won(LIMIT.receipt)})`,'receipt');
+  if(e.category==='Meals'&&e.people>0&&w/e.people>LIMIT.meal)add('explain',`${won(w/e.people)} per person, limit is ${won(LIMIT.meal)}`,'reason');
+  if(e.category==='Hotel'&&e.nights>0&&w/e.nights>LIMIT.hotel)add('explain',`${won(w/e.nights)} per night, limit is ${won(LIMIT.hotel)}`,'reason');
+  if(e.date&&e.date>='2000'&&e.date<ago(LIMIT.days))add('explain',`More than ${LIMIT.days} days old`,'reason');
+  if(e.category==='Other')add('explain','“Other” needs a short description','reason');
+  const at=db.expenses.findIndex(x=>x.id===e.id),d=e.amount&&e.date&&e.merchant&&db.expenses.find((x,i)=>x.id!==e.id&&(at<0||i<at||!editable(report(x.reportId)))&&x.date===e.date&&x.amount===e.amount&&x.cur===e.cur&&x.merchant.toLowerCase()===e.merchant.toLowerCase());
+  if(d)add('explain',`Possible duplicate: same date, merchant and amount as an expense in ${d.reportId?(d.reportId===e.reportId?'this report':d.reportId):'your unreported list'}`,'reason');
+  return out.map(i=>({...i,done:i.level==='explain'&&!!(e.reason||'').trim()}));
+}
+const FIELDS={date:'date',merchant:'merchant',category:'category',amount:'amount',cur:'currency',people:'people',nights:'nights',note:'note',reason:'reason',receipt:'receipt'};
+function changes(r,e){const s=r.back?.snap[e.id];if(!s)return [];return Object.keys(FIELDS).filter(k=>k==='reason'&&!e.reason?false:k==='receipt'?(s.receipt?.id!==e.receipt?.id):String(s[k]??'')!==String(e[k]??'')).map(k=>{
+  if(k==='amount')return `amount ${cash(s.amount,s.cur)} to ${cash(e.amount,e.cur)}`;if(k==='people'||k==='nights')return `${k} ${s[k]||'none'} to ${e[k]||'none'}`;return FIELDS[k]})}
+function problems(r){
+  const l=items(r.id),out=[];
+  if(!r.title.trim())out.push({level:'fix',who:'Report title',text:'Enter a title',focus:'title'});
+  if(!r.purpose.trim())out.push({level:'fix',who:'Business purpose',text:'Say what the spending was for',focus:'purpose'});
+  if(!l.length)out.push({level:'fix',who:'Expenses',text:'Add at least one expense',focus:'addx'});
+  const nf=db.forms.new;if(nf&&nf.reportId===r.id)out.push({level:'fix',who:nf.merchant||'New expense',text:'Finish or discard the expense you started',href:'#/expense/new/'+r.id});
+  for(const e of l)for(const i of issues(e))if(!i.done)out.push({level:i.level,who:label(e),text:i.level==='explain'?i.text+'. Add a reason':i.text,href:`#/expense/${e.id}/${i.field}`});
+  if(r.status==='returned'&&!r.reply.trim()){const u=l.filter(e=>r.back.items[e.id]&&!changes(r,e).length);if(u.length)out.push({level:'fix',who:u.map(label).join(', '),text:`Not changed since ${BOSS} commented. Change it or write a reply`,focus:'reply'})}
+  return out;
+}
+
+/* ---------- shell ---------- */
+let route={},flash=null,tried={},busy={},subErr={},formErr={},scrolls={},picker=null,emailTimer;
+function parse(){const p=location.hash.replace(/^#\/?/,'').split('/').map(decodeURIComponent);return {page:['reports','expenses','report','expense'].includes(p[0])?p[0]:'reports',id:p[1],arg:p[2]}}
+function go(h){if(location.hash===h){route=parse();render(true)}else location.hash=h}
+function say(text,undo){const f=flash={text,undo,fresh:true};setTimeout(()=>f.fresh=false,300);drawFlash()}
+function drawFlash(){$('#flash').innerHTML=flash?`<div class="flash"><div class="wrap"><p>${esc(flash.text)}</p>${flash.undo?'<button data-a="undo">Undo</button>':''}<button class="txt" data-a="dismiss">Dismiss</button></div></div>`:''}
+function drawNav(){
+  const b=db.reports.filter(r=>r.status==='returned').length,u=items('').length,on=route.page==='expenses'||(route.page==='expense'&&!(expense(route.id)?.reportId||(route.id==='new'&&route.arg)))?1:0;
+  $('#nav').innerHTML=`<a href="#/reports"${on?'':' aria-current="page"'}>Reports${b?`<small class="red">${b} sent back</small>`:''}</a><a href="#/expenses"${on?' aria-current="page"':''}>Expenses${u?`<small><span class="vh">not in a report: </span>${u}</small>`:''}</a>`;
+  const r=route.page==='report'&&report(route.id);
+  $('#demo').innerHTML=(r&&r.status==='review'?`<button data-a="d-approve">Approve as ${BOSS}</button><button data-a="d-back">Send back as ${BOSS}</button>`:r&&r.status==='finance'?'<button data-a="d-paid">Mark as paid by finance</button>':'<span class="hint">Open a submitted report to act as its approver.</span>')+`<label class="tick"><input type="checkbox" id="fail" ${db.fail?'checked':''}> Make the next submission fail</label><button data-a="d-reset">Reset sample data</button>`;
+}
+function render(nav){
+  const a=document.activeElement,id=!nav&&a&&a.id&&$('#main').contains(a)?a.id:null,y=scrollY;
+  clearTimeout(emailTimer);
+  const out={reports:vReports,expenses:vExpenses,report:vReport,expense:vExpense}[route.page]();
+  $('#main').innerHTML=out;drawNav();
+  const h=$('#main h1');document.title=(h?h.textContent+' - ':'')+'Jangbu';
+  if(h)h.tabIndex=-1;
+  if(nav){h&&h.focus({preventScroll:true})}else{if(id)document.getElementById(id)?.focus({preventScroll:true});scrollTo(0,y)}
+  after();
+}
+function after(){
+  if(route.page==='expense'){showShot();if(route.id!=='new'&&route.arg&&!route.used){route.used=1;const t=document.getElementById(route.arg)||document.getElementById('date');if(t){t.focus();t.scrollIntoView({block:'center'})}}}
+  if(route.page==='report'){const r=report(route.id);if(r?.emailAt>Date.now())emailTimer=setTimeout(()=>{if(route.page==='report'&&route.id===r.id)render()},r.emailAt-Date.now()+50)}
+}
+addEventListener('hashchange',()=>{
+  if(location.hash==='#main'){history.replaceState(null,'','#/'+[route.page,route.id,route.arg].filter(Boolean).join('/'));$('#main').focus();return}
+  const old=route,oldKey=[old.page,old.id].join('/');route=parse();const key=[route.page,route.id].join('/');
+  picker=null;formErr={};
+  if(flash){if(flash.fresh)flash.fresh=false;else flash=null;drawFlash()}
+  render(true);
+  const deeper={reports:0,expenses:0,report:1,expense:2};
+  if(!(route.page==='expense'&&route.id!=='new'&&route.arg))scrollTo(0,deeper[old.page]>deeper[route.page]?scrolls[key]||0:0);
+  void oldKey;
+});
+addEventListener('scroll',()=>{scrolls[[route.page,route.id].join('/')]=scrollY},{passive:true});
+addEventListener('storage',e=>{if(e.key===KEY){db=load();render()}});
+
+/* ---------- views ---------- */
+const tag=r=>`<span class="tag ${r.status}">${STATUS[r.status]}</span>`;
+function nextStep(r){const t=day(r.history[0].at);
+  if(r.status==='returned')return `${BOSS} left ${plural(Object.keys(r.back.items).length,'comment')}, ${t}`;
+  if(r.status==='draft'){const n=problems(r).length;return n?plural(n,'thing')+' to finish':'Ready to submit'}
+  if(r.status==='review')return 'Waiting since '+t;if(r.status==='finance')return 'Approved '+t;return 'Paid '+t}
+const norm=s=>String(s).toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+function reportRows(){
+  const {q,filter}=db.ui,F={all:()=>1,you:editable,wait:r=>r.status==='review'||r.status==='finance',paid:r=>r.status==='paid'},n=norm(q);
+  const ord={returned:0,draft:1,review:2,finance:3,paid:4};
+  const l=db.reports.filter(F[filter]).filter(r=>!n||[r.title,r.id,r.purpose,Math.round(sum(items(r.id))),...items(r.id).map(e=>e.merchant)].some(x=>norm(x).includes(n))).sort((a,b)=>ord[a.status]-ord[b.status]||b.created-a.created);
+  if(!db.reports.length)return `<div class="empty"><h2>No reports yet</h2><p>A report groups expenses so your manager can approve them together.</p></div>`;
+  const cnt=`<p class="hint" role="status">${plural(l.length,'report')}${n?` matching “${esc(q)}”`:''}</p>`;
+  if(!l.length)return cnt+`<div class="empty"><h2>Nothing matches</h2><p>Try a merchant, a report number, or a total.</p><div class="btns"><button data-a="clearq">Show all reports</button></div></div>`;
+  return cnt+`<table role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader">Report</th><th role="columnheader">Status</th><th role="columnheader">What’s next</th><th role="columnheader" class="n">Total</th></tr></thead><tbody role="rowgroup">${l.map(r=>`<tr role="row"><td role="cell" class="m"><a class="row" href="#/report/${r.id}">${esc(r.title||'Untitled report')}</a><span class="fx">${r.id}, ${plural(items(r.id).length,'expense')}</span></td><td role="cell" class="s pad">${tag(r)}</td><td role="cell" class="s pad">${esc(nextStep(r))}</td><td role="cell" class="n pad">${won(sum(items(r.id)))}</td></tr>`).join('')}</tbody></table>`;
+}
+function vReports(){
+  const f=db.ui.filter;
+  return `<div class="top"><h1>Reports</h1><button class="pri" data-a="newreport">New report</button></div>
+  <div class="tools"><div class="seg" role="group" aria-label="Show">${[['all','All'],['you','With you'],['wait','In approval'],['paid','Paid']].map(([k,t])=>`<button id="f-${k}" data-a="filter" data-k="${k}" aria-pressed="${f===k}">${t}</button>`).join('')}</div>
+  <div><label class="l" for="q">Search reports</label><input id="q" type="search" value="${esc(db.ui.q)}" autocomplete="off"></div></div><div id="rows">${reportRows()}</div>`;
+}
+function issueList(e){const l=issues(e);return l.length?`<ul class="iss">${l.map(i=>`<li>${i.done?I.ok:I[i.level]}<span>${esc(i.text)}${i.done?` <span class="hint">Explained: “${esc(e.reason)}”</span>`:''}</span></li>`).join('')}</ul>`:''}
+function amountCell(e){return e.amount?won(toWon(e))+(e.cur!=='KRW'?`<span class="fx">${cash(e.amount,e.cur)}</span>`:''):'<span class="fx">No amount</span>'}
+function expTable(l,{sel,remove,r,ro}={}){
+  const h=t=>`<th role="columnheader">${t}</th>`;
+  return `<table role="table"><thead role="rowgroup"><tr role="row">${sel?h('<span class="vh">Select</span>'):''}${h('Date')}${h('Merchant')}${h('Category')}${h('Receipt')}<th role="columnheader" class="n">Amount</th>${remove?h('<span class="vh">Remove</span>'):''}</tr></thead><tbody role="rowgroup">${l.map(e=>{
+    const c=r?.status==='returned'&&r.back.items[e.id],ch=c&&changes(r,e);
+    return `<tr role="row" class="${sel?'sel':''}">${sel?`<td role="cell" class="c"><label class="tick"><input type="checkbox" id="s-${e.id}" data-c="${sel}" value="${e.id}" ${(sel==='pick'?picker:db.ui.sel).includes(e.id)?'checked':''}><span class="vh">Select ${esc(label(e))}, ${day(e.date)}</span></label></td>`:''}
+    <td role="cell" class="d pad">${day(e.date)}</td><td role="cell" class="m"><a class="row" href="#/expense/${e.id}">${esc(label(e))}</a><span class="fx mo">${day(e.date)}, ${(e.category||'No category').toLowerCase()}, ${e.receipt?'receipt attached':'no receipt'}</span>${e.note?`<span class="fx">${esc(e.note)}</span>`:''}${c?`<div class="said"><b>${BOSS}</b>${esc(c)}<div class="${ch.length?'ok':'fix'}">${ch.length?'You changed: '+esc(ch.join(', ')):'Not changed yet'}</div></div>`:''}${ro?(e.reason?`<p class="iss hint">Your reason: “${esc(e.reason)}”</p>`:''):issueList(e)}</td>
+    <td role="cell" class="g pad">${e.category||'No category'}</td><td role="cell" class="g pad">${e.receipt?'Attached':'No receipt'}</td><td role="cell" class="n pad">${amountCell(e)}</td>${remove?`<td role="cell" class="rm"><button class="txt" data-a="unreport" data-id="${e.id}">Remove<span class="vh"> ${esc(label(e))} from this report</span></button></td>`:''}</tr>`}).join('')}</tbody></table>`;
+}
+function unfinished(rid){const f=db.forms.new;if(!f||(f.reportId||'')!==rid)return '';
+  return `<div class="box amber"><p><b>You started an expense${f.merchant?' for '+esc(f.merchant):''} and did not save it.</b></p><div class="btns"><a class="btn" href="#/expense/new${rid?'/'+rid:''}">Finish it</a><button class="txt" data-a="dropnew">Discard</button></div></div>`}
+function vExpenses(){
+  const l=items('').reverse();db.ui.sel=db.ui.sel.filter(i=>l.some(e=>e.id===i));
+  return `<div class="top"><div><h1>Expenses not in a report</h1>${l.length?'<p class="sub">Select the ones that belong together, then add them to a report.</p>':''}</div><div class="btns"><input class="vh" type="file" id="many" multiple accept="image/*,application/pdf"><label class="btn" for="many">Upload receipts</label><a class="btn pri" href="#/expense/new">Add expense</a></div></div><div id="uperr" role="alert"></div>${unfinished('')}
+  ${l.length?`<label class="tick"><input type="checkbox" id="all" ${db.ui.sel.length===l.length?'checked':''}> Select all ${l.length}</label>${expTable(l,{sel:'sel'})}<div id="bar">${selBar()}</div>`:'<div class="empty"><h2>Everything is in a report</h2><p>Add an expense, or upload several receipts at once and fill in the details later.</p></div>'}`;
+}
+function selBar(){const s=db.ui.sel.map(expense).filter(Boolean);if(!s.length)return '';const o=db.reports.filter(editable);
+  return `<div class="bar"><p><b>${s.length} selected</b>, ${won(sum(s))}</p><button class="txt danger" data-a="delsel" id="delsel">Delete</button><label class="vh" for="target">Report to add them to</label><select id="target"><option value="">A new report</option>${o.map(r=>`<option value="${r.id}" ${db.ui.target===r.id?'selected':''}>${esc(r.title||'Untitled')} (${r.id})</option>`).join('')}</select><button class="pri" id="addsel" data-a="addsel">Add to report</button></div>`}
+function sumBox(r){
+  const l=items(r.id),t=sum(l),no=l.filter(e=>!e.amount).length,p=problems(r),fx=p.filter(x=>x.level==='fix').length,done=l.filter(e=>issues(e).some(i=>i.done)).length,again=r.status==='returned';
+  return `<div class="total"><h2>Total</h2><b>${won(t)}</b></div><p class="hint">${plural(l.length,'expense')}${no?`, ${no} without an amount`:''}${again&&Math.round(r.back.total)!==Math.round(t)?`. Was ${won(r.back.total)} when sent back`:''}</p><hr>
+  <h2 id="ph" tabindex="-1"${tried[r.id]&&p.length?' class="fix"':''}>${p.length?(tried[r.id]?`Not submitted. ${plural(p.length,'thing')} left`:`${plural(p.length,'thing')} to finish`):'Ready to submit'}</h2>
+  ${p.length?`<ul class="probs">${p.map(x=>{const b=`${I[x.level]}<span><b>${esc(x.who)}</b><br><u>${esc(x.text)}</u></span>`;return `<li>${x.href?`<a href="${x.href}">${b}</a>`:`<button data-a="focus" data-t="${x.focus}">${b}</button>`}</li>`}).join('')}</ul>`:`<p class="mk ok">${I.ok}<span>No open policy problems</span></p>`}
+  ${done?`<p class="hint">${plural(done,'expense')} over policy, with a reason ${BOSS} will see.</p>`:''}
+  ${subErr[r.id]?`<div role="alert" class="err">Could not reach the server. Nothing was sent and your report is unchanged. Try again.</div>`:''}
+  <button class="pri" id="submit" data-a="submit" ${busy[r.id]?'aria-disabled="true"':''}>${busy[r.id]?'Submitting…':again?'Resubmit for approval':'Submit for approval'}</button><p class="hint">Goes to ${BOSS}. You can withdraw it until it is approved.</p>`;
+}
+function vReport(){
+  const r=report(route.id);if(!r)return `<h1>Report not found</h1><p class="sub">It may have been deleted. <a href="#/reports">See all reports</a></p>`;
+  const l=items(r.id),back='<a class="back" href="#/reports">All reports</a>';
+  const hist=`<section><h2>History</h2><ol class="hist">${r.history.map(h=>`<li><time>${when(h.at)}</time>${esc(h.what)}${h.who?' by '+esc(h.who):''}${h.note?`<br>“${esc(h.note)}”`:''}</li>`).join('')}</ol></section>`;
+  if(!editable(r)){
+    const at=w=>{const h=r.history.find(h=>h.what.startsWith(w));return h?day(h.at):''},S=r.status,mail=r.emailAt>Date.now();
+    const st=[['Submitted',at('Submitted')||at('Resubmitted'),'done'],['Manager approval',S==='review'?BOSS+' is reviewing. Usually 2 working days':'Approved '+at('Approved'),S==='review'?'now':'done'],['Finance check',S==='review'?'Not started':S==='finance'?'Finance is checking. Usually 3 working days':'Checked',S==='finance'?'now':S==='paid'?'done':''],['Payment',S==='paid'?at('Paid')+', to your account ending 4821':'To your account ending 4821',S==='paid'?'done':'']];
+    if(r.history.find(h=>/^(Res|S)ubmitted/.test(h.what)))st[0][1]=day(r.history.find(h=>/^(Res|S)ubmitted/.test(h.what)).at);
+    return `${back}<div class="top"><div><h1>${esc(r.title)}</h1><p class="sub">${r.id}. ${esc(r.purpose)}</p></div>${tag(r)}</div>
+    ${S==='review'?`<div class="box blue"><p>${r.emailAt?(mail?`<b>Submitted.</b> ${BOSS} gets an email in about a minute. Withdraw before then and nothing is sent.`:`${BOSS} was emailed ${when(r.emailAt)}.`):`Need to change something? Withdraw the report, edit it, and submit it again.`}</p><div class="btns"><button data-a="withdraw">Withdraw to edit</button></div></div>`:''}
+    <h2 class="vh">Progress</h2><ol class="steps">${st.map(s=>`<li class="${s[2]}"${s[2]==='now'?' aria-current="step"':''}><b>${s[2]==='done'?'✓ ':''}${s[0]}</b><span>${esc(s[1])}</span></li>`).join('')}</ol>
+    <section><div class="top"><h2>${plural(l.length,'expense')}</h2><div class="total"><span>Total</span><b>${won(sum(l))}</b></div></div>${expTable(l,{ro:1})}</section>${hist}`;
+  }
+  const free=items('').reverse(),B=r.status==='returned',te=tried[r.id];
+  return `${back}<div class="top"><div><h1>${esc(r.title||'Untitled report')}</h1><p class="sub">${r.id}</p></div>${tag(r)}</div>
+  ${B?`<div class="box red"><h2>${BOSS} sent this back, ${day(r.back.at)}</h2><p>“${esc(r.back.msg)}”</p></div>`:''}
+  <div class="two"><div>
+   ${unfinished(r.id)}
+   <section><div class="top"><h2>Expenses</h2><div class="btns">${free.length?`<button data-a="picker" id="pk" aria-expanded="${!!picker}">Add unreported (${free.length})</button>`:''}<a class="btn" id="addx" href="#/expense/new/${r.id}">Add new expense</a></div></div>
+   ${picker&&free.length?`<div class="box wash"><h3>Unreported expenses</h3>${expTable(free,{sel:'pick'})}<div class="btns"><button id="pickadd" data-a="pickadd">${picker.length?`Add ${picker.length} to this report`:'Add selected to this report'}</button><button class="txt" data-a="picker">Close</button></div><p id="pickerr" role="alert"></p></div>`:''}
+   ${l.length?expTable(l,{remove:1,r}):'<div class="empty"><p>No expenses in this report yet. Add new ones, or pick from those you already saved.</p></div>'}</section>
+   <section><h2 style="margin-bottom:12px">Details for ${BOSS}</h2>
+   <div class="f"><label class="l" for="title">Report title</label><input id="title" data-r="title" value="${esc(r.title)}" maxlength="80" style="width:100%" ${te&&!r.title.trim()?'aria-invalid="true"':''}></div>
+   <div class="f"><label class="l" for="purpose">Business purpose</label><textarea id="purpose" data-r="purpose" maxlength="400" aria-describedby="ph2" ${te&&!r.purpose.trim()?'aria-invalid="true"':''}>${esc(r.purpose)}</textarea><p class="hint" id="ph2">What the spending was for, such as a project, client or event.</p></div>
+   ${B?`<div class="f"><label class="l" for="reply">Reply to ${BOSS} <span>(needed only for comments you did not act on)</span></label><textarea id="reply" data-r="reply" maxlength="400">${esc(r.reply)}</textarea></div>`:''}
+   <p class="hint">Changes save as you type.</p></section></div>
+  <aside class="sum" id="sum" aria-label="Total and submission">${sumBox(r)}</aside></div>
+  ${B||r.history.length>1?hist:''}<button class="txt danger" data-a="delreport" style="padding-left:0">Delete report</button> <span class="hint">Its expenses go back to your unreported list.</span>`;
+}
+
+/* ---------- expense form ---------- */
+const blank=rid=>({reportId:rid||'',date:'',merchant:'',category:'',amount:'',cur:'KRW',people:'',nights:'',note:'',reason:'',noReceipt:false,receipt:null});
+const key=()=>route.id;
+const base=()=>{if(key()==='new')return blank(editable(report(route.arg))&&report(route.arg)?route.arg:'');const e={...expense(key())};delete e.id;e.amount=e.amount==null?'':fmtAmt(e.amount,e.cur);return {...blank(),...e}};
+function fmtAmt(n,c){return n.toLocaleString('en-US',c==='USD'||c==='EUR'?{minimumFractionDigits:2}:{})}
+const cur=()=>db.forms[key()]||base();
+function setForm(p){const f={...cur(),...p};if(JSON.stringify(f)===JSON.stringify(base()))delete db.forms[key()];else db.forms[key()]=f;save();return f}
+function parseAmt(s,c){s=String(s).replace(/[\s₩$€¥]|krw|usd|eur|jpy/gi,'');const dec=c==='USD'||c==='EUR';
+  if(!s)return {e:'Enter the amount'};if(!/^(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/.test(s))return {e:'Enter the amount in digits, such as '+(dec?'1,250.50':'12,500')};
+  const n=Number(s.replace(/,/g,''));if(!n)return {e:'Amount must be more than 0'};if(!dec&&n%1)return {e:'Amount in '+c+' cannot have decimals'};if(dec&&!/^\d+(\.\d{1,2})?$/.test(s.replace(/,/g,'')))return {e:'Use at most 2 decimals'};if(n*RATE[c]>1e8)return {e:'Amount is above '+won(1e8)+'. Check the digits'};return {n}}
+const asExp=f=>({...f,id:key(),amount:parseAmt(f.amount,f.cur).n||null,merchant:f.merchant.trim(),people:Number(f.people)||'',nights:Number(f.nights)||''});
+const E=k=>formErr[k]?`<p class="err" id="e-${k}">${esc(formErr[k])}</p>`:'';
+const inv=k=>formErr[k]?`aria-invalid="true" aria-describedby="e-${k}"`:'';
+function extras(f){return f.category==='Meals'?`<div class="f"><label class="l" for="people">People at the meal, including you</label><input id="people" data-k="people" inputmode="numeric" maxlength="3" style="width:90px" value="${esc(f.people)}" ${inv('people')}><p class="hint">Limit is ${won(LIMIT.meal)} per person.</p>${E('people')}</div>`:f.category==='Hotel'?`<div class="f"><label class="l" for="nights">Nights</label><input id="nights" data-k="nights" inputmode="numeric" maxlength="3" style="width:90px" value="${esc(f.nights)}" ${inv('nights')}><p class="hint">Limit is ${won(LIMIT.hotel)} per night.</p>${E('nights')}</div>`:''}
+const needs=f=>issues(asExp(f),true).filter(i=>i.level==='explain');
+function policyHtml(n){return n.map(i=>`<p class="mk">${I.explain}<span>${esc(i.text)}</span></p>`).join('')}
+const conv=f=>{const n=parseAmt(f.amount,f.cur).n;return f.cur==='KRW'?'':`${n?won(n*RATE[f.cur])+', at ':''}this month’s company rate: ${f.cur==='JPY'?'100 JPY = ₩940':`1 ${f.cur} = ${won(RATE[f.cur])}`}`};
+function shot(f,ro){const r=f.receipt;
+  if(r)return `<div class="shot"><div id="shot">${r.sample?paper(r.sample):'<p class="hint">Opening receipt…</p>'}</div><p class="fn">${esc(r.name)}</p>${ro?'':`<div class="btns" id="receipt" tabindex="-1"><input class="vh" type="file" id="file" accept="image/*,application/pdf"><label class="btn" for="file">Replace<span class="vh"> receipt</span></label><button type="button" class="txt" data-a="rmreceipt">Remove<span class="vh"> receipt</span></button></div>`}</div>${E('receipt')}`;
+  if(ro)return '<div class="shot"><p class="hint">No receipt attached.</p></div>';
+  return `<div class="drop" id="receipt" tabindex="-1"><input class="vh" type="file" id="file" accept="image/*,application/pdf"><label class="btn" for="file">Choose a receipt</label><p class="hint">Or drop a photo or PDF here, up to 10 MB. Needed above ${won(LIMIT.receipt)}.</p></div>${E('receipt')}<label class="tick" style="justify-content:flex-start;margin-top:6px"><input type="checkbox" id="noReceipt" data-k="noReceipt" ${f.noReceipt?'checked':''}> I do not have the receipt</label>`}
+const paper=s=>`<div class="paper" role="img" aria-label="Receipt from ${esc(s.m)}, ${s.d}, total ${s.t}${s.line?', '+esc(s.line):''}"><p>${esc(s.title||'RECEIPT')}</p><div><span>${esc(s.m)}</span></div><div><span>Date</span><span>${s.d}</span></div>${s.line?`<div><span>${esc(s.line)}</span></div>`:''}<div class="t"><span>TOTAL</span><span>${s.t}</span></div></div>`;
+let url;
+async function showShot(){const e=route.id==='new'||expense(route.id)?cur():null,r=e?.receipt;if(!r||r.sample)return;const f=await getFile(r.id),el=$('#shot');if(!el||cur().receipt?.id!==r.id)return;
+  if(url)URL.revokeObjectURL(url);if(!f){el.innerHTML='<p class="hint">This receipt can no longer be opened here. Attach it again.</p>';return}
+  url=URL.createObjectURL(f);const open=`<a class="back" style="margin:4px 0" target="_blank" href="${url}">Open receipt in a new tab</a>`;
+  el.innerHTML=f.type.startsWith('image/')?`<img alt="Your receipt" src="${url}">${open}`:open;const im=$('img',el);if(im)im.onerror=()=>{el.innerHTML='<p class="hint">No preview for this image type. The file is attached.</p>'+open}}
+const nextTodo=()=>items('').filter(e=>e.id!==key()&&missing(e).length);
+function vExpense(){
+  const isNew=key()==='new',e=isNew?null:expense(key());
+  if(!isNew&&!e)return `<h1>Expense not found</h1><p class="sub">It may have been deleted. <a href="#/expenses">See your expenses</a></p>`;
+  const f=cur(),rid=isNew?route.arg||'':e.reportId,R=report(rid),bk=`<a class="back" href="${R?'#/report/'+rid:'#/expenses'}">Back to ${R?esc(R.title||'report'):'expenses'}</a>`;
+  if(e&&!editable(R))return `${bk}<div class="top"><div><h1>${esc(label(e))}</h1><p class="sub">${R.id} is ${STATUS[R.status].toLowerCase()}, so this expense cannot be edited.</p></div></div><div class="ex"><div>${shot(f,1)}</div><dl class="facts">${[['Date',day(e.date)],['Amount',cash(e.amount,e.cur)+(e.cur!=='KRW'?' ('+won(toWon(e))+')':'')],['Category',e.category],e.people&&['People',e.people],e.nights&&['Nights',e.nights],e.note&&['Note',e.note],e.reason&&['Your reason',e.reason]].filter(Boolean).map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>`;
+  const c=R?.status==='returned'&&e&&R.back.items[e.id],n=needs(f),todo=nextTodo().length,merch=[...new Set(db.expenses.map(x=>x.merchant).filter(Boolean))].sort();
+  return `${bk}<h1 style="margin-bottom:16px">${isNew?'Add expense':'Edit '+esc(label(e))}</h1>
+  ${c?`<div class="box red"><p><b>${BOSS}</b><br>${esc(c)}</p></div>`:''}
+  <div id="kept">${db.forms[key()]&&!route.typed?`<div class="box wash"><p>These are your unsaved details from earlier.</p><div class="btns"><button data-a="discard" data-stay="1">${isNew?'Start blank':'Go back to the saved version'}</button></div></div>`:''}</div>
+  <form id="form" novalidate class="ex"><div>${`<h2 style="margin-bottom:8px">Receipt</h2>`}${shot(f)}</div><div>
+  <div class="f"><label class="l" for="date">Date paid</label><div class="btns"><input id="date" data-k="date" type="date" max="${ago(0)}" value="${esc(f.date)}" ${inv('date')}><button type="button" data-a="setdate" data-n="0">Today</button><button type="button" data-a="setdate" data-n="1">Yesterday</button></div>${E('date')}</div>
+  <div class="f"><label class="l" for="merchant">Merchant</label><input id="merchant" data-k="merchant" list="ml" autocomplete="off" maxlength="80" style="width:100%" value="${esc(f.merchant)}" ${inv('merchant')}><datalist id="ml">${merch.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>${E('merchant')}</div>
+  <div class="f"><label class="l" for="amount">Amount</label><div class="amt"><label class="vh" for="cur">Currency</label><select id="cur" data-k="cur">${Object.keys(RATE).map(k=>`<option ${k===f.cur?'selected':''}>${k}</option>`).join('')}</select><input id="amount" data-k="amount" inputmode="decimal" autocomplete="off" value="${esc(f.amount)}" ${inv('amount')}></div><p class="hint" id="conv">${conv(f)}</p>${E('amount')}</div>
+  <div class="f"><label class="l" for="category">Category</label><select id="category" data-k="category" ${inv('category')}><option value="">Choose a category</option>${CATS.map(k=>`<option ${k===f.category?'selected':''}>${k}</option>`).join('')}</select>${E('category')}</div>
+  <div id="extras">${extras(f)}</div>
+  <div class="f"><label class="l" for="note">Note <span>(optional)</span></label><input id="note" data-k="note" maxlength="160" style="width:100%" value="${esc(f.note)}"></div>
+  <div class="box amber" id="policy" ${n.length?'':'hidden'}><div id="ptext">${policyHtml(n)}</div><label class="l" for="reason" style="margin-top:10px">Reason for ${BOSS}</label><textarea id="reason" data-k="reason" maxlength="300">${esc(f.reason)}</textarea><p class="hint">You can save without it, but the report needs it before you submit.</p></div>
+  <div class="f"><label class="l" for="reportId">Report</label><select id="reportId" data-k="reportId" style="width:100%" ${inv('reportId')}><option value="">Not in a report yet</option>${db.reports.filter(editable).map(r=>`<option value="${r.id}" ${r.id===f.reportId?'selected':''}>${esc(r.title||'Untitled')} (${r.id})</option>`).join('')}</select>${E('reportId')}</div>
+  <div class="btns act"><button class="pri" type="submit">Save expense</button>${isNew?'<button type="button" data-a="savemore">Save and add another</button>':todo&&!e.reportId?`<button type="button" data-a="savenext">Save and complete next (${todo})</button>`:''}<button type="button" class="txt" data-a="discard">${isNew?'Discard':'Discard changes'}</button>${isNew?'':'<button type="button" class="txt danger" data-a="delexp">Delete expense</button>'}</div>
+  </div></form>`;
+}
+function saveExpense(mode){
+  const f=cur(),x=asExp(f),er={},isNew=key()==='new';
+  if(!f.date)er.date=$('#date')?.validity.badInput?'Enter a full, real date':'Enter the date you paid';else if(f.date>ago(0))er.date='Date paid cannot be in the future';else if(f.date<'2015')er.date='Check the year';
+  if(!x.merchant)er.merchant='Enter the merchant, as printed on the receipt';
+  const a=parseAmt(f.amount,f.cur);if(a.e)er.amount=a.e;
+  if(!f.category)er.category='Choose a category';
+  for(const [c,k,t] of [['Meals','people','number of people'],['Hotel','nights','number of nights']])if(f.category===c&&!/^[1-9]\d*$/.test(String(f[k]).trim()))er[k]=`Enter the ${t} as a whole number, 1 or more`;
+  if(f.reportId&&(!report(f.reportId)||!editable(report(f.reportId))))er.reportId='That report is already submitted. Choose another';
+  formErr=er;
+  if(Object.keys(er).length){route.typed=1;render();const k=['date','merchant','amount','category','people','nights','reportId'].find(k=>er[k]);const t=document.getElementById(k);t.focus({preventScroll:true});t.scrollIntoView({block:'center'});return}
+  if(x.category!=='Meals')x.people='';if(x.category!=='Hotel')x.nights='';if(x.receipt)x.noReceipt=false;if(!needs(f).length)x.reason='';
+  const next=mode==='next'&&nextTodo()[0];
+  if(isNew){x.id=uid();db.expenses.push(x)}else Object.assign(expense(key()),x);
+  delete db.forms[key()];save();
+  const l=items(x.reportId),where=x.reportId?`${report(x.reportId).title||x.reportId} now has ${plural(l.length,'expense')}, ${won(sum(l))}.`:'It is in your unreported list.';
+  say(`Saved ${x.merchant}, ${cash(x.amount,x.cur)}. ${where}`);
+  const same=mode==='more';const h=same?'#/expense/new'+(x.reportId?'/'+x.reportId:''):next?'#/expense/'+next.id:x.reportId?'#/report/'+x.reportId:'#/expenses';
+  if(location.hash===h){route=parse();render(true);scrollTo(0,0)}else go(h);
+}
+function badFile(f){if(!(/^image\//.test(f.type)||f.type==='application/pdf'||/\.(heic|heif)$/i.test(f.name)))return 'is not a photo or PDF';if(f.size>10*1048576)return 'is larger than 10 MB';if(!f.size)return 'is empty'}
+async function attach(f){if(!f)return;route.typed=1;const k=key(),b=badFile(f);if(b){formErr={...formErr,receipt:`${f.name} ${b}. Choose another file`};return render()}
+  delete formErr.receipt;const id=uid();await putFile(id,f);if(key()!==k||route.page!=='expense')return;setForm({receipt:{id,name:f.name},noReceipt:false});render();$('#file')?.focus({preventScroll:true})}
+async function attachMany(fs){const bad=[],made=[];for(const f of fs){const b=badFile(f);if(b){bad.push(f.name+' '+b);continue}const id=uid();await putFile(id,f);const e={...blank(),id:uid(),amount:null,receipt:{id,name:f.name}};made.push(e)}
+  db.expenses.push(...made);save();
+  if(made.length)say(`${plural(made.length,'expense')} created from your receipts. Open each one to fill in the details.`,()=>{db.expenses=db.expenses.filter(e=>!made.some(m=>m.id===e.id))});
+  render();if(bad.length)$('#uperr').innerHTML=`<div class="box red"><p><b>${plural(bad.length,'file')} skipped</b></p><ul>${bad.map(b=>`<li>${esc(b)}</li>`).join('')}</ul></div>`}
+
+/* ---------- actions ---------- */
+function makeReport(){const id='ER-'+db.next++,d=new Date();const r={id,title:d.toLocaleDateString('en-US',{month:'long',year:'numeric'})+' expenses',purpose:'',status:'draft',reply:'',created:Date.now(),history:[{at:Date.now(),who:ME,what:'Created'}]};db.reports.push(r);return r}
+const log=(r,who,what,note)=>r.history.unshift({at:Date.now(),who,what,note});
+function removeExpenses(l){const ids=l.map(e=>e.id),fs=ids.map(i=>[i,db.forms[i]]).filter(x=>x[1]);db.expenses=db.expenses.filter(e=>!ids.includes(e.id));ids.forEach(i=>delete db.forms[i]);save();return()=>{db.expenses.push(...l);fs.forEach(([i,f])=>db.forms[i]=f)}}
+const A={
+  undo(){const u=flash.undo;flash=null;u();save();drawFlash();render();const h=$('#main h1');h&&h.focus({preventScroll:true})},
+  dismiss(){flash=null;drawFlash();$('#main').focus({preventScroll:true})},
+  filter(b){db.ui.filter=b.dataset.k;save();render()},
+  clearq(){db.ui.q='';db.ui.filter='all';save();render();$('#q').focus()},
+  newreport(){const e=db.reports.find(r=>r.status==='draft'&&!r.purpose&&!items(r.id).length&&/^\w+ \d{4} expenses$/.test(r.title))||makeReport();save();go('#/report/'+e.id)},
+  addsel(){const l=db.ui.sel.map(expense).filter(Boolean),t=$('#target').value,made=!t||!editable(report(t))?makeReport():null,r=made||report(t);l.forEach(e=>e.reportId=r.id);db.ui.sel=[];db.ui.target='';save();
+    say(`${plural(l.length,'expense')} added to ${r.title||r.id}.`,()=>{l.forEach(e=>{const x=expense(e.id);if(x)x.reportId=''});if(made&&!items(r.id).length)db.reports=db.reports.filter(x=>x.id!==r.id);if(made)setTimeout(()=>go('#/expenses'))});go('#/report/'+r.id)},
+  delsel(){const l=db.ui.sel.map(expense).filter(Boolean),u=removeExpenses(l);db.ui.sel=[];save();say(`${plural(l.length,'expense')} deleted.`,u);render();$('#flash button')?.focus()},
+  picker(){picker=picker?null:[];render();if(!picker)$('#pk')?.focus()},
+  pickadd(){if(!picker.length){$('#pickerr').innerHTML='<span class="err">Select at least one expense above</span>';return}const l=picker.map(expense),id=route.id;l.forEach(e=>e.reportId=id);picker=null;save();say(`${plural(l.length,'expense')} added.`,()=>l.forEach(e=>{const x=expense(e.id);if(x)x.reportId=''}));render();($('#pk')||$('#addx')).focus()},
+  unreport(b){const e=expense(b.dataset.id),id=e.reportId;e.reportId='';save();say(`${label(e)} removed from this report. It is in your unreported list.`,()=>{const x=expense(e.id);if(x)x.reportId=id});render();$('#flash button')?.focus()},
+  delreport(){const r=report(route.id),l=items(r.id).map(e=>e.id),nf=db.forms.new?.reportId===r.id;l.forEach(i=>expense(i).reportId='');if(nf)db.forms.new.reportId='';db.reports=db.reports.filter(x=>x!==r);save();say(`${r.title||r.id} deleted.${l.length?` ${plural(l.length,'expense')} moved to your unreported list.`:''}`,()=>{db.reports.push(r);l.forEach(i=>{const e=expense(i);if(e)e.reportId=r.id});if(nf&&db.forms.new)db.forms.new.reportId=r.id});go('#/reports')},
+  dropnew(){const f=db.forms.new;delete db.forms.new;save();say('Unsaved expense discarded.',()=>{db.forms.new=f});render()},
+  focus(b){const t=document.getElementById(b.dataset.t);t.focus({preventScroll:true});t.scrollIntoView({block:'center'})},
+  submit(){const id=route.id,r=report(id);if(busy[id])return;subErr[id]=0;
+    if(problems(r).length){tried[id]=1;render();const h=$('#ph');h.focus({preventScroll:true});h.scrollIntoView({block:'center'});return}
+    busy[id]=1;render();const before=JSON.stringify([r.title,r.purpose,r.reply,items(id)]);
+    setTimeout(()=>{busy[id]=0;const r=report(id);const here=route.page==='report'&&route.id===id;if(!r||!editable(r))return render();
+      if(db.fail||!navigator.onLine){db.fail=false;subErr[id]=1;save();here?render():say(`${r.title} was not submitted. The server could not be reached. Open it to try again.`);return}
+      if(before!==JSON.stringify([r.title,r.purpose,r.reply,items(id)])){say(`${r.title} changed while it was being submitted, so it was not sent. Check it and submit again.`);if(here)render();return}
+      const again=r.status==='returned';if(here){flash=null;drawFlash()}r.status='review';r.emailAt=Date.now()+60000;log(r,ME,(again?'Resubmitted to ':'Submitted to ')+BOSS,r.reply.trim());tried[id]=0;save();
+      if(here){render(true);scrollTo(0,0)}else say(`${r.title} was submitted to ${BOSS}.`)},1200)},
+  withdraw(){const r=report(route.id);if(r.status!=='review'){render();return say('This report was already decided, so it can no longer be withdrawn.')}
+    const quiet=r.emailAt>Date.now();r.status=r.back?'returned':'draft';r.emailAt=0;log(r,ME,'Withdrawn');save();say(`Withdrawn. You can edit it and submit it again.${quiet?' No email was sent.':''}`);render(true);scrollTo(0,0)},
+  setdate(b){route.typed=1;setForm({date:ago(+b.dataset.n)});$('#date').value=ago(+b.dataset.n);live()},
+  rmreceipt(){const old=cur().receipt;route.typed=1;setForm({receipt:null});say('Receipt removed.',()=>{setForm({receipt:old})});render();$('#file')?.focus({preventScroll:true})},
+  savemore(){saveExpense('more')},savenext(){saveExpense('next')},
+  discard(b){const k=key(),f=db.forms[k],e=expense(k),rid=e?e.reportId:route.arg;delete db.forms[k];formErr={};save();if(f)say('Unsaved details discarded.',()=>{db.forms[k]=f});if(b.dataset.stay)render(true);else go(rid?'#/report/'+rid:'#/expenses')},
+  delexp(){const e=expense(key()),u=removeExpenses([e]);say(`${label(e)} deleted.`,u);go(e.reportId?'#/report/'+e.reportId:'#/expenses')},
+  'd-approve'(){const r=report(route.id);r.status='finance';log(r,BOSS,'Approved');save();render()},
+  'd-paid'(){const r=report(route.id);r.status='paid';log(r,'Finance','Paid to your account ending 4821');save();render()},
+  'd-back'(){const r=report(route.id),l=items(r.id),e=l[l.length-1],msg='Please look at my comment and send it again.';r.status='returned';r.reply='';r.back={at:Date.now(),msg,total:sum(l),items:{[e.id]:'What was this for? Please add a note.'},snap:{[e.id]:{...e}}};log(r,BOSS,'Sent back',msg);save();render()},
+  'd-reset'(){const old=db;db=seed();save();tried={};subErr={};say('Sample data reset.',()=>{db=old});go('#/reports')}
+};
+function live(){const f=cur(),n=needs(f);$('#kept').innerHTML='';$('#policy').hidden=!n.length;$('#ptext').innerHTML=policyHtml(n);$('#conv').textContent=conv(f)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){e.preventDefault();A[b.dataset.a](b)}});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='form')saveExpense()});
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+  if(t.id==='q'){db.ui.q=t.value;save();$('#rows').innerHTML=reportRows();return}
+  if(d.r){const r=report(route.id);r[d.r]=t.value;save();$('#sum').innerHTML=sumBox(r);if(t.value.trim())t.removeAttribute('aria-invalid');return}
+  if(d.k&&t.closest('#form')){route.typed=1;const f=setForm({[d.k]:t.type==='checkbox'?t.checked:t.value});if(formErr[d.k]){delete formErr[d.k];$('#e-'+d.k)?.remove();t.removeAttribute('aria-invalid')}if(d.k==='category')$('#extras').innerHTML=extras(f);live()}});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='amount'){const p=parseAmt(t.value,cur().cur);if(p.n){t.value=fmtAmt(p.n,cur().cur);setForm({amount:t.value})}}
+  if(t.id==='file')attach(t.files[0]);if(t.id==='many')attachMany([...t.files]);
+  if(t.id==='fail'){db.fail=t.checked;save()}if(t.id==='target'){db.ui.target=t.value;save()}
+  if(t.dataset.c){const l=t.dataset.c==='pick'?picker:db.ui.sel;t.checked?l.push(t.value):l.splice(l.indexOf(t.value),1);save();
+    if(t.dataset.c==='pick')$('#pickadd').textContent=l.length?`Add ${l.length} to this report`:'Add selected to this report';else{$('#bar').innerHTML=selBar();$('#all').checked=l.length===items('').length}}
+  if(t.id==='all'){db.ui.sel=t.checked?items('').map(e=>e.id):[];save();render()}});
+for(const n of ['dragover','drop','dragleave'])document.addEventListener(n,e=>{if(n!=='dragleave')e.preventDefault();const d=$('.drop');if(d)d.classList.toggle('over',n==='dragover'&&d.contains(e.target));
+  if(n==='drop'&&e.dataTransfer.files.length){if(route.page==='expense'&&$('#form'))attach(e.dataTransfer.files[0]);else if(route.page==='expenses')attachMany([...e.dataTransfer.files])}});
+setTimeout(()=>{db=load();save();route=parse();render(true)},350);
+</script>
+</body>
+</html>

@@ -6,14 +6,15 @@ Each rule carries an evidence grade, and every source is listed with a note on h
 
 ## Does it improve results?
 
-Early signs are positive, but this is not proven. AI agents built the same screens with and without the skill, and another agent compared them without knowing which was which.
+Early signs are positive, but this is not proven. AI agents built the same screens with and without the skill, and another agent compared them without knowing which was which. Each test used new tasks.
 
 | Test | Skill preferred | Major problems, without / with |
 |---|---|---|
 | [First edition](evaluation/2026-12-29/README.md) | 1 of 3 | 2 / 3 |
-| [Revised edition, new tasks](evaluation/2026-12-29-retest/README.md) | 3 of 3, one narrowly | 4 / 0 |
+| [After adding task flow](evaluation/2026-12-29-retest/README.md) | 3 of 3, one narrowly | 4 / 0 |
+| [After adding a page checker and newer research](evaluation/2026-12-29-third/README.md) | 2 of 3 | 3 / 0 |
 
-After the first test, the skill was revised to trace the user's work before layout. Smaller changes made after the second test, including a page checker, a step for cutting clutter, and newer research, have not been tested. Both tests are small, used no real users, and cannot rule out chance. The skill also used 17-28% more tokens. On basics such as contrast and labels, AI models did about as well without it.
+The clearest gain is in work that must survive mistakes and interruptions. The tests are small, used no real users, and cannot rule out chance. The skill also used 17-28% more tokens. In the latest test it lost on a membership sign-up, partly because it does not preselect paid plans.
 
 ## Example
 
@@ -130,7 +131,7 @@ skills/ux-principles-for-ui-design/
 - Conflict counts cover only the sources collected here, not the whole literature.
 - Some studies are old, small, or limited to English text.
 - The legal and accessibility summaries do not replace the official texts, and are not legal advice.
-- The benefit over a baseline is not proven. Both tests so far were small, and used an AI reviewer instead of real users.
+- The benefit over a baseline is not proven. All three tests so far were small, and used an AI reviewer instead of real users.
 
 The guidance is paraphrased. The original publications belong to their respective owners.
 

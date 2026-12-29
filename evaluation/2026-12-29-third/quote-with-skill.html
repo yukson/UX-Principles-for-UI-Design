@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Isa: moving quotes</title>
+<style>
+:root{
+  --ink:#16211d; --mute:#56635e; --line:#d5ddd9; --edge:#7c8984; --bg:#f3f6f5; --card:#fff;
+  --brand:#0b6650; --brand-d:#084d3c; --tint:#e3f1ec; --tape:#f4b92e;
+  --warn:#6f4500; --warn-bg:#fff2d3; --err:#ad2318; --err-bg:#fdecea;
+}
+*{box-sizing:border-box}
+html{color-scheme:light;scroll-padding:80px 0 110px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3,p,dl,dd,ul,ol,fieldset,legend{margin:0;padding:0;border:0}
+ul,ol{list-style:none}
+h1{font-size:1.625rem;line-height:1.2;letter-spacing:-.015em;font-weight:700;text-wrap:balance}
+h1:focus{outline:none}
+h2{font-size:1.125rem;line-height:1.3;font-weight:700}
+h3{font-size:1.0625rem;line-height:1.3;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mute{color:var(--mute)} .small{font-size:.9375rem} .b{font-weight:650} .num{font-variant-numeric:tabular-nums}
+
+#app{max-width:30rem;min-height:100vh;min-height:100dvh;margin:0 auto;background:var(--card);display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+.bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:52px;padding:0 6px}
+.bar>:last-child{justify-self:end}.bar>:first-child{justify-self:start}
+.bar p{font-weight:650;font-size:.9375rem;text-align:center}
+.brand{font-weight:800;font-size:1.375rem;letter-spacing:-.03em;padding:0 10px}
+.brand i{display:inline-block;width:.42em;height:.42em;background:var(--tape);border-radius:2px;margin-left:.12em}
+.prog{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:0 16px 8px}
+.prog i{height:4px;border-radius:2px;background:var(--line)} .prog i.on{background:var(--brand)}
+main{flex:1;padding:20px 16px 28px;display:flex;flex-direction:column;gap:24px}
+.foot{position:sticky;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:grid;gap:8px}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;padding:10px 16px;border-radius:10px;border:1.5px solid var(--brand);background:var(--card);color:var(--brand-d);font-weight:650;text-align:center;text-decoration:none}
+.btn:hover{background:var(--tint)}
+.btn.pri{background:var(--brand);color:#fff}.btn.pri:hover{background:var(--brand-d)}
+.btn.bad{border-color:var(--err);color:var(--err)}.btn.bad:hover{background:var(--err-bg)}
+.btn.pri.bad{background:var(--err);color:#fff}
+.btn[aria-disabled=true]{background:var(--brand-d);cursor:progress}
+.lnk{display:inline-flex;align-items:center;gap:4px;min-height:44px;min-width:44px;padding:0 10px;border:0;background:none;color:var(--brand-d);font-weight:600;text-decoration:underline;text-underline-offset:3px;border-radius:8px;text-align:left}
+.lnk:hover{background:var(--tint)} .flush{margin:0 -10px} .lnk.bad{color:var(--err)}
+.lnk svg,.ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.f{display:grid;gap:6px;min-width:0}
+.f>label,.f>legend,.lab{font-weight:650}
+.f>legend{margin-bottom:6px}
+.hint{color:var(--mute);font-size:.9375rem}
+.opt{font-weight:400;color:var(--mute)}
+input[type=text],input[type=tel],input[type=email],select,textarea{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--edge);border-radius:10px;background:#fff}
+select{appearance:none;padding-right:40px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%2356635e' stroke-width='2'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center}
+textarea{min-height:96px;resize:vertical}
+.short{max-width:10rem}
+[aria-invalid=true]{border-color:var(--err)!important;box-shadow:0 0 0 1px var(--err)}
+.e{display:flex;gap:6px;color:var(--err);font-weight:600;font-size:.9375rem}
+.e .ico{margin-top:1px}
+.opts{display:grid;gap:8px}
+.ch{display:flex;align-items:center;gap:12px;min-height:48px;padding:10px 12px;border:1px solid var(--edge);border-radius:10px;cursor:pointer}
+.ch:has(:checked){border-color:var(--brand);background:var(--tint);box-shadow:0 0 0 1px var(--brand)}
+.ch:has(:focus-visible){outline:3px solid var(--brand);outline-offset:2px}
+.ch input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--brand)} .ch input:focus-visible{outline:none}
+.ch span{min-width:0}.ch small{display:block;font-size:.875rem;color:var(--mute)}
+.row2{grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr))}
+.ac{position:relative}
+.ac ul{position:absolute;z-index:4;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--edge);border-radius:10px;overflow:hidden;box-shadow:0 8px 24px #16211d2e}
+.ac li{min-height:48px;padding:12px;cursor:pointer;border-top:1px solid var(--line)}.ac li:first-child{border:0}
+.ac li[aria-selected=true],.ac li:hover{background:var(--tint)}
+
+.cal{border:1px solid var(--line);border-radius:12px;padding:6px}
+.calh{display:flex;align-items:center;justify-content:space-between}
+.grid7{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.grid7 span{font-size:.875rem;color:var(--mute);padding:4px 0}
+.grid7 button{height:44px;border:0;background:none;border-radius:10px;font-weight:650;padding:0;font-variant-numeric:tabular-nums}
+.grid7 button:hover:enabled{background:var(--tint)}
+.grid7 button:disabled{font-weight:400;color:#7a8581;cursor:default}
+.grid7 button[aria-pressed=true]{background:var(--brand);color:#fff}
+
+.items li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;border-bottom:1px solid var(--line)}
+.items li>span:first-child{min-width:0;overflow-wrap:anywhere}
+.items .has{font-weight:650}
+.step{display:flex;align-items:center;flex:none}
+.step output{min-width:2rem;text-align:center;font-weight:650}
+.sq{width:44px;height:44px;border:1px solid var(--edge);border-radius:10px;background:#fff;display:grid;place-items:center;color:var(--brand-d)}
+.sq:hover{background:var(--tint)}
+.add{min-height:44px;padding:0 16px;border:1px solid var(--edge);border-radius:10px;background:#fff;color:var(--brand-d);font-weight:650;flex:none}
+.add:hover{background:var(--tint)}
+.inline{display:flex;gap:8px}.inline>:first-child{flex:1;min-width:0}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr));gap:12px}
+.photos img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--bg)}
+.filebtn{position:relative}.filebtn input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.filebtn:has(:focus-visible){outline:3px solid var(--brand);outline-offset:2px}
+
+.note{display:flex;gap:10px;padding:12px;border-radius:10px;background:var(--tint);align-items:flex-start}
+.note>div{min-width:0;flex:1}
+.note.warn{background:var(--warn-bg);color:var(--warn)}.note.err{background:var(--err-bg);color:var(--err)}
+.note .lnk{color:inherit;margin:0 -10px -6px}
+.mark{display:flex;gap:6px;color:var(--warn);font-weight:600;font-size:.9375rem}
+.sec+.sec{margin-top:16px}main>.sec+.sec{margin-top:0}
+.sec{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:8px}
+.sech{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}
+.sech .lnk{margin-right:-10px}
+.stack{display:grid;gap:12px}.tight{display:grid;gap:4px}
+.wrap{overflow-wrap:anywhere;min-width:0}
+
+.route{display:grid;gap:14px;position:relative}
+.route li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;position:relative}
+.route li:before{content:"";width:14px;height:14px;margin:4px 3px 0;border-radius:50%;border:3px solid var(--brand);background:#fff;z-index:1}
+.route li:last-child:before{border-radius:3px;background:var(--tape);border-color:var(--ink);border-width:2px}
+.route li:first-child:after{content:"";position:absolute;left:9px;top:20px;bottom:-18px;border-left:2px dashed var(--edge)}
+
+.card{border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;background:#fff}
+.qh{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.qh>:first-child{flex:1 1 9rem;min-width:0}
+.price{font-size:1.5rem;font-weight:750;line-height:1.1;letter-spacing:-.02em}
+.big{font-size:2.125rem}
+.facts{display:grid;gap:4px}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;background:var(--tint);color:var(--brand-d);font-size:.875rem;font-weight:650}
+.tag.w{background:var(--warn-bg);color:var(--warn)}
+.kv>div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line)}
+.kv dt{color:var(--mute)}.kv dd{text-align:right;font-weight:550;min-width:0}
+.kv .tot{border-bottom:0;font-weight:750}.kv .tot *{color:var(--ink);font-weight:750}
+.ticks li{display:flex;gap:8px;padding:3px 0}.ticks .ico{margin-top:2px;color:var(--brand)}.ticks .no .ico{color:var(--mute)}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th,td{text-align:left;vertical-align:top;padding:4px 8px 12px 0;overflow-wrap:break-word}
+tbody th{padding:12px 0 0;font-weight:500;color:var(--mute);font-size:.9375rem;border-top:1px solid var(--line)}
+td{font-weight:600}
+.dots{display:inline-flex;gap:4px;margin-left:4px}.dots i{width:6px;height:6px;border-radius:50%;background:currentColor;animation:p 1.2s infinite}.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes p{50%{opacity:.25}}
+.msgs{display:grid;gap:10px}
+.msgs li{max-width:85%;padding:10px 12px;border-radius:12px;background:var(--bg);overflow-wrap:anywhere;white-space:pre-wrap}
+.msgs .me{justify-self:end;background:var(--tint)}
+dialog{border:0;border-radius:16px;padding:20px;width:min(26rem,calc(100vw - 32px));color:inherit}
+dialog::backdrop{background:#16211d99}
+#demo{display:none}
+@media(min-width:900px){
+  #app{border-inline:1px solid var(--line)}
+  #demo{display:grid;gap:10px;position:fixed;left:calc(50% + 17rem);top:24px;width:15rem;font-size:.9375rem}
+  #demo .ch{background:#fff}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<p id="live" class="sr" role="status"></p>
+<dialog id="dlg" aria-labelledby="dlgt"></dialog>
+<aside id="demo" aria-label="Prototype controls">
+  <h2>Prototype controls</h2>
+  <p class="mute">Not part of the app. Quotes arrive in seconds here instead of hours.</p>
+  <label class="ch"><input type="checkbox" id="d-fail"><span>Make the next send fail</span></label>
+  <label class="ch"><input type="checkbox" id="d-none"><span>No mover is free on the next request</span></label>
+  <button class="btn" id="d-reset" type="button">Clear all prototype data</button>
+</aside>
+<noscript>Isa needs JavaScript to collect your moving details.</noscript>
+<script>
+(() => {
+'use strict';
+/* ---------- Data the product would already have or fetch ---------- */
+const PROFILE = {name:'Maya Torres', phone:'(503) 555-0148', email:'maya.torres@example.com', addr:'48 Linden Avenue, Portland, OR 97214', unit:'5B'};
+const PLACES = ['48 Linden Avenue, Portland, OR 97214','212 Alder Street, Portland, OR 97205','1560 Hawthorne Boulevard, Portland, OR 97214','77 Marina Way, Portland, OR 97217','903 Cedar Court, Beaverton, OR 97005','31 Orchard Lane, Lake Oswego, OR 97034','640 Mill Street, Salem, OR 97301','18 Union Avenue, Tacoma, WA 98402','425 Pine Street, Seattle, WA 98101'];
+const SIZES = {studio:'Studio',1:'1 bedroom',2:'2 bedrooms',3:'3 bedrooms',4:'4 or more'};
+const ELEV = {big:'Yes, furniture fits',small:'Yes, but it is small',none:'No, stairs only',unsure:'Not sure'};
+const TIMES = {am:'Morning',pm:'Afternoon',any:'Any time'};
+const PACK = {self:'I’ll pack the boxes',mover:'Movers pack the boxes'};
+const CALLT = {any:'Any time, 8 am to 8 pm',am:'Mornings',pm:'Afternoons',eve:'Evenings until 8 pm'};
+const COMMON = ['Sofa','Bed and mattress','Wardrobe','Dresser','Dining table','Desk','Bookshelf','TV','Refrigerator','Washing machine','Dryer','Piano'];
+const MOVERS = [
+  {id:'harbor',short:'Harbor & Pine',name:'Harbor & Pine Movers',rate:4.8,n:312,mult:1.04,fixed:true,crew:3,apart:true,cover:25000,dep:0,free:2,wait:4,phone:'+1 503 555 0121'},
+  {id:'northway',short:'Northway',name:'Northway Moving',rate:4.6,n:1204,mult:.95,fixed:false,over:.15,crew:3,apart:true,cover:10000,dep:100,free:7,wait:8,phone:'+1 503 555 0134',swap:true},
+  {id:'kestrel',name:'Kestrel Relocation',decline:'Fully booked around your date',wait:11},
+  {id:'swift',short:'Swiftside',name:'Swiftside Vans',rate:4.2,n:530,mult:.84,fixed:false,over:.1,crew:2,apart:false,cover:5000,dep:50,free:3,wait:15,phone:'+1 503 555 0162',nopack:true,shift:1},
+  {id:'oaks',short:'Two Oaks',name:'Two Oaks Movers',rate:4.9,n:86,mult:1.19,fixed:true,crew:4,apart:true,cover:50000,dep:0,free:1,wait:20,phone:'+1 503 555 0177'}
+];
+const mv = id => MOVERS.find(m => m.id === id);
+const STEPS = ['from','to','date','items','contact'];
+const NAMES = {from:'Moving from',to:'Moving to',date:'Date and service',items:'Large items and photos',contact:'Contact'};
+
+/* ---------- Helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const day = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); };
+const plus = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const today = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+const minDay = () => plus(today(),3), maxDay = () => plus(today(),180);
+const fd = (d,long) => d.toLocaleDateString('en-US', long ? {weekday:'long',month:'long',day:'numeric',year:'numeric'} : {weekday:'short',month:'short',day:'numeric'});
+const usd = n => '$' + Math.round(n).toLocaleString('en-US');
+const pl = (n,w) => `${n} ${w}${n===1?'':'s'}`;
+const ord = n => n + (n%100>10&&n%100<14 ? 'th' : ['th','st','nd','rd'][n%10] || 'th');
+const clone = o => JSON.parse(JSON.stringify(o));
+const say = t => { $('#live').textContent = ''; setTimeout(() => $('#live').textContent = t, 60); };
+const I = {
+  back:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>',
+  fwd:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>',
+  warn:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20zM12 10v4M12 17v.01"/></svg>',
+  ok:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
+  no:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>',
+  plus:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
+};
+const note = (html,kind='',role='') => `<div class="note ${kind}" ${role?`role="${role}"`:''}>${kind?I.warn:I.ok}<div>${html}</div></div>`;
+
+/* ---------- State, saved on every change ---------- */
+const KEY = 'isa.quotes.v1';
+let S = {reqs:[],cur:null}, storeOk = true;
+try { S = JSON.parse(localStorage.getItem(KEY)) || S; } catch (e) {}
+const save = () => {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); storeOk = true; } catch (e) { storeOk = false; }
+  return storeOk;
+};
+const blank = () => ({
+  from:{addr:PROFILE.addr,unit:PROFILE.unit,floor:'',elev:'',size:''}, to:{addr:'',unit:'',floor:'',elev:''},
+  date:'',flex:false,time:'',pack:'', items:{},custom:[],other:'',none:false,photos:[],note:'',
+  name:PROFILE.name,call:false,text:false,mail:false,alert:false,phone:PROFILE.phone,email:PROFILE.email,when:'any',skip:[]
+});
+const cur = () => S.reqs.find(r => r.id === S.cur);
+const D = () => { const r = cur(); return r.edit || r.data; };
+let ui = {err:{},cal:null,undo:null,sendErr:'',sending:false,photoMsg:'',homeUndo:null,homeMsg:'',tried:false};
+const scrolls = {};
+const go = h => { if (location.hash === '#'+h) show(); else location.hash = h; };
+
+/* ---------- Derived text ---------- */
+const needElev = p => p.floor && !['1','house','unknown'].includes(p.floor);
+const floorT = f => f==='B'?'Basement':f==='1'?'1st floor, street level':f==='house'?'Whole house':f==='unknown'?'Floor not known yet':f?ord(+f)+' floor':'';
+const access = p => floorT(p.floor) + (needElev(p)&&p.elev ? ', '+({big:'elevator fits furniture',small:'small elevator',none:'stairs only',unsure:'elevator not confirmed'})[p.elev] : '');
+const full = p => esc(p.addr) + (p.unit ? ', '+esc(/^(apt|unit|#|suite)/i.test(p.unit)?p.unit:'Unit '+p.unit) : '');
+const itemList = d => [...COMMON,...d.custom].filter(n => d.items[n]>0).map(n => (d.items[n]>1?d.items[n]+' × ':'')+n);
+const itemCount = d => Object.values(d.items).reduce((a,b)=>a+b,0);
+const street = a => a.split(',')[0];
+const route = (d,det) => `<ul class="route">${[['from','From'],['to','To']].map(([k,l]) =>
+  `<li><div class="wrap"><span class="sr">${l}: </span><span class="b">${det?full(d[k]):esc(street(d[k].addr))||'Address not added'}</span>${det?`<p class="mute small">${esc(access(d[k]))}</p>`:''}</div></li>`).join('')}</ul>`;
+const digits = s => s.replace(/\D/g,'');
+const phoneBad = s => { const n = digits(s); return n.length<10||n.length>15; };
+
+/* ---------- Validation ---------- */
+const V = {
+  from: d => place(d,'from'), to: d => place(d,'to'),
+  date: d => { const e = {};
+    if (!d.date) e.date = 'Choose your moving date';
+    else if (day(d.date) < minDay()) e.date = 'That date is now too close or has passed. Choose a later date';
+    if (!d.time) e.time = 'Choose when the crew should arrive';
+    if (!d.pack) e.pack = 'Choose who packs the boxes';
+    return e; },
+  items: d => { const e = {};
+    if (!itemCount(d) && !d.none && !d.other.trim()) e.items = 'Add at least one large item, or tick “No large items”';
+    if (d.note.length > 500) e.note = `Shorten your note to 500 characters. It is ${d.note.length} now`;
+    return e; },
+  contact: d => { const e = {};
+    if (!d.name.trim()) e.name = 'Enter your name';
+    if ((d.call||d.text) && phoneBad(d.phone)) e.phone = 'Enter a phone number with area code, like (503) 555-0148';
+    if ((d.mail||d.alert) && !/^\S+@\S+\.\S+$/.test(d.email.trim())) e.email = 'Enter an email address, like name@example.com';
+    return e; }
+};
+function place(d,k){
+  const p = d[k], e = {}, a = p.addr.trim();
+  if (!a) e[k+'.addr'] = k==='from' ? 'Enter your current address' : 'Enter your new address';
+  else if (!/\d/.test(a) || !/[a-z]{2,}.*[\s,]+[a-z]{2,}/i.test(a)) e[k+'.addr'] = 'Include the street number, street, and city';
+  else if (k==='to' && a.toLowerCase()===d.from.addr.trim().toLowerCase() && p.unit.trim().toLowerCase()===d.from.unit.trim().toLowerCase()) e['to.addr'] = 'This matches your current address. Enter the new one, or a different unit';
+  if (!p.floor) e[k+'.floor'] = 'Choose a floor';
+  if (needElev(p) && !p.elev) e[k+'.elev'] = 'Say if there is an elevator';
+  if (k==='from' && !p.size) e['from.size'] = 'Choose the size of your current home';
+  return e;
+}
+const firstOpen = d => STEPS.find(s => Object.keys(V[s](d)).length);
+
+/* ---------- Quotes (simulated server) ---------- */
+function quote(r,m){
+  const d = r.data, base = {studio:480,1:720,2:1050,3:1480,4:1980}[d.from.size]||720;
+  const shift = m.shift&&d.flex ? m.shift : 0, R = n => Math.round(n*m.mult*(shift?.94:1)/5)*5;
+  const lift = p => !needElev(p)?0 : p.elev==='none' ? (p.floor==='B'?35:35*Math.min(+p.floor-1,8)) : p.elev==='small'?40:0;
+  const packs = d.pack==='mover' && !m.nopack, lines = [['Crew, truck, and travel',R(base)]];
+  const n = itemCount(d); if (n) lines.push([`Handling ${pl(n,'large item')}`,R(n*28+(d.items.Piano||0)*150)]);
+  const st = lift(d.from)+lift(d.to); if (st) lines.push([[d.from,d.to].some(p=>needElev(p)&&p.elev==='none')?'Stairs':'Small elevator',R(st)]);
+  if (packs) lines.push(['Packing and boxes',R(base*.3)]);
+  lines.push(['Tax',Math.round(lines.reduce((a,l)=>a+l[1],0)*.08)]);
+  const total = lines.reduce((a,l)=>a+l[1],0), max = m.fixed?total:Math.round(total*(1+m.over)/5)*5;
+  let t = d.time==='any' ? (m.swap?'pm':'am') : d.time, checks = [];
+  if (m.swap && d.time==='am') { t = 'pm'; checks.push('Arrives in the afternoon. You asked for morning.'); }
+  if (d.pack==='mover' && m.nopack) checks.push('Doesn’t pack boxes. You asked for packing.');
+  const dt = plus(day(d.date),shift);
+  if (shift) checks.push(`Moves you on ${fd(dt)}, ${pl(shift,'day')} later than your date.`);
+  const open = [];
+  if (d.to.floor==='unknown') open.push('Price may change once the new home’s floor is known.');
+  else if ([d.from,d.to].some(p=>needElev(p)&&p.elev==='unsure')) open.push('Price may change if there is no elevator.');
+  const until = new Date(Math.min(plus(new Date(r.sentAt),5), plus(day(d.date),-1)));
+  return {m,lines,total,max,checks,open,packs,date:dt,until,expired:today()>until,
+    arrive:t==='am'?'8–10 am':'1–3 pm',hours:({studio:3,1:4,2:6,3:8,4:10}[d.from.size]||5)+(m.crew===2?2:m.crew===4?-1:0),
+    free:plus(dt,-m.free)};
+}
+const replied = r => MOVERS.filter(m => !r.data.skip.includes(m.id) && Date.now()-r.sentAt > m.wait*1000);
+const allQuotes = r => replied(r).filter(m => !m.decline && !r.noneFree).map(m => quote(r,m));
+const outstanding = r => MOVERS.filter(m => !r.data.skip.includes(m.id)).length - replied(r).length;
+const sorters = {price:(a,b)=>a.max-b.max,rating:(a,b)=>b.m.rate-a.m.rate,cover:(a,b)=>b.m.cover-a.m.cover};
+
+/* ---------- Form pieces ---------- */
+const eid = k => 'e-'+k.replace(/\./g,'-'), fid = k => 'f-'+k.replace(/\./g,'-');
+const errH = k => ui.err[k] ? `<p class="e" id="${eid(k)}">${I.warn}<span>${esc(ui.err[k])}</span></p>` : '';
+const inv = (k,h) => (ui.err[k]?' aria-invalid="true"':'') + ((ui.err[k]||h) ? ` aria-describedby="${[h?fid(k)+'-h':'',ui.err[k]?eid(k):''].join(' ').trim()}"` : '');
+const field = (k,label,val,{type='text',hint='',opt=false,cls='',attrs=''}={}) => `<div class="f" data-f="${k}"><label for="${fid(k)}">${label}${opt?' <span class="opt">(optional)</span>':''}</label>
+  ${hint?`<p class="hint" id="${fid(k)}-h">${hint}</p>`:''}${errH(k)}<input class="${cls}" type="${type}" id="${fid(k)}" data-k="${k}" value="${esc(val)}" ${attrs}${inv(k,hint)}></div>`;
+const radios = (k,legend,map,val,{hint='',two=false,re=false}={}) => `<fieldset class="f" data-f="${k}"${ui.err[k]?` aria-describedby="${eid(k)}"`:''}><legend>${legend}</legend>${hint?`<p class="hint">${hint}</p>`:''}${errH(k)}
+  <div class="opts ${two?'row2':''}">${Object.entries(map).sort((a,b)=>0).map(([v,l],i)=>`<label class="ch"><input type="radio" name="${k}" id="${i?fid(k)+'-'+v:fid(k)}" data-k="${k}" value="${v}" ${String(val)===v?'checked':''} ${re?'data-re':''}><span>${l}</span></label>`).join('')}</div></fieldset>`;
+const check = (k,label,val,{small='',re=false}={}) => `<label class="ch"><input type="checkbox" id="${fid(k)}" data-k="${k}" ${val?'checked':''} ${re?'data-re':''}><span>${label}${small?`<small>${small}</small>`:''}</span></label>`;
+
+/* ---------- Screens ---------- */
+const shell = (top,body,foot='') => `<header class="top">${top}</header><main>${storeOk?'':note('This phone’s storage is full, so your latest changes won’t survive closing the app. Removing a photo may help.','warn')}${body}</main>${foot?`<div class="foot">${foot}</div>`:''}`;
+const bar = (title,back,right='<span></span>') => `<div class="bar"><button class="lnk" data-go="${back}">${I.back}Back</button><p>${title}</p>${right}</div>`;
+const H = t => `<h1 tabindex="-1">${t}</h1>`;
+
+const P = {};
+P.home = () => {
+  const list = S.reqs.filter(r => r.status!=='draft' || r.touched).slice().reverse();
+  const cards = list.map(r => {
+    const d = r.data; let tag, line, act, cls='';
+    if (r.status==='draft') { const f = firstOpen(d); tag='Not sent'; cls='w'; line = f?`Next: ${NAMES[f]}`:'Ready to review and send'; act=['Continue request','open']; }
+    else if (r.status==='booked') { const q = quote(r,mv(r.booked.id)); tag='Booked'; line=`${esc(q.m.name)}, ${fd(q.date)}, ${q.arrive}`; act=['View booking','open']; }
+    else { const n = allQuotes(r).length, w = outstanding(r); tag = n?pl(n,'quote'):w?'Waiting for quotes':'No quotes'; line = w?`Waiting for ${pl(w,'mover')}`:n?'All movers replied':'No mover was free'; act=[n?'Compare quotes':'View request','open']; }
+    return `<li class="card"><div><span class="tag ${cls}">${tag}</span></div>${route(d)}<p class="small mute">${d.date?`Moving ${fd(day(d.date))}. `:''}${line}</p>${r.edit?`<p class="mark">${I.warn}You have changes you haven’t sent</p>`:''}
+      <button class="btn ${r===list[0]?'pri':''}" data-act="open" data-id="${r.id}">${act[0]}<span class="sr"> to ${esc(street(d.to.addr)||'new address')}</span></button>${r.status==='draft'?`<button class="lnk bad" style="justify-self:center" data-act="deldraft" data-id="${r.id}">Delete draft</button>`:''}</li>`;
+  }).join('');
+  const undo = ui.homeUndo ? note(`Draft deleted.<br><button class="lnk" data-act="undodraft">Undo delete</button>`) : '';
+  const msg = ui.homeMsg ? note(ui.homeMsg) : '';
+  return shell('<div class="bar"><span class="brand">Isa<i></i></span><span></span><span></span></div>',
+    list.length ? `${H('Your moves')}${undo}${msg}<ul class="stack">${cards}</ul><button class="btn" data-act="new">${I.plus}New quote request</button>`
+    : `${H('Get moving quotes from local movers')}${undo}${msg}<ol class="stack">
+      ${[['Describe your move','Addresses, floors, date, and large items. About 3 minutes.'],['Movers send prices','They quote from your details. Nobody calls you unless you allow it.'],['Compare and choose','Requesting is free, and you don’t have to pick anyone.']].map(([a,b],i)=>`<li class="card" style="grid-template-columns:auto 1fr"><span class="price num" aria-hidden="true">${i+1}</span><div><h2>${a}</h2><p class="mute">${b}</p></div></li>`).join('')}</ol>`,
+    list.length?'':'<button class="btn pri" data-act="new">Start a request</button>');
+};
+
+const stepTop = (s,ret) => { const i = STEPS.indexOf(s);
+  return ret ? bar('Edit request','review') : bar(`Step ${i+1} of 5`, i?STEPS[i-1]:'home', '<button class="lnk" data-go="home">Save and exit</button>') + `<div class="prog" aria-hidden="true">${STEPS.map((_,j)=>`<i class="${j<=i?'on':''}"></i>`).join('')}</div>`; };
+const stepFoot = (s,ret) => { const i = STEPS.indexOf(s);
+  return `<button class="btn pri" data-act="next" data-step="${s}" data-ret="${ret?1:''}">${ret?'Save and return to review':i<4?'Continue to '+['new address','date','large items','contact'][i]:'Review request'}</button>`; };
+
+const placeStep = (k,title) => (ret) => {
+  const d = D(), p = d[k], floors = [['','Choose a floor'],['house','Whole house'],['B','Basement'],['1','1st floor, street level'],...Array.from({length:39},(_,i)=>[String(i+2),ord(i+2)+' floor'])];
+  if (k==='to') floors.splice(1,0,['unknown','I don’t know yet']);
+  const mine = k==='from' && p.addr===PROFILE.addr;
+  return shell(stepTop(k,ret), `${H(title)}
+    <div class="f" data-f="${k}.addr"><label for="${fid(k+'.addr')}">${k==='from'?'Current':'New'} address</label>${mine?`<p class="hint" id="${fid(k+'.addr')}-h">From your Isa account. Change it if you’re moving from elsewhere.</p>`:''}${errH(k+'.addr')}
+      <div class="ac"><input type="text" id="${fid(k+'.addr')}" data-k="${k}.addr" data-ac role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="aclist" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(p.addr)}"${inv(k+'.addr',mine)}><ul id="aclist" role="listbox" aria-label="Matching addresses" hidden></ul></div></div>
+    ${k==='from'&&!mine?`<button class="lnk flush" style="margin-top:-18px;justify-self:start;align-self:flex-start" data-act="useprofile">Use my account address</button>`:''}
+    ${field(k+'.unit','Apartment or unit',p.unit,{opt:true,cls:'short',attrs:'autocomplete="off" autocorrect="off"'})}
+    <div class="f" data-f="${k}.floor"><label for="${fid(k+'.floor')}">Floor</label>${errH(k+'.floor')}<select id="${fid(k+'.floor')}" data-k="${k}.floor" data-re${inv(k+'.floor')}>${floors.map(([v,l])=>`<option value="${v}" ${p.floor===v?'selected':''}>${l}</option>`).join('')}</select>
+      ${p.floor==='unknown'?'<p class="hint">Movers will quote without it, and may adjust the price once you add it.</p>':''}</div>
+    ${needElev(p)?radios(k+'.elev','Is there an elevator?',ELEV,p.elev):''}
+    ${k==='from'?`<div class="f" data-f="from.size"><label for="f-from-size">Home size</label><p class="hint" id="f-from-size-h">Movers use this to choose the truck.</p>${errH('from.size')}<select id="f-from-size" data-k="from.size"${inv('from.size',1)}><option value="">Choose a size</option>${['studio','1','2','3','4'].map(v=>`<option value="${v}" ${p.size===v?'selected':''}>${SIZES[v]}${v==='4'?' bedrooms':''}</option>`).join('')}</select></div>`:''}`,
+    stepFoot(k,ret));
+};
+P.from = placeStep('from','Where are you moving from?');
+P.to = placeStep('to','Where are you moving to?');
+
+P.date = ret => {
+  const d = D(), mn = minDay(), mx = maxDay();
+  let m = ui.cal ? day(ui.cal) : d.date ? day(d.date) : mn; m = new Date(m.getFullYear(),m.getMonth(),1);
+  ui.cal = iso(m);
+  const n = new Date(m.getFullYear(),m.getMonth()+1,0).getDate(), ok = x => x>=mn&&x<=mx;
+  const days = Array.from({length:n},(_,i)=>new Date(m.getFullYear(),m.getMonth(),i+1));
+  const tab = days.find(x=>iso(x)===(ui.calFocus||d.date)&&ok(x)) || days.find(x=>iso(x)===d.date&&ok(x)) || days.find(ok);
+  const mth = m.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  return shell(stepTop('date',ret), `${H('When are you moving?')}
+    <div class="f" data-f="date"><p class="lab" id="datel">Moving date</p><p class="hint">Movers need at least 3 days’ notice.</p>${errH('date')}
+      <div class="cal" role="group" aria-labelledby="datel"><div class="calh"><button class="lnk" id="cal-p" data-act="cal" data-n="-1" aria-label="Previous month" ${m<=mn?'disabled style="visibility:hidden"':''}>${I.back}</button><p class="b" aria-live="polite">${mth}</p><button class="lnk" id="cal-n" data-act="cal" data-n="1" aria-label="Next month" ${new Date(m.getFullYear(),m.getMonth()+1,1)>mx?'disabled style="visibility:hidden"':''}>${I.fwd}</button></div>
+      <div class="grid7" id="calgrid">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<span aria-hidden="true">${x}</span>`).join('')}${days.map((x,i)=>`<button type="button" id="day-${iso(x)}" data-act="day" data-d="${iso(x)}" ${i?'':`style="grid-column-start:${x.getDay()+1}"`} aria-label="${fd(x,1)}" aria-pressed="${iso(x)===d.date}" tabindex="${x===tab?0:-1}" ${ok(x)?'':'disabled'}>${i+1}</button>`).join('')}</div></div>
+      ${d.date?`<p class="b" id="picked">${fd(day(d.date),1)}</p>`:''}</div>
+    ${check('flex','I can move up to 3 days later',d.flex,{small:'Movers may offer a cheaper day. You decide if you accept it.'})}
+    ${radios('time','When should the crew arrive?',TIMES,d.time)}
+    ${radios('pack','Who packs the boxes?',PACK,d.pack,{hint:'Packing by movers adds to the price.'})}`, stepFoot('date',ret));
+};
+
+const itemRow = (n,i,d) => { const q = d.items[n]||0;
+  return `<li><span class="${q?'has':''}">${esc(n)}</span>${q?`<span class="step"><button class="sq" id="it${i}-m" data-act="item" data-n="${esc(n)}" data-q="-1" data-i="${i}" aria-label="One less ${esc(n)}">${I.no}</button><output class="num" aria-label="${esc(n)} count">${q}</output><button class="sq" id="it${i}-p" data-act="item" data-n="${esc(n)}" data-q="1" data-i="${i}" aria-label="One more ${esc(n)}">${I.plus}</button></span>`
+  :`<button class="add" id="it${i}-a" data-act="item" data-n="${esc(n)}" data-q="1" data-i="${i}">Add<span class="sr"> ${esc(n)}</span></button>`}</li>`; };
+P.items = ret => {
+  const d = D(), c = itemCount(d);
+  return shell(stepTop('items',ret), `${H('Which large items are moving?')}
+    <div class="f" data-f="items"><p class="hint">Anything one person can’t carry alone. Boxes and small things don’t need listing.</p>${errH('items')}
+      <ul class="items" id="f-items" tabindex="-1" aria-label="Large items">${[...COMMON,...d.custom].map((n,i)=>itemRow(n,i,d)).join('')}</ul>
+      <div class="f" style="margin-top:12px"><label for="f-other">Something else</label><div class="inline"><input type="text" id="f-other" data-k="other" value="${esc(d.other)}" maxlength="60" autocomplete="off" enterkeyhint="done" aria-describedby="f-other-h"><button class="add" data-act="addother">Add item</button></div><p class="hint" id="f-other-h">For example, a treadmill or a glass cabinet</p></div>
+      ${c?`<p class="b" style="margin-top:6px">${pl(c,'large item')} on your list</p>`:`<div style="margin-top:6px">${check('none','No large items, boxes only',d.none,{re:true})}</div>`}</div>
+    <section class="sec"><h2>Photos <span class="opt">(optional)</span></h2><p class="hint">Stairs, tight corners, and bulky pieces help movers price accurately. Movers you send this to can see them.</p>
+      ${ui.photoMsg?note(ui.photoMsg,'err','alert'):''}${ui.undo?note('Photo removed.<br><button class="lnk" data-act="undophoto">Undo remove</button>'):''}
+      ${d.photos.length?`<ul class="photos">${d.photos.map((p,i)=>`<li><img src="${p}" alt="Photo ${i+1}"><button class="lnk" id="ph-${i}" data-act="delphoto" data-i="${i}">Remove<span class="sr"> photo ${i+1}</span></button></li>`).join('')}</ul>`:''}
+      ${d.photos.length<10?`<label class="btn filebtn"><input type="file" id="f-photo" accept="image/*" multiple>${I.plus}${d.photos.length?`Add more photos (${d.photos.length} of 10)`:'Add photos'}</label>`:'<p class="hint">You’ve added the maximum of 10 photos.</p>'}</section>
+    <div class="f" data-f="note"><label for="f-note">Note for movers <span class="opt">(optional)</span></label><p class="hint" id="f-note-h">Parking, narrow stairs, fragile pieces. Up to 500 characters.</p>${errH('note')}<textarea id="f-note" data-k="note"${inv('note',1)}>${esc(d.note)}</textarea></div>`, stepFoot('items',ret));
+};
+
+P.contact = ret => {
+  const d = D();
+  return shell(stepTop('contact',ret), `${H('How can movers reach you?')}
+    ${field('name','Name',d.name,{attrs:'autocomplete="name" autocorrect="off"'})}
+    <fieldset class="f"><legend>Contact about this move</legend><p class="hint">Movers can always message you in Isa. Tick any other way you’re happy with.</p>
+      <div class="opts">${check('call','Phone calls',d.call,{re:true})}${check('text','Text messages',d.text,{re:true})}${check('mail','Email',d.mail,{re:true})}</div></fieldset>
+    ${d.call||d.text?field('phone','Phone number',d.phone,{type:'tel',hint:'Shared with every mover you send this to.',attrs:'autocomplete="tel"'}):''}
+    ${d.call?`<div class="f"><label for="f-when">Best time to call</label><select id="f-when" data-k="when">${Object.entries(CALLT).map(([v,l])=>`<option value="${v}" ${d.when===v?'selected':''}>${l}</option>`).join('')}</select></div>`:''}
+    <fieldset class="f"><legend>Quote alerts</legend><p class="hint">The app notifies you when a quote arrives.</p>${check('alert','Email me too',d.alert,{re:true})}</fieldset>
+    ${d.mail||d.alert?field('email','Email address',d.email,{type:'email',hint:d.mail?'Shared with every mover you send this to.':'Used for alerts only. Movers don’t see it.',attrs:'autocomplete="email" autocapitalize="off" autocorrect="off"'}):''}`, stepFoot('contact',ret));
+};
+
+const contactT = d => 'Messages in Isa' + [d.call&&'calls',d.text&&'texts',d.mail&&'email'].filter(Boolean).map(x=>', '+x).join('');
+function sections(d,edit){
+  const unk = d.to.floor==='unknown', uns = k => needElev(d[k])&&d[k].elev==='unsure';
+  const mark = t => `<p class="mark">${I.warn}${t}</p>`;
+  const body = {
+    from:`<p class="wrap">${full(d.from)||''}</p><p class="mute">${esc(access(d.from))}${d.from.size?`. ${SIZES[d.from.size]}${d.from.size==='4'?' bedrooms':''}`:''}</p>${uns('from')?mark('Elevator not confirmed'):''}`,
+    to:`<p class="wrap">${full(d.to)}</p>${unk?mark('Floor not known yet. Prices may change'):`<p class="mute">${esc(access(d.to))}</p>`}${uns('to')?mark('Elevator not confirmed'):''}`,
+    date:`${d.date?`<p>${fd(day(d.date),1)}</p>`:''}<p class="mute">${[d.flex&&'Up to 3 days later is fine',d.time&&({am:'Morning arrival',pm:'Afternoon arrival',any:'Any arrival time'})[d.time],d.pack&&({self:'You pack the boxes',mover:'Movers pack the boxes'})[d.pack]].filter(Boolean).join('. ')}</p>`,
+    items:`<p class="wrap">${esc(itemList(d).join(', '))||(d.none?'No large items, boxes only':'')}</p>${d.photos.length?`<ul class="photos">${d.photos.map((p,i)=>`<li><img src="${p}" alt="Photo ${i+1}"></li>`).join('')}</ul>`:'<p class="mute">No photos</p>'}${d.note.trim()?`<p class="mute wrap">Note: ${esc(d.note)}</p>`:''}`,
+    contact:`<p class="wrap">${esc(d.name)}</p><p class="mute wrap">${contactT(d)}${d.call||d.text?'<br>'+esc(d.phone):''}${d.call?', '+CALLT[d.when].toLowerCase():''}${d.mail||d.alert?'<br>'+esc(d.email):''}</p>`
+  };
+  return STEPS.map(s => { const er = edit?Object.values(V[s](d)):[];
+    return `<section class="sec" id="sec-${s}"><div class="sech"><h2>${NAMES[s]}</h2>${edit?`<button class="lnk" data-go="${s}/review">${er.length?'Complete':'Edit'}<span class="sr"> ${NAMES[s].toLowerCase()}</span></button>`:''}</div>${body[s]}${er.map(e=>`<p class="e">${I.warn}<span>${esc(e)}</span></p>`).join('')}</section>`; }).join('');
+}
+P.review = () => {
+  const r = cur(), d = D(), upd = !!r.edit, to = MOVERS.length-d.skip.length, bad = STEPS.filter(s=>Object.keys(V[s](d)).length);
+  return shell(bar(upd?'Edit request':'Review', upd?'request':'contact', upd?'<span></span>':'<button class="lnk" data-go="home">Save and exit</button>'), `${H(upd?'Check your changes':'Check your request')}
+    ${upd?note(`Movers don’t see changes until you send them. Sending asks for new quotes, and your current ones are withdrawn.<br><button class="lnk" data-act="discard">Discard changes</button>`,'warn'):''}
+    <div>${sections(d,true)}</div>
+    <section class="sec"><h2 id="whol">Who gets this request</h2><p class="hint">These movers cover both addresses. Untick any you’d rather not hear from.</p>
+      <div class="opts" role="group" aria-labelledby="whol">${MOVERS.map(m=>`<label class="ch"><input type="checkbox" id="mv-${m.id}" data-mover="${m.id}" ${d.skip.includes(m.id)?'':'checked'}><span>${esc(m.name)}</span></label>`).join('')}</div>
+      <p class="mute small">They see your street addresses, move details, and photos${d.call||d.text||d.mail?', plus the contact details you allowed':''}. Unit numbers are shared only with the mover you book.</p></section>`,
+    `${ui.sendErr?note(ui.sendErr,'err','alert'):''}<button class="btn pri" id="send" data-act="send" ${ui.sending?'aria-disabled="true"':''}>${ui.sending?'Sending<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>':`${upd?'Send changes':'Send request'} to ${pl(to,'mover')}`}</button>${bad.length||ui.sendErr?'':`<p class="mute small" style="text-align:center">Free, with no obligation to book</p>`}`);
+};
+
+const checksH = (q,all) => [...q.checks,...(all?q.open:[])].map(c=>`<p class="mark">${I.warn}<span>${esc(c)}</span></p>`).join('');
+const priceH = (q,big) => `<p class="price num ${big?'big':''}">${usd(q.max)}</p><p class="small mute">${q.m.fixed?'Fixed price':`Most you’d pay<br>Estimate ${usd(q.total)}`}</p>`;
+const rateT = m => `Rated ${m.rate} of 5, ${m.n.toLocaleString('en-US')} reviews`;
+P.request = () => {
+  const r = cur(), d = r.data, qs = allQuotes(r), rep = replied(r), wait = MOVERS.filter(m=>!d.skip.includes(m.id)&&!rep.includes(m)), no = rep.filter(m=>m.decline||r.noneFree);
+  if (!r.shown || !r.shown.length) { r.shown = qs.map(q=>q.m.id); }
+  const vis = qs.filter(q=>r.shown.includes(q.m.id)).sort(sorters[r.sort||'price']), fresh = qs.length-vis.length;
+  const title = qs.length ? `${pl(qs.length,'quote')} for your move` : wait.length ? 'Request sent' : 'No mover is free';
+  return shell(bar('Quotes','home'), `${H(title)}
+    ${r.edit?note('You have changes you haven’t sent. These quotes are for the original request.<br><button class="lnk" data-go="review">Review changes</button>','warn'):''}
+    <section class="card">${route(d)}<p>${fd(day(d.date))}${d.flex?', or up to 3 days later':''}</p><button class="lnk flush" style="margin-bottom:-8px;justify-self:start" data-go="details">View or change request</button></section>
+    ${!qs.length&&wait.length?`<p>Most movers reply within a day. You can close Isa, and we’ll notify you${d.alert?` here and at <span class="wrap">${esc(d.email)}</span>`:''} when a quote arrives.</p>`:''}
+    ${!qs.length&&!wait.length?`<div class="stack"><p>${d.flex?'Nobody has a crew within 3 days of your date.':'Nobody has a crew on your date.'} A different date${d.flex?'':', or allowing a few days later,'} usually helps.</p><button class="btn pri" data-act="editdate">Change the date</button></div>`:''}
+    ${qs.length>1?`<div class="stack"><button class="btn" data-go="compare">Compare two side by side</button><div class="f"><label for="sort">Sort by</label><select id="sort"><option value="price">Lowest price</option><option value="rating" ${r.sort==='rating'?'selected':''}>Highest rating</option><option value="cover" ${r.sort==='cover'?'selected':''}>Most damage cover</option></select></div></div>`:''}
+    ${fresh?`<button class="btn" id="fresh" data-act="fresh">Show ${pl(fresh,'new quote')}</button>`:''}
+    ${vis.length&&vis[0].open.length&&!r.edit?note(`${d.to.floor==='unknown'?'These prices don’t include your new home’s floor yet, so they may change.<br><button class="lnk" data-act="editfloor">Add the floor</button>':'These prices may change if there is no elevator.'}`,'warn'):''}
+    ${vis.length?`<ul class="stack">${vis.map(q=>`<li class="card"><div class="qh"><div class="tight"><h2>${esc(q.m.name)}</h2><p class="small mute">${rateT(q.m)}</p></div><div>${priceH(q)}</div></div>
+      <div class="facts"><p>${fd(q.date)}, arrives ${q.arrive}</p><p>Crew of ${q.m.crew}, about ${q.hours} hours</p>${checksH(q)}</div>
+      <button class="btn" data-go="quote/${q.m.id}">View quote<span class="sr"> from ${esc(q.m.name)}</span></button></li>`).join('')}</ul><p class="mute small">Prices include tax and the access details you gave.</p>`:''}
+    ${wait.length||no.length?`<section class="sec"><h2>${wait.length?'Still waiting':'Not available'}</h2><dl class="kv">${wait.map(m=>`<div><dt>${esc(m.name)}</dt><dd>No reply yet</dd></div>`).join('')}${no.map(m=>`<div><dt>${esc(m.name)}</dt><dd>${m.decline||'No crew free'}</dd></div>`).join('')}</dl></section>`:''}`);
+};
+P.details = () => { const r = cur(), b = r.status==='booked';
+  return shell(bar('Your request', b?'booked':'request'), `${H('Your request')}${b?note(`To change something now, message ${esc(mv(r.booked.id).name)}.`):''}<div>${sections(r.data,false)}</div><p class="mute small">Sent to ${MOVERS.filter(m=>!r.data.skip.includes(m.id)).map(m=>esc(m.name)).join(', ')}</p>
+  ${b?'':`<div class="stack"><button class="btn" data-act="edit">${r.edit?'Continue editing':'Edit request'}</button><button class="btn bad" data-act="withdraw">Withdraw request</button></div>`}`); };
+
+const incl = (q,d) => [[true,`Crew of ${q.m.crew}, truck, blankets, and straps`],[q.m.apart,'Taking apart and rebuilding furniture'],...(d.pack==='mover'?[[q.packs,'Packing and boxes']]:[]),[true,`Damage cover up to ${usd(q.m.cover)}`]];
+const depT = q => q.m.dep?`${usd(q.m.dep)}, part of the total, paid to the mover 3 days before`:'None';
+const findQ = id => allQuotes(cur()).find(q=>q.m.id===id);
+P.quote = id => { const r = cur(), q = findQ(id), msgs = (r.msgs||{})[id];
+  return shell(bar('Quote','request'), `<div class="tight">${H(esc(q.m.name))}<p class="mute">${rateT(q.m)}</p></div>
+    <div>${priceH(q,1)}</div>${q.checks.length+q.open.length?`<div class="facts">${checksH(q,1)}</div>`:''}
+    <section class="sec"><h2>Moving day</h2><p>${fd(q.date,1)}</p><p>Arrives ${q.arrive}, about ${q.hours} hours</p></section>
+    <section class="sec"><h2>Price</h2><dl class="kv num">${q.lines.map(([a,b])=>`<div><dt>${a}</dt><dd>${usd(b)}</dd></div>`).join('')}<div class="tot"><dt>${q.m.fixed?'Total':'Estimated total'}</dt><dd>${usd(q.total)}</dd></div></dl>${q.m.fixed?'':`<p>The final price depends on time worked. It can’t go above <b>${usd(q.max)}</b> for this list.</p>`}</section>
+    <section class="sec"><h2>Included</h2><ul class="ticks">${incl(q,r.data).map(([y,t])=>`<li class="${y?'':'no'}">${y?I.ok:I.no}<span>${y?'':'Not included: '}${t}</span></li>`).join('')}</ul></section>
+    <section class="sec"><h2>Terms</h2><dl class="kv"><div><dt>Deposit</dt><dd>${depT(q)}</dd></div><div><dt>Free cancellation</dt><dd>${q.free<today()?'Not available this close to the date':'Until '+fd(q.free)}</dd></div><div><dt>Price held until</dt><dd>${fd(q.until)}</dd></div></dl></section>
+    <button class="btn" data-go="chat/${id}">${msgs?'Open messages':'Ask a question'}</button>`,
+    q.expired?`<p class="mark">${I.warn}This price has expired</p><button class="btn pri" data-act="edit">Request new quotes</button>`:`<button class="btn pri" data-go="book/${id}">Choose this mover</button>`); };
+P.compare = () => { const r = cur(), qs = allQuotes(r).sort(sorters[r.sort||'price']), ids = qs.map(q=>q.m.id);
+  let c = (r.cmp||[]).filter(x=>ids.includes(x)); if (c.length<2) c = ids.slice(0,2); r.cmp = c;
+  const Q = c.map(findQ), d = r.data;
+  const rows = [['Most you’d pay',q=>`<span class="price num">${usd(q.max)}</span>`],['Price type',q=>q.m.fixed?'Fixed':`Estimate, ${usd(q.total)} expected`],['Date and arrival',q=>`${fd(q.date)}, ${q.arrive}`],['Rating',q=>`${q.m.rate} of 5 (${q.m.n.toLocaleString('en-US')})`],['Crew and time',q=>`${q.m.crew} people, about ${q.hours} hours`],
+    ...(d.pack==='mover'?[['Packing and boxes',q=>q.packs?'Included':'Not offered']]:[]),['Taking furniture apart',q=>q.m.apart?'Included':'Not included'],['Damage cover',q=>'Up to '+usd(q.m.cover)],['Deposit',q=>q.m.dep?usd(q.m.dep):'None'],['Free cancellation',q=>q.free<today()?'Not available':'Until '+fd(q.free)]];
+  const sel = i => `<div class="f"><label for="cmp${i}">${['First','Second'][i]} quote</label><select id="cmp${i}" data-cmp="${i}">${qs.map(q=>`<option value="${q.m.id}" ${q.m.id===c[i]?'selected':''}>${esc(q.m.name)}</option>`).join('')}</select></div>`;
+  const diff = rows.filter(x=>x[1](Q[0])!==x[1](Q[1])), same = rows.filter(x=>!diff.includes(x));
+  const tb = rs => rs.map(([l,f])=>`<tr><th colspan="2" scope="rowgroup">${l}</th></tr><tr>${Q.map(q=>`<td>${f(q)}</td>`).join('')}</tr>`).join('');
+  return shell(bar('Compare','request'), `${H('Compare two quotes')}
+    <div class="stack">${sel(0)}${sel(1)}</div>
+    <table><caption class="sr">${esc(Q[0].m.name)} and ${esc(Q[1].m.name)}, differences first</caption><thead><tr>${Q.map(q=>`<th scope="col">${esc(q.m.short)}</th>`).join('')}</tr></thead><tbody>${tb(diff)}</tbody></table>
+    ${same.length?`<section class="sec"><h2>The same for both</h2><dl class="kv">${same.map(([l,f])=>`<div><dt>${l}</dt><dd>${f(Q[0])}</dd></div>`).join('')}</dl></section>`:''}`,
+    `<div class="inline">${Q.map(q=>`<button class="btn" style="flex:1 1 0;padding:8px" data-go="quote/${q.m.id}"><span>View ${esc(q.m.short)}<span class="sr"> quote</span></span></button>`).join('')}</div>`); };
+P.book = id => { const r = cur(), q = findQ(id); if (ui.bphone==null) ui.bphone = r.bphone ?? r.data.phone;
+  return shell(bar('Confirm','quote/'+id), `<div class="tight">${H(`Book ${esc(q.m.name)}?`)}<p>${fd(q.date,1)}, arrives ${q.arrive}</p></div>
+    <section class="card"><div>${priceH(q,1)}</div><p>Pay the mover on moving day. ${q.m.dep?`A ${usd(q.m.dep)} deposit is due 3 days before and counts toward the total.`:'No deposit.'}</p>${checksH(q,1)}<p>${q.free<today()?'Free cancellation is not available this close to the date.':`Free to cancel until ${fd(q.free)}.`}</p></section>
+    ${field('bphone','Phone number for moving day',ui.bphone,{type:'tel',hint:'The crew calls this number if they can’t reach you.',attrs:'autocomplete="tel"'})}
+    <p class="mute">Booking shares this number, your name, and your unit numbers with ${esc(q.m.name)}. Other movers are told you chose someone else.</p>`,
+    `${ui.sendErr?note(ui.sendErr,'err','alert'):''}<button class="btn pri" id="bookbtn" data-act="book" data-id="${id}" ${ui.sending?'aria-disabled="true"':''}>${ui.sending?'Booking…':`Book for ${q.m.fixed?'':'up to '}${usd(q.max)}`}</button>`); };
+P.booked = () => { const r = cur(), q = quote(r,mv(r.booked.id)), d = r.data;
+  return shell(bar('Booking','home'), `<div class="tight"><span class="tag" style="justify-self:start">Booked</span>${H(`${esc(q.m.name)} is moving you on ${fd(q.date)}`)}<p class="mute">Booking number ${r.booked.ref}</p></div>
+    ${d.to.floor==='unknown'?note(`The floor of your new home is still missing. Message ${esc(q.m.name)} when you know it, because the price may change.`,'warn'):''}
+    <section class="card">${route(d,1)}<dl class="kv"><div><dt>Arrival</dt><dd>${q.arrive}</dd></div><div><dt>${q.m.fixed?'Total':'Most you’d pay'}</dt><dd>${usd(q.max)}</dd></div><div><dt>Deposit</dt><dd>${q.m.dep?`${usd(q.m.dep)} by ${fd(plus(q.date,-3))}`:'None'}</dd></div><div style="border:0"><dt>Your phone</dt><dd class="wrap">${esc(r.booked.phone)}</dd></div></dl></section>
+    <div class="stack"><button class="btn pri" data-go="chat/${q.m.id}">Message mover</button><a class="btn" href="tel:${q.m.phone.replace(/ /g,'')}">Call ${q.m.phone}</a><button class="btn" data-act="ics">Add to calendar</button></div>
+    <section class="sec"><button class="lnk flush" data-go="details">View request details</button><button class="lnk bad flush" data-act="cancelbook">Cancel booking</button><p class="mute small">${q.free<today()?`Cancelling now may cost a fee set by ${esc(q.m.name)}.`:`Free until ${fd(q.free)}.`} Your quotes stay open until ${fd(q.until)}.</p></section>`); };
+P.chat = id => { const r = cur(), m = mv(id), ms = (r.msgs||{})[id]||[], out = [];
+  ms.forEach(x=>{ out.push([1,x.t]); if (Date.now()-x.at>4000) out.push([0,'Thanks, we have your message. Our planner will reply here today.']); });
+  return shell(bar('Messages', r.status==='booked'?'booked':'quote/'+id), `${H(esc(m.name))}${out.length?`<ul class="msgs" aria-live="polite">${out.map(([me,t])=>`<li class="${me?'me':''}"><span class="sr">${me?'You':esc(m.name)}: </span>${esc(t)}</li>`).join('')}</ul>`:'<p class="mute">No messages yet. Ask about price, timing, or special items.</p>'}`,
+    `<div class="f" data-f="msg"><label for="msg">Your message</label>${errH('msg')}<textarea id="msg" style="min-height:64px" ${inv('msg')}>${esc((r.mdraft||{})[id]||'')}</textarea></div><button class="btn pri" data-act="msg" data-id="${id}">Send message</button>`); };
+
+/* ---------- Router ---------- */
+let last = '';
+function show(){
+  let [p,a] = (location.hash.slice(1)||'home').split('/'); const r = cur();
+  if (!P[p]) p = 'home';
+  if (p!=='home') {
+    if (!r) p = 'home';
+    else if ((STEPS.includes(p)||p==='review') && r.status!=='draft' && !r.edit) p = r.status==='booked'?'booked':'request';
+    else if (['request','details','quote','compare','book','booked','chat'].includes(p) && r.status==='draft') p = 'review';
+    else if (p==='booked' && r.status!=='booked') p = 'request';
+    else if (['request','quote','compare','book'].includes(p) && r.status==='booked') p = 'booked';
+    else if (['quote','book'].includes(p) && !findQ(a)) p = 'request';
+    else if (p==='chat' && (!mv(a)||mv(a).decline)) p = 'request';
+    else if (p==='compare' && allQuotes(r).length<2) p = 'request';
+  }
+  const key = p+(a?'/'+a:''), nav = key!==last;
+  if (nav) { ui.err = {}; ui.undo = null; ui.photoMsg = ''; ui.sendErr = ''; ui.cal = null; ui.calFocus = null; ui.bphone = null;
+    if (p!=='home') { ui.homeUndo = null; ui.homeMsg = ''; }
+    if (p==='request') r.shown = allQuotes(r).map(q=>q.m.id); }
+  $('#app').innerHTML = P[p](a);
+  if (nav) {
+    const from = last; last = key; save();
+    document.title = ($('h1')?.textContent||'Moving quotes')+' | Isa';
+    scrollTo(0, (p==='request'&&/^(quote|compare|details|chat)/.test(from)) || (p==='review'&&/review$/.test(from)) ? scrolls[p]||0 : 0);
+    if (from) $('h1')?.focus({preventScroll:true});
+  }
+}
+function refresh(focusId){
+  const id = focusId || document.activeElement?.id, y = scrollY, el0 = document.activeElement, s = el0?.selectionStart;
+  show(); scrollTo(0,y);
+  const el = id && document.getElementById(id);
+  if (el) { el.focus({preventScroll:true}); if (s!=null && /text|tel/.test(el.type)) try { el.setSelectionRange(s,s); } catch(e){} }
+}
+addEventListener('hashchange', show);
+addEventListener('scroll', () => { scrolls[last] = scrollY; }, {passive:true});
+const page = () => last.split('/')[0];
+const fail = errs => { ui.err = errs; const k = Object.keys(errs)[0]; refresh();
+  const el = document.getElementById(k==='date'?($('#calgrid [tabindex="0"]')||{}).id:k==='msg'?'msg':fid(k)); if (el) { el.focus({preventScroll:true}); (el.closest('[data-f]')||el).scrollIntoView({block:'center'}); if (k==='items') $('[data-f=items]').scrollIntoView({block:'start'}); } };
+const touch = () => { const r = cur(); if (r) r.touched = true; save(); };
+const clearErr = k => { if (ui.err[k]) { delete ui.err[k]; document.getElementById(eid(k))?.remove(); document.querySelectorAll(`[data-k="${k}"]`).forEach(e=>e.removeAttribute('aria-invalid')); } };
+
+/* ---------- Dialog ---------- */
+function ask(title,text,yes,no,fn){
+  const g = $('#dlg'), back = document.activeElement?.id;
+  g.innerHTML = `<div class="stack"><h2 id="dlgt">${title}</h2><p>${text}</p><button class="btn pri bad" id="dy">${yes}</button><button class="btn" id="dn" autofocus>${no}</button></div>`;
+  $('#dn').onclick = () => g.close(); $('#dy').onclick = () => { g.close(); fn(); };
+  g.showModal();
+}
+
+/* ---------- Input ---------- */
+const setK = (k,v) => { const d = D(), [a,b] = k.split('.'); if (b) d[a][b] = v; else d[a] = v; };
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id==='msg') { const r = cur(), id = last.split('/')[1]; (r.mdraft ||= {})[id] = t.value; save(); clearErr('msg'); return; }
+  if (t.dataset.k==='bphone') { ui.bphone = cur().bphone = t.value; save(); clearErr('bphone'); return; }
+  if (!t.dataset.k) return;
+  const k = t.dataset.k; setK(k, t.type==='checkbox'?t.checked:t.value);
+  if (/\.floor$/.test(k)) { const p = D()[k.split('.')[0]]; if (!needElev(p)) p.elev = ''; }
+  touch(); clearErr(k); if (k==='none'||k==='other') clearErr('items');
+  if ('ac' in t.dataset) suggest(t);
+  if ('re' in t.dataset) refresh();
+});
+document.addEventListener('change', e => {
+  const t = e.target, r = cur();
+  if (t.id==='f-photo') return addPhotos([...t.files]);
+  if (t.id==='sort') { r.sort = t.value; save(); refresh(); say('Quotes sorted'); }
+  if (t.dataset.cmp) { const i = +t.dataset.cmp, o = r.cmp[1-i]; if (o===t.value) r.cmp[1-i] = r.cmp[i]; r.cmp[i] = t.value; save(); refresh(); }
+  if (t.dataset.mover) { const d = D(), id = t.dataset.mover; d.skip = t.checked?d.skip.filter(x=>x!==id):[...d.skip,id]; ui.sendErr = ''; touch(); refresh(); }
+});
+/* Address suggestions */
+let acI = -1;
+function suggest(t){
+  const u = t.parentElement.querySelector('ul'), q = t.value.trim().toLowerCase(), hit = q.length<2?[]:PLACES.filter(p=>q.split(/[\s,]+/).every(w=>p.toLowerCase().includes(w))&&p.toLowerCase()!==q).slice(0,4);
+  acI = -1; u.hidden = !hit.length; t.setAttribute('aria-expanded',!!hit.length); t.removeAttribute('aria-activedescendant');
+  u.innerHTML = hit.map((p,i)=>`<li role="option" id="ac${i}" aria-selected="false">${p}</li>`).join('');
+}
+const pick = (t,v) => { setK(t.dataset.k,v); touch(); t.value = v; suggest(t); clearErr(t.dataset.k); };
+document.addEventListener('mousedown', e => { if (e.target.closest('.ac li')) e.preventDefault(); });
+document.addEventListener('focusout', e => { if (e.target.dataset && 'ac' in e.target.dataset) { const u = e.target.parentElement.querySelector('ul'); u.hidden = true; e.target.setAttribute('aria-expanded',false); } });
+document.addEventListener('keydown', e => {
+  const t = e.target;
+  if (t.dataset && 'ac' in t.dataset) {
+    const u = t.parentElement.querySelector('ul'), li = [...u.children];
+    if (e.key==='Escape') { u.hidden = true; t.setAttribute('aria-expanded',false); }
+    else if (!u.hidden && /^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); acI = (acI+(e.key==='ArrowDown'?1:-1)+li.length+(acI<0&&e.key==='ArrowUp'?1:0))%li.length; li.forEach((x,i)=>x.setAttribute('aria-selected',i===acI)); t.setAttribute('aria-activedescendant','ac'+acI); }
+    else if (e.key==='Enter' && !u.hidden && acI>=0) { e.preventDefault(); pick(t,li[acI].textContent); }
+  }
+  if (t.id==='f-other' && e.key==='Enter') { e.preventDefault(); act.addother(); }
+  if (t.dataset?.d && /^Arrow/.test(e.key)) { e.preventDefault();
+    let x = plus(day(t.dataset.d),{ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key]); if (x<minDay()||x>maxDay()) return;
+    ui.cal = ui.calFocus = iso(x); refresh('day-'+iso(x)); }
+});
+/* Photos: shrunk so that they can be saved on the device */
+async function addPhotos(files){
+  const d = D(), room = 10-d.photos.length, bad = [], over = Math.max(0,files.length-room); ui.undo = null;
+  for (const f of files.slice(0,room)) {
+    try { const b = await createImageBitmap(f), k = Math.min(1,720/Math.max(b.width,b.height)), c = document.createElement('canvas');
+      c.width = Math.max(1,b.width*k); c.height = Math.max(1,b.height*k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(b,0,0,c.width,c.height); d.photos.push(c.toDataURL('image/jpeg',.72)); }
+    catch (e) { bad.push(f.name); }
+  }
+  ui.photoMsg = [bad.length&&`Couldn’t open ${esc(bad.join(', '))}. Choose a JPG or PNG photo.`, over&&`${pl(over,'photo')} not added, because the limit is 10.`].filter(Boolean).join('<br>');
+  touch(); if (page()==='items') { refresh('f-photo'); say(`${pl(d.photos.length,'photo')} added`); }
+}
+
+/* ---------- Actions ---------- */
+let snap;
+const online = () => navigator.onLine!==false;
+const act = {
+  new(){ let r = S.reqs.find(x=>x.status==='draft'&&!x.touched); if (!r) { r = {id:'r'+Date.now(),status:'draft',data:blank()}; S.reqs.push(r); } S.cur = r.id; save(); go('from'); },
+  open(b){ S.cur = b.dataset.id; save(); const r = cur(); go(r.status==='draft'?(firstOpen(r.data)||'review'):r.status==='booked'?'booked':'request'); },
+  deldraft(b){ const i = S.reqs.findIndex(r=>r.id===b.dataset.id); ui.homeUndo = {r:S.reqs[i],i}; S.reqs.splice(i,1); save(); refresh(); say('Draft deleted'); $('[data-act=undodraft]')?.focus(); },
+  undodraft(){ S.reqs.splice(ui.homeUndo.i,0,ui.homeUndo.r); ui.homeUndo = null; save(); refresh(); $('h1').focus(); say('Draft restored'); },
+  useprofile(){ const f = D().from; f.addr = PROFILE.addr; f.unit = PROFILE.unit; touch(); clearErr('from.addr'); refresh('f-from-addr'); },
+  next(b){ const s = b.dataset.step, d = D(); if (s==='items' && d.other.trim()) act.addother(null,true);
+    const er = V[s](d); if (Object.keys(er).length) return fail(er);
+    touch(); go(b.dataset.ret?'review':STEPS[STEPS.indexOf(s)+1]||'review'); },
+  cal(b){ const m = day(ui.cal); ui.calFocus = null; ui.cal = iso(new Date(m.getFullYear(),m.getMonth()+ +b.dataset.n,1)); refresh(); if (document.activeElement===document.body) $('#calgrid [tabindex="0"]')?.focus(); },
+  day(b){ D().date = ui.calFocus = b.dataset.d; delete ui.err.date; touch(); refresh('day-'+b.dataset.d); },
+  item(b){ const d = D(), n = b.dataset.n, i = b.dataset.i, q = Math.min(20,Math.max(0,(d.items[n]||0)+ +b.dataset.q)); if (q) d.items[n] = q; else delete d.items[n]; if (q) d.none = false; delete ui.err.items; touch();
+    refresh(q?(b.dataset.q>0?`it${i}-p`:`it${i}-m`):`it${i}-a`); say(q?`${n}, ${q}`:`${n} removed`); },
+  addother(b,quiet){ const d = D(), t = d.other.trim(); if (!t) return $('#f-other').focus();
+    const all = [...COMMON,...d.custom], n = all.find(x=>x.toLowerCase()===t.toLowerCase())||t; if (!all.includes(n)) d.custom.push(n);
+    d.items[n] = Math.min(20,(d.items[n]||0)+1); d.other = ''; d.none = false; delete ui.err.items; touch(); if (!quiet) { refresh('f-other'); say(`${n} added`); } },
+  delphoto(b){ const d = D(), i = +b.dataset.i; ui.undo = {p:d.photos.splice(i,1)[0],i}; ui.photoMsg = ''; touch(); refresh(); $('[data-act=undophoto]').focus({preventScroll:true}); },
+  undophoto(){ D().photos.splice(ui.undo.i,0,ui.undo.p); const i = ui.undo.i; ui.undo = null; touch(); refresh('ph-'+i); },
+  send(){ if (ui.sending) return; const r = cur(), d = D(), bad = STEPS.filter(s=>Object.keys(V[s](d)).length); ui.sendErr = '';
+    if (bad.length) { ui.sendErr = `Complete ${bad.map(s=>`<a href="#${s}/review" class="lnk" style="margin:0;padding:0 4px">${NAMES[s].toLowerCase()}</a>`).join(', ')} before sending.`; refresh('send'); return; }
+    if (d.skip.length===MOVERS.length) { ui.sendErr = 'Tick at least one mover to send this to.'; refresh('mv-'+MOVERS[0].id); return; }
+    ui.sending = true; refresh('send'); say('Sending request');
+    const frozen = clone(d);
+    setTimeout(() => { ui.sending = false; const f = $('#d-fail');
+      if (f.checked || !online()) { f.checked = false; ui.sendErr = `${online()?'Isa couldn’t send your request.':'You’re offline, so your request wasn’t sent.'} Your answers are saved. Try again.`; if (cur()===r&&page()==='review') refresh('send'); return; }
+      r.data = frozen; r.edit = null; r.status = 'sent'; r.sentAt = Date.now(); r.shown = []; r.cmp = null; r.noneFree = $('#d-none').checked; $('#d-none').checked = false; save(); snap = ''; if (cur()===r && page()==='review') go('request'); else if (page()==='home') refresh(); }, 1300); },
+  fresh(){ const r = cur(); const ids = allQuotes(r).map(q=>q.m.id); const n = ids.find(x=>!r.shown.includes(x)); r.shown = ids; save(); refresh(); $(`[data-go="quote/${n}"]`)?.focus(); },
+  edit(){ const r = cur(); r.edit ||= clone(r.data); save(); go('review'); },
+  editdate(){ const r = cur(); r.edit ||= clone(r.data); save(); go('date/review'); },
+  editfloor(){ const r = cur(); r.edit ||= clone(r.data); save(); go('to/review'); },
+  discard(){ const r = cur(), f = () => { r.edit = null; save(); go('request'); }; JSON.stringify(r.edit)===JSON.stringify(r.data)?f():ask('Discard your changes?','Your original request and its quotes stay as they are.','Discard changes','Keep editing',f); },
+  withdraw(){ const r = cur(); ask('Withdraw this request?','Movers are told, and all quotes are removed. Your answers are kept as a draft.','Withdraw request','Keep request',() => { Object.assign(r,{status:'draft',touched:true,data:r.edit||r.data,edit:null,shown:[],msgs:{}}); save(); ui.homeMsg = 'Request withdrawn. Your answers are saved as a draft.'; go('home'); }); },
+  book(b){ if (ui.sending) return; const r = cur(), id = b.dataset.id; ui.sendErr = '';
+    if (phoneBad(ui.bphone)) return fail({bphone:'Enter a phone number with area code, like (503) 555-0148'});
+    ui.sending = true; refresh('bookbtn'); const ph = ui.bphone.trim();
+    setTimeout(() => { ui.sending = false; const f = $('#d-fail');
+      if (f.checked || !online()) { f.checked = false; ui.sendErr = 'Isa couldn’t book this mover. Nothing was booked. Try again.'; if (page()==='book') refresh('bookbtn'); return; }
+      r.status = 'booked'; r.edit = null; r.booked = {id,phone:ph,ref:'ISA-'+String(r.sentAt).slice(-5)}; save(); if (page()==='book') go('booked'); else refresh(); }, 1100); },
+  cancelbook(){ const r = cur(), q = quote(r,mv(r.booked.id)); ask('Cancel this booking?',`${esc(q.m.name)} is told right away. ${q.free<today()?'They may charge a cancellation fee.':'There is no fee.'} You can still choose another quote.`,'Yes, cancel booking','No, keep it',() => { r.status = 'sent'; r.booked = null; save(); go('request'); say('Booking cancelled'); }); },
+  ics(){ const r = cur(), q = quote(r,mv(r.booked.id)), h = q.arrive[0]==='8'?8:13, z = iso(q.date).replace(/-/g,''), p = n => String(n).padStart(2,'0'), x = s => s.replace(/([,;\\])/g,'\\$1');
+    const t = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Isa//EN','BEGIN:VEVENT',`UID:${r.booked.ref}@isa.example`,`DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g,'')}`,`DTSTART:${z}T${p(h)}0000`,`DTEND:${z}T${p(Math.min(23,h+q.hours))}0000`,`SUMMARY:${x('Moving day with '+q.m.name)}`,`LOCATION:${x(r.data.from.addr)}`,`DESCRIPTION:${x(`Arrives ${q.arrive}. Booking ${r.booked.ref}. ${q.m.phone}`)}`,'END:VEVENT','END:VCALENDAR'].join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t],{type:'text/calendar'})); a.download = 'moving-day.ics'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); say('Calendar file created'); },
+  msg(b){ const r = cur(), id = b.dataset.id, t = ((r.mdraft||{})[id]||'').trim(); if (!t) return fail({msg:'Write a message first'}); ((r.msgs ||= {})[id] ||= []).push({t,at:Date.now()}); r.mdraft[id] = ''; save(); refresh('msg'); scrollTo(0,1e6); }
+};
+document.addEventListener('click', e => {
+  const li = e.target.closest('.ac li'); if (li) return pick(li.closest('.ac').querySelector('input'),li.textContent);
+  const b = e.target.closest('[data-go],[data-act]'); if (!b) return;
+  if (b.dataset.go) go(b.dataset.go); else act[b.dataset.act](b);
+});
+/* Replies arrive over time, also after a reload */
+setInterval(() => {
+  const r = cur(), p = page(); if (!r || $('#dlg').open) return;
+  if (p==='chat') { const id = last.split('/')[1], k = 'c'+((r.msgs||{})[id]||[]).filter(x=>Date.now()-x.at>4000).length; if (snap!==k) { const first = snap?.[0]!=='c'; snap = k; if (!first) refresh(); } return; }
+  if (p!=='request' && p!=='home') { snap = ''; return; }
+  const k = p+S.reqs.map(x=>x.status==='sent'?replied(x).length:'').join(); if (k===snap) return;
+  const old = snap; snap = k; if (!old || !old.startsWith(p)) { refresh(); return; }
+  const ds = document.activeElement?.closest?.('[data-go],[data-act]'), sel = ds && !ds.id && (ds.dataset.go?`[data-go="${ds.dataset.go}"]`:`[data-act="${ds.dataset.act}"]`);
+  refresh(); if (sel) $(sel)?.focus({preventScroll:true});
+  if (p==='request') say(`${pl(allQuotes(r).length,'quote')} received`);
+}, 500);
+$('#d-reset').onclick = () => { S = {reqs:[],cur:null}; ui = {err:{}}; save(); last = ''; snap = ''; go('home'); };
+const qp = new URLSearchParams(location.search); $('#d-fail').checked = qp.has('fail'); $('#d-none').checked = qp.has('none');
+show();
+})();
+</script>
+</body>
+</html>

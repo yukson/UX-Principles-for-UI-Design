@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Isa: moving quotes</title>
+<!--
+Front-end prototype. Movers, quotes and address search are simulated in this file.
+Extra states: open with ?demo=senderror (first send fails) or ?demo=noquotes (every mover declines).
+-->
+<style>
+:root{
+  color-scheme:light;
+  --ink:#17212B;--muted:#566270;--line:#D9DFE5;--edge:#7F8D9B;--surface:#F1F4F7;
+  --truck:#FFC629;--truck-press:#F0B400;--truck-pale:#FFF4D1;
+  --bad:#B3261E;--bad-pale:#FCEEEC;--good:#17683F;--focus:#1A5CE0;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#E3E8ED;color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+h1,h2,h3,p,ul,ol,dl,dd,fieldset,legend{margin:0;padding:0;border:0}
+ul,ol{list-style:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+h1:focus{outline:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#app{max-width:440px;min-height:100vh;min-height:100dvh;margin:0 auto;background:#fff;display:flex;flex-direction:column}
+
+header{position:sticky;top:0;z-index:3;background:#fff;padding:max(6px,env(safe-area-inset-top)) 8px 0}
+.bar{display:flex;align-items:center;min-height:48px}
+.bar .mid{flex:1;font-size:15px;color:var(--muted);padding-left:12px}
+.bar .mid b{color:var(--ink);font-size:19px;letter-spacing:-.02em}
+.icon{width:48px;height:48px;display:grid;place-items:center;border-radius:10px;flex:none}
+.icon svg{width:24px;height:24px}
+.prog{height:4px;margin:2px 12px 0;background:var(--line);border-radius:2px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ink)}
+main{flex:1;padding:20px 20px 32px}
+footer{position:sticky;bottom:0;z-index:3;background:#fff;border-top:1px solid var(--line);padding:12px 20px max(12px,env(safe-area-inset-bottom));display:grid;gap:8px}
+footer small{font-size:13.5px;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
+
+h1{font-size:27px;line-height:1.17;letter-spacing:-.025em;font-weight:750;text-wrap:balance}
+h2{font-size:18px;line-height:1.3;letter-spacing:-.01em;font-weight:700}
+.lead{color:var(--muted);margin-top:8px}
+.sec{margin-top:28px}
+.hint{color:var(--muted);font-size:14px}
+.num{font-variant-numeric:tabular-nums}
+
+.btn{min-height:52px;padding:10px 18px;border-radius:12px;font-weight:700;text-align:center;display:block;width:100%}
+.pri{background:var(--truck)}
+.sub{box-shadow:inset 0 0 0 1.5px var(--edge);background:#fff}
+.danger{background:var(--bad);color:#fff}
+.btn[aria-disabled=true]{opacity:.65;cursor:progress}
+.txt{min-height:44px;padding:0 4px;font-weight:650;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px}
+.txt.red{color:var(--bad)}
+@media(hover:hover){.pri:hover{background:var(--truck-press)}.sub:hover,.icon:hover{background:var(--surface)}}
+.pri:active{background:var(--truck-press)}
+
+.f{margin-top:22px}
+.lab{display:block;font-weight:650;margin-bottom:7px}
+.lab span{font-weight:400;color:var(--muted)}
+.in{width:100%;min-height:52px;border:1.5px solid var(--edge);border-radius:10px;padding:12px 14px;background:#fff;display:block}
+textarea.in{min-height:104px;resize:vertical}
+.in::placeholder,.ph{color:var(--muted);opacity:1}
+.lab+.hint{margin:-4px 0 8px}
+.bad .in,.bad .step{border-color:var(--bad)}
+.err{color:var(--bad);font-size:14.5px;font-weight:550;margin-top:7px}
+button.in{display:flex;gap:12px;align-items:center}
+button.in span{flex:1;min-width:0;overflow-wrap:anywhere}
+button.in small{display:block;color:var(--muted);font-size:14px}
+button.in svg{width:22px;height:22px;flex:none}
+.step{display:inline-flex;align-items:center;border:1.5px solid var(--edge);border-radius:10px;background:#fff}
+.step button{width:50px;height:50px;font-size:24px;line-height:1;text-align:center;border-radius:9px}
+.step input{width:72px;height:50px;border:0;text-align:center;font-weight:700;font-size:19px;background:none;border-radius:4px}
+.step output{min-width:26px;text-align:center;font-weight:700}
+.step.sm button{width:44px;height:44px;font-size:21px}
+
+.opts{display:grid;gap:8px}
+.opts.c3{grid-template-columns:repeat(3,1fr)}
+.opt{display:flex;gap:10px;align-items:center;min-height:52px;padding:10px 14px;border:1.5px solid var(--edge);border-radius:10px;cursor:pointer;line-height:1.3}
+.c3 .opt{padding:8px 10px;gap:8px}
+.opt small{display:block;color:var(--muted);font-size:14px;margin-top:1px}
+.opt:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:var(--truck-pale)}
+.opt:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.opt input:focus-visible{outline:none}
+input[type=radio],input[type=checkbox]{accent-color:var(--ink);width:20px;height:20px;margin:0;flex:none}
+.chk{display:flex;gap:12px;align-items:center;min-height:48px;cursor:pointer}
+.note{background:var(--surface);border-radius:10px;padding:12px 14px;font-size:15px;margin-top:16px}
+.note.err{background:var(--bad-pale);color:var(--bad)}
+
+.scene{display:block;width:100%;height:auto;margin-top:16px;background:var(--surface);border-radius:14px}
+
+.cal{margin-top:20px}
+.calh{display:flex;align-items:center;justify-content:space-between}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;row-gap:2px}
+.calg span{font-size:13px;color:var(--muted);padding:6px 0}
+.day{height:46px;text-align:center;font-variant-numeric:tabular-nums;font-weight:600;position:relative}
+.day[disabled]{color:#97A2AD;font-weight:400;cursor:default}
+.day.near{background:var(--truck-pale)}
+.day.on{background:var(--truck);border-radius:10px;box-shadow:inset 0 0 0 2px var(--ink);font-weight:800}
+@media(hover:hover){.day:not([disabled]):not(.on):hover{background:var(--surface);border-radius:10px}}
+
+.rows>li{border-top:1px solid var(--line)}
+.rows>li:last-child{border-bottom:1px solid var(--line)}
+.item{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:6px 0}
+.item span{min-width:0;overflow-wrap:anywhere}
+.item.has span{font-weight:700}
+.add{min-width:72px;min-height:44px;border-radius:10px;box-shadow:inset 0 0 0 1.5px var(--edge);text-align:center;font-weight:650}
+.rows .chk{margin:-6px 0 6px;font-size:15px}
+.addown{display:grid;grid-template-columns:1fr auto;gap:8px}
+.addown .btn{width:auto}
+
+.pics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
+.pic{position:relative;aspect-ratio:1;border-radius:10px;background:var(--surface);overflow:hidden;display:grid;place-items:center;font-size:14px;color:var(--muted)}
+.pic img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.pic button{position:absolute;top:0;right:0;width:44px;height:44px;display:grid;place-items:center}
+.pic button i{width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font:18px/1 system-ui}
+.addpic{aspect-ratio:1;border:1.5px dashed var(--edge);border-radius:10px;display:grid;place-content:center;justify-items:center;text-align:center;font-weight:650;cursor:pointer;gap:4px}
+.addpic svg{width:26px;height:26px}
+.addpic.wide{aspect-ratio:auto;min-height:132px;grid-column:1/-1}
+.addpic:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+
+.sum{border-top:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:1fr auto;column-gap:12px}
+.sum:last-of-type{border-bottom:1px solid var(--line)}
+.sum h2{font-size:14px;color:var(--muted);font-weight:600;letter-spacing:0}
+.sum div{overflow-wrap:anywhere;min-width:0}
+.sum div p{margin-top:2px}
+.sum .txt{align-self:start;margin-top:-10px}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.thumbs img{width:52px;height:52px;object-fit:cover;border-radius:8px}
+
+.trip{display:flex;width:100%;gap:12px;align-items:center;justify-content:space-between;background:var(--surface);border-radius:12px;padding:12px 14px;margin-top:16px;font-size:15px}
+.trip b{display:block;font-size:16px}
+.trip svg{width:20px;height:20px;flex:none}
+.tools{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin:22px 0 10px}
+.tabs{display:flex;background:var(--surface);border-radius:10px;padding:3px}
+.tabs button{min-height:44px;padding:0 16px;border-radius:8px;font-weight:650;color:var(--muted)}
+.tabs button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px #17212b33}
+.sel{min-height:44px;border:1.5px solid var(--edge);border-radius:10px;background:#fff;padding:0 8px;max-width:100%}
+.q{display:block;width:100%;padding:16px 0}
+.qh{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.qh b{font-size:17px}
+.price{font-size:21px;font-weight:780;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.q p{font-size:15px;color:var(--muted);margin-top:3px}
+.q .flag{color:var(--ink);font-weight:600}
+.stars{color:var(--muted);font-size:15px}
+.stars svg{width:14px;height:14px;vertical-align:-1.5px;margin-right:3px;fill:var(--ink)}
+.wait{display:flex;justify-content:space-between;gap:12px;padding:16px 0;color:var(--muted)}
+.wait span:first-child{font-weight:600}
+.dots::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--truck-press);margin-left:8px;animation:p 1.2s ease-in-out infinite alternate}
+@keyframes p{from{opacity:.25}}
+
+.big{font-size:36px;line-height:1.1;font-weight:800;letter-spacing:-.035em;font-variant-numeric:tabular-nums;margin-top:18px}
+.kv>div{display:flex;justify-content:space-between;gap:20px;padding:11px 0;border-top:1px solid var(--line)}
+.kv dt{color:var(--muted);flex:none;max-width:55%}
+.kv dd{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kv .tot{border-top:2px solid var(--ink)}
+.kv .tot dt{color:var(--ink);font-weight:700}
+.kv{margin-top:8px}
+
+.cmp{width:100%;border-collapse:collapse;table-layout:fixed;font-size:15px;margin-top:4px}
+.cmp col:first-child{width:25%}
+.cmp th,.cmp td{padding:11px 8px 11px 0;text-align:left;vertical-align:top;border-top:1px solid var(--line);overflow-wrap:break-word}
+.cmp thead th,.cmp thead td{border:0;vertical-align:bottom}
+.cmp tbody th{font-weight:400;color:var(--muted);font-size:13.5px}
+.cmp td{padding-left:8px;font-variant-numeric:tabular-nums}
+.cmp thead th{padding-left:4px}
+.cmp .sel{width:100%;font-weight:650;font-size:15px;padding:0 4px}
+.cmp .tt td{font-weight:780;font-size:17px;letter-spacing:-.02em}
+.cmp .tt small{display:block;font-size:13px;font-weight:600;letter-spacing:0}
+.cmp .low{background:var(--truck-pale)}
+.cmp .btn{padding:8px 4px;min-height:48px}
+
+.next{counter-reset:n;margin-top:10px}
+.next li{counter-increment:n;display:grid;grid-template-columns:30px 1fr;padding:10px 0}
+.next li::before{content:counter(n);font-weight:800}
+.msg{background:var(--surface);border-radius:12px;padding:12px 14px;margin-top:10px;overflow-wrap:anywhere;white-space:pre-line}
+.msg small{display:block;color:var(--muted);margin-top:4px}
+
+dialog{border:0;padding:0;color:inherit;width:100%;max-width:440px;margin:auto auto 0;border-radius:18px 18px 0 0;max-height:92dvh;overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:#17212b99}
+dialog.full{height:92dvh}
+.dl{padding:10px 20px max(20px,env(safe-area-inset-bottom))}
+.dlh{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-right:-12px;min-height:52px}
+.dl .btn{margin-top:10px}
+.dl .kv{margin:12px 0}
+.res button{display:block;width:100%;padding:13px 0;min-height:56px}
+.res small{display:block;color:var(--muted);font-size:14.5px}
+@media(min-width:600px){dialog{margin:auto;border-radius:18px}dialog.full{height:min(680px,92dvh)}}
+@media(prefers-reduced-motion:no-preference){dialog[open]{animation:up .2s ease-out}}
+@keyframes up{from{transform:translateY(24px);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-width:350px){main,footer{padding-left:16px;padding-right:16px}.c3 .opt{padding:8px 6px;gap:5px;font-size:15px}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="dlg" aria-labelledby="dlgt"></dialog>
+<div id="live" class="sr" role="status"></div>
+<noscript>Isa needs JavaScript to collect your moving details.</noscript>
+<script>
+'use strict';
+/* ---------- helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s), app=$('#app'), dlg=$('#dlg');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const won=n=>'₩'+n.toLocaleString('en-US');
+const pl=(n,w)=>n+' '+w+(n===1?'':'s');
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dt=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addD=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)};
+const fd=(s,o={weekday:'short',month:'short',day:'numeric'})=>dt(s).toLocaleDateString('en-US',o);
+const minD=()=>addD(iso(new Date()),3), maxD=()=>addD(iso(new Date()),180);
+const say=t=>{$('#live').textContent='';setTimeout(()=>$('#live').textContent=t,60)};
+const demo=new URLSearchParams(location.search).get('demo');
+const svg=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const I={back:svg('<path d="M15 5l-7 7 7 7"/>'),fwd:svg('<path d="M9 5l7 7-7 7"/>'),x:svg('<path d="M6 6l12 12M18 6L6 18"/>'),find:svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'),
+ cam:svg('<path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z"/><circle cx="12" cy="13" r="3.4"/>'),star:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.6 7.1.8-5.300 4.800 1.500 7L12 17.600 5.700 21.200l1.500-7L1.900 9.400 9 8.600z"/></svg>'};
+
+/* ---------- simulated data ---------- */
+const ADDR=[['21 Dongmak-ro','Hangang Prestige','Mapo-gu, Seoul'],['88 World Cup buk-ro','Mangwon Villa','Mapo-gu, Seoul'],['130 Mapo-daero','Gongdeok Tower','Mapo-gu, Seoul'],['45 Yanghwa-ro','Hapjeong Central','Mapo-gu, Seoul'],['152 Teheran-ro','Yeoksam Heights','Gangnam-gu, Seoul'],['32 Seolleung-ro','Dogok Park','Gangnam-gu, Seoul'],['300 Olympic-ro','Jamsil Lake','Songpa-gu, Seoul'],['77 Garak-ro','Seokchon House','Songpa-gu, Seoul'],['16 Seongsui-ro','Seoul Forest Court','Seongdong-gu, Seoul'],['210 Gwanak-ro','Nakseong Studio','Gwanak-gu, Seoul'],['54 Sillim-ro','Sillim One','Gwanak-gu, Seoul'],['9 Noksapyeong-daero','Itaewon Hill','Yongsan-gu, Seoul'],['95 Pangyoyeok-ro','Pangyo Terrace','Bundang-gu, Seongnam'],['40 Jeongja-ro','Jeongja Riverside','Bundang-gu, Seongnam'],['120 Songdo-daero','Songdo Marina','Yeonsu-gu, Incheon'],['63 Gwanggyo-ro','Gwanggyo Lakeview','Yeongtong-gu, Suwon']]
+ .map(a=>({line:a[0],name:a[1],area:a[2]}));
+// id, name, volume, optional extra work [label, unit price]
+const TA=['Take apart and put back together',30000];
+const CAT=[['Bedroom',[['sbed','Single bed',3,TA],['dbed','Double or queen bed',4,TA],['ward','Wardrobe',4,TA],['draw','Chest of drawers',2]]],
+['Living room',[['sofa','Sofa',4],['tv','TV',1],['book','Bookshelf',2],['ac','Air conditioner',2,['Disconnect and reinstall',90000]]]],
+['Kitchen and laundry',[['fri','Refrigerator',4],['kim','Kimchi refrigerator',3],['wash','Washing machine',2],['dry','Dryer',2],['din','Dining table',3]]],
+['Work and hobby',[['desk','Desk',2],['chair','Office chair',1],['pia','Upright piano',6],['gym','Treadmill or exercise bike',3]]]];
+const ITEM={};CAT.forEach(g=>g[1].forEach(i=>ITEM[i[0]]={name:i[1],v:i[2],x:i[3]}));
+const MOVERS=[
+ {id:'dure',name:'Dure Express',rate:4.8,n:412,k:1.12,delay:2,pack:'Packs and unpacks for you',ladder:1,extra:1,cover:20,dep:10,free:3,am:'8–9 AM',pm:'1–2 PM',msg:'We bring blankets and floor protection for both homes. The same crew stays with you all day.'},
+ {id:'hanbit',name:'Hanbit Moving',rate:4.3,n:168,k:.86,delay:4,pack:'You pack, they carry',ladder:0,extra:0,cover:5,dep:20,free:7,am:'7–8 AM',pm:'2–3 PM',msg:'We can drop off 20 crates two days before the move so you can pack.'},
+ {id:'narae',name:'Narae Movers',rate:4.6,n:236,k:.94,delay:7,pack:'Packs for you, you unpack',ladder:1,extra:0,cover:10,dep:10,free:3,am:'9–10 AM',pm:'1–2 PM',shift:1,msg:'Thanks for the clear list. Please empty the refrigerator the night before.'},
+ {id:'maru',name:'Maru Transport',delay:9,no:1},
+ {id:'onnuri',name:'Onnuri Home',rate:4.9,n:89,k:1.27,delay:11,pack:'Packs and unpacks for you',ladder:1,extra:1,cover:30,dep:10,free:5,am:'8–9 AM',pm:'12–1 PM',msg:'Our price includes a cleaner for the empty home once the truck is loaded.'}];
+
+/* ---------- state ---------- */
+const KEY='isa-request-v1';
+const place=()=>({addr:null,unit:'',floor:null,elev:'',fit:''});
+const fresh=()=>({from:place(),to:place(),date:'',flex:'0',time:'any',items:{},custom:[],none:false,photos:[],note:'',name:'',phone:'',method:'chat',when:'any',textMe:true,ref:'',sentAt:0,chosen:null,asks:{}});
+let S=fresh();try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.from)S=Object.assign(fresh(),o)}catch(e){}
+S.photos=S.photos.filter(p=>p.src);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...S,photos:S.photos.filter(p=>p.src)}))}catch(e){try{localStorage.setItem(KEY,JSON.stringify({...S,photos:[]}))}catch(_){}}};
+const getP=p=>p.split('.').reduce((o,k)=>o[k],S);
+const setP=(p,v)=>{const k=p.split('.'),l=k.pop();k.reduce((o,x)=>o[x],S)[l]=v;save()};
+let E={},editing=false,calM=null,sending=false,sendErr='',failed=false,photoErr=[],view='list',sort='price',cmp=[],shown=-1,route='';
+const STEPS=['from','to','date','items','photos','contact','review'];
+
+const fl=f=>f==null?'':f<0?'B'+-f:f+'F';
+const flLong=f=>f<0?'Basement '+-f:'Floor '+f;
+const ladder=p=>p.floor!=null&&p.floor>=3&&(p.elev==='no'||(p.elev==='yes'&&p.fit==='no'));
+const list=()=>[...Object.entries(S.items).map(([id,o])=>({...ITEM[id],id,...o})),...S.custom.map(c=>({...c,v:3}))];
+const short=p=>p.addr?(p.addr.area?p.addr.area.split(',')[0]:p.addr.line.length>22?p.addr.line.slice(0,21)+'…':p.addr.line):'';
+const elevTxt=p=>p.elev==='yes'?{yes:'elevator, large items fit',no:'elevator too small for large items',unsure:'elevator, size not checked'}[p.fit]:p.elev==='no'?'no elevator':'elevator not confirmed';
+const flexTxt=()=>({0:'This date only',1:'Or 1 day either side',3:'Or up to 3 days either side'})[S.flex];
+const timeTxt=()=>({any:'Any start time',am:'Morning start',pm:'Afternoon start'})[S.time];
+const methTxt=()=>({chat:'Messages in Isa',sms:'Text message',call:'Phone call'})[S.method]+(S.method==='call'?{any:', any time',day:', 9 AM–6 PM',eve:', 6–9 PM'}[S.when]:'');
+
+function check(step){
+ const e={};
+ if(step==='from'||step==='to'){const p=S[step];
+  if(!p.addr)e[step+'.addr']='Add the address so movers can plan the route.';
+  else if(step==='to'&&S.from.addr&&p.addr.line===S.from.addr.line&&p.unit.trim().toLowerCase()===S.from.unit.trim().toLowerCase())e['to.addr']='This matches your current address. Choose the new one, or add a different unit.';
+  if(p.floor==null)e[step+'.floor']='Enter a floor from 1 to 99, or B1 for a basement.';
+  if(!p.elev)e[step+'.elev']='Choose one. “Not sure” is fine.';
+  if(p.elev==='yes'&&!p.fit)e[step+'.fit']='Choose one. “Not sure” is fine.';}
+ if(step==='date'){if(!S.date)e.date='Pick your moving date.';else if(S.date<minD()||S.date>maxD())e.date='That date is no longer available. Pick another.'}
+ if(step==='items'&&!S.none&&!list().length)e.items='Add at least one large item, or tick “I have no large items”.';
+ if(step==='photos'&&S.photos.some(p=>!p.src))e.photos='Your photos are still uploading. Try again in a moment.';
+ if(step==='contact'){if(!S.name.trim())e.name='Enter the name movers should ask for.';
+  if(!/^01[016789]\d{7,8}$/.test(S.phone.replace(/\D/g,'')))e.phone='Enter a Korean mobile number, like 010-1234-5678.'}
+ return e;}
+const firstBad=()=>STEPS.slice(0,6).find(s=>Object.keys(check(s)).length);
+
+/* ---------- quotes (simulated server) ---------- */
+function buildQuote(m){
+ const L=list(),vol=L.reduce((a,i)=>a+i.v*i.n,0),r=n=>Math.round(n/10000)*10000;
+ const far=short(S.from)===short(S.to)?0:50000, stairs=[S.from,S.to].reduce((a,p)=>a+(p.elev==='no'&&Math.abs(p.floor)>1&&!ladder(p)?30000:0),0);
+ const lines=[['Crew, truck and packing',r((320000+vol*21000+far+stairs)*m.k)]],later=[];
+ const homes=[S.from,S.to].filter(ladder).length;
+ if(homes)(m.ladder?lines:later).push(['Ladder truck, '+pl(homes,'home'),homes*110000]);
+ const w=L.filter(i=>i.x&&i.apart).reduce((a,i)=>a+i.n*i.x[1],0);
+ if(w)(m.extra?lines:later).push(['Taking apart and reinstalling',w]);
+ const total=lines.reduce((a,l)=>a+l[1],0),ext=later.reduce((a,l)=>a+l[1],0);
+ const date=m.shift&&S.flex!=='0'?addD(S.date,1):S.date;
+ const cancelBy=addD(date,-m.free),today=iso(new Date());
+ return{...m,lines,later,total,ext,all:total+ext,date,depAmt:r(total*m.dep/100),crew:(vol<9?2:vol<20?3:4)+(m.k>1.1?1:0),truck:vol<9?'1-ton':vol<20?'2.5-ton':'5-ton',
+  arrive:S.time==='pm'?m.pm:m.am,cancelBy:cancelBy>today?cancelBy:today};}
+const arrived=()=>{const t=(Date.now()-S.sentAt)/1000;return MOVERS.filter(m=>m.delay<=t).map(m=>demo==='noquotes'?{id:m.id,name:m.name,no:1}:m)};
+const quotes=()=>arrived().filter(m=>!m.no).map(buildQuote);
+const quoteOf=id=>{const m=MOVERS.find(m=>m.id===id&&!m.no);return m&&buildQuote(m)};
+const facts=q=>[['Date',fd(q.date)],['Arrives',q.arrive],['Packing',q.pack],['Crew',q.crew+' people'],['Truck',q.truck],['Damage cover','Up to ₩'+q.cover+' million'],['Deposit',won(q.depAmt)],['Free to cancel','Until '+fd(q.cancelBy,{month:'short',day:'numeric'})]];
+
+/* ---------- drawing: both homes, filled in as the customer answers ---------- */
+function scene(){
+ const B=(x,p,right)=>{
+  const g=124,h=13,w=84,f=p.floor,known=f!=null,n=known?Math.min(8,Math.max(4,f+1)):5,top=g-n*h,hi=!known?0:f<0?-1:Math.min(f,7);
+  const sx=right?x+w-18:x,wx=right?x:x+18,ry=k=>g-k*h,c=known?'#17212B':'#8E9AA6';let o='';
+  if(hi===-1)o+=`<rect x="${x}" y="${g}" width="${w}" height="13" fill="#FFC629" stroke="${c}" stroke-width="1.5"/>`;
+  o+=`<rect x="${x}" y="${top}" width="${w}" height="${n*h}" fill="#fff" stroke="${c}" stroke-width="1.5" ${known?'':'stroke-dasharray="4 4"'}/>`;
+  if(known){
+   if(hi>0)o+=`<rect x="${wx}" y="${ry(hi)}" width="${w-18}" height="${h}" fill="#FFC629"/>`;
+   for(let k=1;k<=n;k++){if(k<n)o+=`<path d="M${wx} ${ry(k)}h${w-18}" stroke="#C3CCD4"/>`;
+    for(let j=0;j<3;j++)o+=`<rect x="${wx+9+j*19}" y="${ry(k)+3.500}" width="10" height="6" fill="${k===hi?'#17212B':'#DDE3E9'}"/>`;}
+   if(p.elev==='yes')o+=`<path d="M${right?sx:sx+18} ${top}V${g}M${sx+9} ${top}V${hi>0?ry(hi):g}" stroke="${c}"/><rect x="${sx+4}" y="${hi>0?ry(hi)+1:g+1}" width="10" height="11" fill="#17212B"/>`;
+   if(p.elev==='no'){let d=`M${sx+3} ${g}`;for(let k=1;k<=Math.max(hi,1);k++)d+=`L${k%2?sx+15:sx+3} ${ry(k)}`;o+=`<path d="M${right?sx:sx+18} ${top}V${g}" stroke="${c}"/><path d="${d}" fill="none" stroke="${c}" stroke-width="1.500"/>`;}
+   if(ladder(p)){const a=right?x:x+w,b=right?x-28:x+w+28,L=`M${b} ${g-3}L${a} ${ry(hi)+7}`;o+=`<path d="${L}" stroke="#17212B" stroke-width="7"/><path d="${L}" stroke="#FFC629" stroke-width="4.500"/><path d="${L}" stroke="#17212B" stroke-width="5" stroke-dasharray="1.200 4"/>`;}
+  }
+  return o+`<text x="${x+w/2}" y="${top-6}" text-anchor="middle" font-size="13" font-weight="700" fill="${known?'#17212B':'#566270'}">${known?fl(f):'?'}</text><text x="${x+w/2}" y="152" text-anchor="middle" font-size="12" fill="#566270">${esc(short(p)||(right?'New home':'Current home'))}</text>`;};
+ const d=(p,n)=>p.floor==null?n+' not described yet':`${n}: ${flLong(p.floor)}${p.elev?', '+(p.elev==='yes'&&!p.fit?'elevator':elevTxt(p)):''}${ladder(p)?', ladder truck likely':''}`;
+ return`<svg class="scene" viewBox="0 -8 360 170" role="img" aria-label="${esc(d(S.from,'Current home')+'. '+d(S.to,'New home'))}">
+ <path d="M0 124H360" stroke="#17212B" stroke-width="1.500"/>${B(24,S.from)}${B(252,S.to,1)}
+ <g stroke="#17212B" stroke-width="1.500"><rect x="152" y="95" width="36" height="23" fill="#FFC629"/><path d="M188 102h11l7 8v8h-18z" fill="#fff"/><circle cx="162" cy="119" r="4.500" fill="#17212B"/><circle cx="196" cy="119" r="4.500" fill="#17212B"/></g></svg>`;}
+
+/* ---------- pieces ---------- */
+const id=k=>'f-'+k.replace('.','-');
+const errP=k=>E[k]?`<p class="err" id="${id(k)}-e">${esc(E[k])}</p>`:'';
+const da=k=>E[k]?`aria-invalid="true" aria-describedby="${id(k)}-e"`:'';
+const radios=(path,legend,o,c3,hint='')=>`<fieldset class="f ${E[path]?'bad':''}" ${E[path]?`aria-describedby="${id(path)}-e"`:''}><legend class="lab">${legend}</legend>${hint}<div class="opts ${c3?'c3':''}">${o.map((x,i)=>`<label class="opt"><input type="radio" name="${path}" id="${id(path)}${i?'-'+i:''}" value="${x[0]}" data-radio="${path}" ${getP(path)===x[0]?'checked':''}><span>${x[1]}${x[2]?`<small>${x[2]}</small>`:''}</span></label>`).join('')}</div>${errP(path)}</fieldset>`;
+const text=(path,label,attr='',opt='',hint='')=>`<div class="f ${E[path]?'bad':''}"><label class="lab" for="${id(path)}">${label}${opt?` <span>${opt}</span>`:''}</label>${hint?`<p class="hint">${hint}</p>`:''}<input class="in" id="${id(path)}" data-bind="${path}" value="${esc(getP(path))}" ${attr} ${da(path)}>${errP(path)}</div>`;
+const stars=q=>`<span class="stars">${I.star}<span class="sr">Rated </span>${q.rate} (${pl(q.n,'review')})</span>`;
+const btn=(act,label,cls='pri',arg='')=>`<button type="button" class="btn ${cls}" data-act="${act}" data-arg="${arg}">${label}</button>`;
+const kv=r=>`<dl class="kv">${r.map(x=>`<div class="${x[2]||''}"><dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl>`;
+
+function placeScreen(k){const p=S[k],cur=k==='from';return`<h1 tabindex="-1">Where are you moving ${cur?'from':'to'}?</h1>${scene()}
+<div class="f ${E[k+'.addr']?'bad':''}"><span class="lab" id="al">Address</span><button type="button" class="in" id="${id(k+'.addr')}" data-act="addr" data-arg="${k}" aria-labelledby="al av" ${E[k+'.addr']?`aria-describedby="${id(k+'.addr')}-e"`:''}><span id="av">${p.addr?`${esc(p.addr.line)}${p.addr.area?`<small>${esc(p.addr.name)}, ${esc(p.addr.area)}</small>`:''}`:'<span class="ph">Search street or building</span>'}</span>${I.find}</button>${errP(k+'.addr')}</div>
+${text(k+'.unit','Unit','maxlength="40" placeholder="Bldg 103, Unit 402" autocomplete="off"','(optional)','Only the mover you choose sees this.')}
+<div class="f ${E[k+'.floor']?'bad':''}"><label class="lab" for="${id(k+'.floor')}">Floor</label><div class="step"><button type="button" data-act="floor" data-arg="${k}:-1" aria-label="One floor down">−</button><input id="${id(k+'.floor')}" data-floor="${k}" value="${p.floor==null?'':p.floor<0?'B'+-p.floor:p.floor}" maxlength="3" autocomplete="off" ${da(k+'.floor')}><button type="button" data-act="floor" data-arg="${k}:1" aria-label="One floor up">+</button></div><p class="hint" style="margin-top:6px">Basement? Type B1.</p>${errP(k+'.floor')}</div>
+${radios(k+'.elev','Is there an elevator?',[['yes','Yes'],['no','No'],['unsure','Not sure']],1)}
+${p.elev==='yes'?radios(k+'.fit','Would a sofa fit inside it?',[['yes','Yes'],['no','No'],['unsure','Not sure']],1):''}
+${ladder(p)?`<p class="note">Large items will probably go ${cur?'out':'in'} through a window on a ladder truck. Each quote will show whether that cost is included.</p>`:''}`;}
+
+function calendar(){
+ const lo=minD(),hi=maxD();if(!calM)calM=(S.date&&S.date>=lo?S.date:lo).slice(0,7);
+ const f=dt(calM+'-01'),n=new Date(f.getFullYear(),f.getMonth()+1,0).getDate();let c='';
+ const near=S.date?[addD(S.date,-S.flex),addD(S.date,+S.flex)]:null;
+ for(let i=0;i<f.getDay();i++)c+='<i></i>';
+ for(let d=1;d<=n;d++){const s=calM+'-'+String(d).padStart(2,'0'),on=s===S.date,off=s<lo||s>hi;
+  c+=`<button type="button" class="day ${on?'on':near&&S.flex!=='0'&&s>=near[0]&&s<=near[1]&&!off?'near':''}" data-act="day" data-arg="${s}" ${off?'disabled':''} aria-pressed="${on}" aria-label="${fd(s,{weekday:'long',month:'long',day:'numeric'})}">${d}</button>`;}
+ return`<div class="cal" id="f-date" tabindex="-1" role="group" aria-label="Moving date"><div class="calh"><button type="button" class="icon" data-act="mon" data-arg="-1" aria-label="Previous month" ${calM<=lo.slice(0,7)?'disabled style="visibility:hidden"':''}>${I.back}</button><h2 aria-live="polite">${f.toLocaleDateString('en-US',{month:'long',year:'numeric'})}</h2><button type="button" class="icon" data-act="mon" data-arg="1" aria-label="Next month" ${calM>=hi.slice(0,7)?'disabled style="visibility:hidden"':''}>${I.fwd}</button></div>
+ <div class="calg">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<span aria-hidden="true">${x}</span>`).join('')}${c}</div>${errP('date')}</div>`;}
+
+const stepr=(i,n,name)=>`<div class="step sm"><button type="button" data-act="dec" data-arg="${i}" aria-label="One fewer ${esc(name)}">−</button><output class="num">${n}</output><button type="button" data-act="inc" data-arg="${i}" aria-label="One more ${esc(name)}">+</button></div>`;
+function itemsScreen(){
+ const row=(i,name,n,x)=>`<li><div class="item ${n?'has':''}"><span>${esc(name)}</span>${n?stepr(i,n,name):`<button type="button" class="add" data-act="inc" data-arg="${i}" aria-label="Add ${esc(name)}">Add</button>`}</div>${n&&x?`<label class="chk"><input type="checkbox" id="ap-${i}" data-apart="${i}" ${S.items[i].apart?'checked':''}>${x[0]}</label>`:''}</li>`;
+ return`<h1 tabindex="-1">What large items are you moving?</h1><p class="lead">Leave out anything that fits in a box.</p>
+ <label class="chk" style="margin-top:12px"><input type="checkbox" id="f-items" data-none ${S.none?'checked':''} ${da('items')}>I have no large items</label>${errP('items')}
+ ${S.none?'':CAT.map(g=>`<section class="sec"><h2 style="margin-bottom:8px">${g[0]}</h2><ul class="rows">${g[1].map(i=>row(i[0],i[1],S.items[i[0]]?.n,i[3])).join('')}</ul></section>`).join('')+
+ `<section class="sec"><h2 style="margin-bottom:8px">Something else</h2>${S.custom.length?`<ul class="rows" style="margin-bottom:12px">${S.custom.map(c=>row(c.id,c.name,c.n)).join('')}</ul>`:''}<form class="addown" data-form="own"><label class="sr" for="own">Item name</label><input class="in" id="own" maxlength="50" placeholder="Fish tank, 90 cm wide" autocomplete="off"><button class="btn sub">Add</button></form></section>`}`;}
+
+function photosScreen(){const n=S.photos.length;return`<h1 tabindex="-1">Add photos if you have them</h1><p class="lead">Wide shots of each room, stairs and narrow doorways help movers price accurately.</p>
+ <div class="pics" id="f-photos" tabindex="-1">${S.photos.map((p,i)=>`<div class="pic">${p.src?`<img src="${p.src}" alt="Photo ${i+1}: ${esc(p.name)}">`:'Uploading'}<button type="button" data-act="rmphoto" data-arg="${p.id}" aria-label="Remove photo ${i+1}"><i>×</i></button></div>`).join('')}
+ ${n<10?`<label class="addpic ${n?'':'wide'}">${I.cam}<span>${n?'Add more':'Add photos'}</span>${n?'':'<span class="hint" style="font-weight:400">Up to 10, 15 MB each</span>'}<input class="sr" type="file" id="file" accept="image/*" multiple></label>`:''}</div>
+ ${errP('photos')}${photoErr.length?`<div class="note err" role="alert">${photoErr.map(x=>`<p>${esc(x)}</p>`).join('')}</div>`:''}
+ <div class="f"><label class="lab" for="f-note">Note for movers <span>(optional)</span></label><textarea class="in" id="f-note" data-bind="note" maxlength="500" placeholder="The truck has to park about 50 m from the entrance">${esc(S.note)}</textarea></div>`;}
+
+const contactScreen=()=>`<h1 tabindex="-1">How should movers reach you?</h1>
+ ${text('name','Name','maxlength="60" autocomplete="name"')}
+ ${text('phone','Mobile number','type="tel" inputmode="tel" autocomplete="tel" maxlength="17" placeholder="010-1234-5678"')}
+ ${radios('method','Contact me by',[['chat','Messages in Isa','Your number stays hidden until you choose a mover'],['sms','Text message','Movers who quote can see your number'],['call','Phone call','Movers who quote can see your number']])}
+ ${S.method==='call'?radios('when','Best time to call',[['any','Any time'],['day','9 AM–6 PM'],['eve','6–9 PM']],1):''}
+ <label class="chk" style="margin-top:18px"><input type="checkbox" id="textme" data-check="textMe" ${S.textMe?'checked':''}>Text me when a quote arrives</label>`;
+
+function summary(edit){
+ const ed=(s,n)=>edit?`<button type="button" class="txt" data-act="edit" data-arg="${s}" aria-label="Edit ${n}">Edit</button>`:'';
+ const pp=(p,n,s)=>`<section class="sum"><div><h2>${n}</h2><p><b>${esc(p.addr.line)}${p.unit?', '+esc(p.unit):''}</b></p>${p.addr.area?`<p>${esc(p.addr.name)}, ${esc(p.addr.area)}</p>`:''}<p>${flLong(p.floor)}, ${elevTxt(p)}</p></div>${ed(s,n.toLowerCase())}</section>`;
+ const L=list();
+ return scene()+`<div style="margin-top:16px">${pp(S.from,'Current home','from')}${pp(S.to,'New home','to')}
+ <section class="sum"><div><h2>Moving date</h2><p><b>${fd(S.date,{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</b></p><p>${flexTxt()}. ${timeTxt()}.</p></div>${ed('date','moving date')}</section>
+ <section class="sum"><div><h2>Large items</h2>${S.none||!L.length?'<p>None</p>':L.map(i=>`<p>${i.n} × ${esc(i.name)}${i.apart&&i.x?` <span class="hint">(${i.x[0].toLowerCase()})</span>`:''}</p>`).join('')}</div>${ed('items','large items')}</section>
+ <section class="sum"><div><h2>Photos and note</h2>${S.photos.length?`<div class="thumbs">${S.photos.map((p,i)=>`<img src="${p.src}" alt="Photo ${i+1}">`).join('')}</div>`:'<p>No photos</p>'}${S.note.trim()?`<p style="white-space:pre-line">${esc(S.note)}</p>`:''}</div>${ed('photos','photos and note')}</section>
+ <section class="sum"><div><h2>Contact</h2><p><b>${esc(S.name)}</b>, ${esc(S.phone)}</p><p>${methTxt()}</p></div>${ed('contact','contact details')}</section></div>`;}
+
+function quotesScreen(){
+ const a=arrived(),q=quotes(),done=a.length===MOVERS.length,no=a.filter(m=>m.no);
+ const trip=`<button type="button" class="trip" data-act="go" data-arg="request"><span><b>${esc(short(S.from))} to ${esc(short(S.to))}</b>${fd(S.date)}, request ${S.ref}</span>${I.fwd}</button>`;
+ if(done&&!q.length)return`<h1 tabindex="-1">No mover can take this date</h1><p class="lead">All ${MOVERS.length} movers replied that they are full on ${fd(S.date)}. Another date, or a few days of flexibility, usually helps.</p>${trip}<div class="sec">${btn('redate','Change the date')}</div>`;
+ const h=!q.length?`Sent to ${MOVERS.length} movers`:done?`${pl(q.length,'quote')} to compare`:`${pl(q.length,'quote')} so far`;
+ const ld=!q.length?`Most reply within a few hours. You can close Isa${S.textMe?` and we’ll text ${esc(S.phone)} when a quote arrives`:' and check back here'}.`:'Prices include the extras you’re likely to pay on the day.';
+ const srt=[...q].sort(sort==='price'?(x,y)=>x.all-y.all:(x,y)=>y.rate-x.rate);
+ let body;
+ if(view==='compare'&&q.length>1){
+  cmp=cmp.filter(i=>q.some(x=>x.id===i));for(const x of [...q].sort((x,y)=>x.all-y.all))if(cmp.length<2&&!cmp.includes(x.id))cmp.push(x.id);
+  const c=cmp.map(i=>q.find(x=>x.id===i)),lo=Math.min(c[0].all,c[1].all),diff=Math.abs(c[0].all-c[1].all),F=c.map(facts);
+  const amount=(x,re)=>{const i=x.lines.find(l=>re.test(l[0])),l=x.later.find(l=>re.test(l[0]));return i?'Included':l?'Extra, '+won(l[1]):null};
+  const ex=[['Ladder truck',/^Ladder/],['Taking apart',/^Taking/]].map(e=>[e[0],...c.map(x=>amount(x,e[1]))]).filter(e=>e[1]);
+  body=`<table class="cmp"><caption class="sr">Two quotes side by side</caption><colgroup><col><col><col></colgroup><thead><tr><td></td>${c.map((x,i)=>`<th scope="col"><select class="sel" id="cmp${i}" data-cmp="${i}" aria-label="Quote ${i+1}">${q.map(y=>`<option value="${y.id}" ${y.id===x.id?'selected':''}>${y.name.split(' ')[0]}</option>`).join('')}</select></th>`).join('')}</tr></thead><tbody>
+  <tr class="tt"><th scope="row">Expected total</th>${c.map(x=>`<td class="${diff&&x.all===lo?'low':''}">${won(x.all)}${diff&&x.all===lo?`<small>${won(diff)} less</small>`:''}</td>`).join('')}</tr>
+  <tr><th scope="row">Quoted price</th>${c.map(x=>`<td>${won(x.total)}</td>`).join('')}</tr>
+  ${ex.map(e=>`<tr><th scope="row">${e[0]}</th><td>${e[1]}</td><td>${e[2]}</td></tr>`).join('')}
+  <tr><th scope="row">Rating</th>${c.map(x=>`<td>${stars(x)}</td>`).join('')}</tr>
+  ${F[0].map((r,i)=>`<tr><th scope="row">${r[0]}</th><td>${r[1]}</td><td>${F[1][i][1]}</td></tr>`).join('')}
+  <tr><td></td>${c.map(x=>`<td><button type="button" class="btn pri" data-act="choose" data-arg="${x.id}" aria-label="Choose ${x.name}">Choose</button></td>`).join('')}</tr></tbody></table>`;
+ }else body=`<ul class="rows">${srt.map(x=>`<li><button type="button" class="q" data-act="go" data-arg="quote/${x.id}"><span class="qh"><b>${x.name}</b><span class="price">${won(x.all)}</span></span><p>${stars(x)}</p><p>${x.pack}. Arrives ${x.arrive}.</p>${x.ext?`<p class="flag">${won(x.ext)} of this is paid on the day</p>`:''}${x.date!==S.date?`<p class="flag">Offers ${fd(x.date)}, the day after yours</p>`:''}</button></li>`).join('')}
+  ${MOVERS.filter(m=>!a.some(x=>x.id===m.id)).map(m=>`<li class="wait"><span>${m.name}</span><span class="dots">Preparing quote</span></li>`).join('')}${no.map(m=>`<li class="wait"><span>${m.name}</span><span>Full on this date</span></li>`).join('')}</ul>`;
+ return`<h1 tabindex="-1">${h}</h1><p class="lead">${ld}</p>${trip}
+ ${q.length>1?`<div class="tools"><div class="tabs" role="group" aria-label="View"><button type="button" data-act="view" data-arg="list" aria-pressed="${view==='list'}">List</button><button type="button" data-act="view" data-arg="compare" aria-pressed="${view==='compare'}">Compare</button></div>${view==='list'?`<select class="sel" id="sort" aria-label="Sort quotes"><option value="price" ${sort==='price'?'selected':''}>Lowest price</option><option value="rate" ${sort==='rate'?'selected':''}>Highest rated</option></select>`:''}</div>`:'<div style="height:22px"></div>'}${body}`;}
+
+function quoteScreen(q){const as=S.asks[q.id]||[];return`<h1 tabindex="-1">${q.name}</h1><p style="margin-top:6px">${stars(q)}</p>
+ <p class="big">${won(q.all)}</p><p class="hint">${q.ext?'Expected total, including extras paid on the day':'Total. Nothing extra expected on the day'}</p>
+ ${q.date!==S.date?`<p class="note">This quote is for <b>${fd(q.date)}</b>, one day after the date you picked.</p>`:''}
+ <section class="sec"><h2>Price</h2>${kv([...q.lines.map(l=>[l[0],won(l[1])]),['Quoted price',won(q.total),'tot'],...q.later.map(l=>[l[0]+' (paid on the day)',won(l[1])]),...(q.ext?[['Expected total',won(q.all),'tot']]:[])])}</section>
+ <section class="sec"><h2>What you get</h2>${kv(facts(q))}</section>
+ <section class="sec"><h2>Message from ${q.name}</h2><p class="msg">${q.msg}</p></section>
+ ${as.length?`<section class="sec"><h2>Your questions</h2>${as.map(t=>`<div class="msg">${esc(t)}<small>Sent, waiting for a reply</small></div>`).join('')}</section>`:''}`;}
+
+function bookedScreen(q){const el=[S.from.elev==='yes'&&'your current building',S.to.elev==='yes'&&'your new building'].filter(Boolean);
+ const via={chat:'message you in Isa',sms:`text you on ${esc(S.phone)}`,call:`call you on ${esc(S.phone)}`}[S.method];
+ return`<h1 tabindex="-1">${q.name} is moving you on ${fd(q.date)}</h1>${scene()}
+ <div style="margin-top:12px">${kv([['Arrives',q.arrive],['Quoted price',won(q.total)],...(q.ext?[['Extras paid on the day',won(q.ext)]]:[]),['Deposit due',won(q.depAmt)],['Free to cancel','Until '+fd(q.cancelBy)],['Request',S.ref]])}</div>
+ <section class="sec"><h2>What happens next</h2><ol class="next"><li><span>${q.name} will ${via} to confirm the plan and arrange the ${won(q.depAmt)} deposit.</span></li>${el.length?`<li><span>Ask the management office at ${el.join(' and ')} to reserve the elevator for ${fd(q.date)}.</span></li>`:''}<li><span>The crew arrives ${q.arrive} on ${fd(q.date)}. Pay the balance once everything is in.</span></li></ol></section>
+ <div class="sec">${btn('go','View request details','sub','request')}</div><p style="text-align:center;margin-top:10px"><button type="button" class="txt red" data-act="askunbook">Cancel this booking</button></p>`;}
+
+/* ---------- render ---------- */
+function paint(){
+ let h='',m='',f='',back='',prog='',right='';const i=STEPS.indexOf(route);
+ if(i>=0){
+  back=i?(editing&&route!=='review'?'review':STEPS[i-1]):'';
+  h=editing&&route!=='review'?'Edit request':`<b>${i?'':'Isa '}</b>${route==='review'?'Last step':`Step ${i+1} of 7`}`;
+  prog=`<div class="prog" aria-hidden="true"><i style="width:${(i+1)/7*100}%"></i></div>`;
+  if((i===0&&(S.from.addr||S.from.floor!=null))||route==='review')right='<button type="button" class="txt" style="margin-right:8px" data-act="askreset">Start over</button>';
+  m=route==='from'||route==='to'?placeScreen(route):route==='items'?itemsScreen():route==='photos'?photosScreen():route==='contact'?contactScreen()
+   :route==='date'?`<h1 tabindex="-1">When are you moving?</h1><p class="lead">Movers need at least 3 days’ notice.</p>${calendar()}${radios('flex','Could you move on a nearby day?',[['0','No, this date only'],['1','Yes, 1 day either side'],['3','Yes, up to 3 days either side']],0,'<p class="hint" style="margin:-4px 0 8px">More dates means more movers can quote.</p>')}${radios('time','Start time',[['any','Any'],['am','Morning'],['pm','Afternoon']],1)}`
+   :`<h1 tabindex="-1">Check your request</h1>${summary(true)}${sendErr?`<div class="note err" role="alert">${sendErr}</div>`:''}`;
+  const n=list().reduce((a,x)=>a+x.n,0);
+  f=route==='review'?`<small>Sends your request to ${MOVERS.length} movers. It’s free, and you don’t have to accept a quote. Unit numbers stay hidden until you choose.</small><button type="button" class="btn pri" data-act="send" ${sending?'aria-disabled="true"':''}>${sending?'Sending…':sendErr?'Try again':'Send to movers'}</button>`
+   :btn('next',editing?'Save changes':route==='items'&&n&&!S.none?`Continue with ${pl(n,'item')}`:route==='photos'&&!S.photos.length?'Continue without photos':'Continue');
+ }else if(route==='quotes'){h='<b>Isa</b>';m=quotesScreen();}
+ else if(route==='request'){back=S.chosen?'booked':'quotes';h='Request '+S.ref;m=`<h1 tabindex="-1">Your request</h1>${summary(false)}${S.chosen?'':`<div class="sec">${btn('askedit','Change and resend','sub')}</div><p style="text-align:center;margin-top:10px"><button type="button" class="txt red" data-act="askcancel">Cancel request</button></p>`}`;}
+ else if(route.startsWith('quote/')){const q=quoteOf(route.slice(6));back='quotes';h='Quote';m=quoteScreen(q);f=`<div class="two">${btn('ask','Ask','sub',q.id)}${btn('choose','Choose this mover','pri',q.id)}</div>`;}
+ else if(route==='booked'){h='<b>Isa</b>';m=bookedScreen(quoteOf(S.chosen));}
+ app.innerHTML=`<header><div class="bar">${back?`<button type="button" class="icon" data-act="go" data-arg="${back}" aria-label="Back">${I.back}</button>`:''}<div class="mid">${h}</div>${right}</div>${prog}</header><main>${m}</main>${f?`<footer>${f}</footer>`:''}`;
+ shown=S.sentAt?arrived().length:-1;}
+const keyOf=e=>!e||e===document.body?null:e.id?'#'+CSS.escape(e.id):e.dataset?.act?`[data-act="${e.dataset.act}"][data-arg="${e.dataset.arg||''}"]`:null;
+function render(){ // repaint in place, keeping focus and caret
+ const a=document.activeElement,k=app.contains(a)?keyOf(a):null,arg=a?.dataset?.arg,c=k&&a.matches('input:not([type]),input[type=tel],textarea')?a.selectionStart:null,y=scrollY;
+ paint();scrollTo(0,y);
+ if(k){const n=$(k,app)||$(`[data-act="inc"][data-arg="${arg}"]`,app);if(n){n.focus({preventScroll:true});if(c!=null)try{n.setSelectionRange(c,c)}catch(e){}}}}
+function guard(r){
+ if(S.chosen&&!['booked','request'].includes(r))return'booked';
+ if(S.sentAt){if(r==='booked'&&S.chosen)return r;return r==='quotes'||r==='request'||(r.startsWith('quote/')&&quoteOf(r.slice(6)))?r:'quotes'}
+ const i=STEPS.indexOf(r);if(i<0)return'from';const b=firstBad();return b&&STEPS.indexOf(b)<i?b:r;}
+function onRoute(){
+ const want=decodeURIComponent(location.hash.slice(2)),r=guard(want);
+ if(r!==want){history.replaceState(null,'','#/'+r)}
+ if(r!==route){E={};photoErr=[];if(r!=='review')sendErr='';if(r==='date')calM=null}
+ const first=!route;route=r;if(!STEPS.includes(r)||r==='review')editing=false;
+ if(dlg.open)dlg.close();paint();scrollTo(0,0);const t=$('h1',app);document.title=t.textContent+' – Isa';if(!first)t.focus({preventScroll:true});}
+const go=r=>{if(location.hash==='#/'+r)onRoute();else location.hash='#/'+r};
+addEventListener('hashchange',onRoute);
+setInterval(()=>{if(route==='quotes'&&!dlg.open&&arrived().length!==shown){const a=arrived(),l=a[a.length-1];render();if(l)say(l.no?`${l.name} is full on this date`:`New quote from ${l.name}, ${won(buildQuote(l).all)}`)}},400);
+
+/* ---------- dialogs ---------- */
+let opener=null;
+function open(title,body,full){opener=keyOf(document.activeElement);dlg.className=full?'full':'';dlg.innerHTML=`<div class="dl"><div class="dlh"><h2 id="dlgt">${title}</h2><button type="button" class="icon" data-act="close" aria-label="Close">${I.x}</button></div>${body}</div>`;dlg.showModal();}
+dlg.addEventListener('close',()=>{const o=opener&&$(opener,app);if(o&&(!document.activeElement||document.activeElement===document.body))o.focus({preventScroll:true})});
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+const confirmD=(t,p,act,label,cls,keep)=>open(t,`<p>${p}</p><div style="height:8px"></div>${btn(act,label,cls)}${btn('close',keep,'sub')}`);
+let hits=[],st;
+function addrDialog(k){
+ open(k==='from'?'Current address':'New address',`<label class="sr" for="aq">Search address</label><input class="in" id="aq" type="search" placeholder="Street, building or district" autocomplete="off" maxlength="100"><div id="ar" class="res" style="margin-top:8px" aria-live="polite"><p class="hint">Try “Mapo” or “Teheran-ro”.</p></div>`,1);
+ const q=$('#aq');q.focus();
+ q.oninput=()=>{clearTimeout(st);const v=q.value.trim(),box=$('#ar');if(v.length<2){box.innerHTML='<p class="hint">Type at least 2 characters.</p>';return}
+  box.innerHTML='<p class="hint">Searching…</p>';
+  st=setTimeout(()=>{const w=v.toLowerCase().split(/[\s,]+/).filter(Boolean);hits=ADDR.filter(a=>w.every(x=>(a.line+' '+a.name+' '+a.area).toLowerCase().includes(x)));
+   hits=[...hits.slice(0,8),{line:v,name:'',area:''}];const n=hits.length-1;
+   box.innerHTML=`${n?'':'<p style="margin:8px 0">No match for that address.</p>'}<ul class="rows">${hits.map((a,i)=>`<li><button type="button" data-act="pick" data-arg="${k}:${i}">${i===n?`<b>Use “${esc(v)}”</b><small>Enter it exactly as typed</small>`:`<b>${a.line}</b><small>${a.name}, ${a.area}</small>`}</button></li>`).join('')}</ul>`},350)};}
+
+/* ---------- photos ---------- */
+async function addPhotos(files){
+ photoErr=[];let room=10-S.photos.length;
+ const jobs=[];for(const f of files){
+  if(f.type&&!f.type.startsWith('image/')){photoErr.push(`${f.name} isn’t an image.`);continue}
+  if(f.size>15*1048576){photoErr.push(`${f.name} is over 15 MB. Try a smaller version.`);continue}
+  if(room--<=0){photoErr.push('You can add up to 10 photos. The rest were left out.');break}
+  const p={id:'p'+Math.random().toString(36).slice(2,8),name:f.name,src:''};S.photos.push(p);jobs.push([p,f]);}
+ delete E.photos;render();
+ await Promise.all(jobs.map(async([p,f],i)=>{const u=URL.createObjectURL(f);try{
+   const im=new Image();im.src=u;await im.decode();const s=Math.min(1,560/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,im.naturalWidth*s);c.height=Math.max(1,im.naturalHeight*s);
+   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+   await new Promise(r=>setTimeout(r,500+i*200));p.src=c.toDataURL('image/jpeg',.72);
+  }catch(e){S.photos=S.photos.filter(q=>q!==p);photoErr.push(`${f.name} couldn’t be opened. Try a JPG or PNG.`)}
+  URL.revokeObjectURL(u);save();if(!S.photos.some(q=>!q.src))delete E.photos;if(route==='photos')render();}));}
+
+/* ---------- actions ---------- */
+const clearE=k=>{if(E[k]){delete E[k];return true}};
+function showErrors(e){E=e;render();const k=Object.keys(e)[0],n=$('#'+id(k));if(n){n.focus({preventScroll:true});n.scrollIntoView({block:'center'})}say(Object.values(e).join(' '));}
+const bump=(i,d)=>{const c=S.custom.find(x=>x.id===i);if(c){c.n=Math.min(20,c.n+d);if(c.n<1)S.custom=S.custom.filter(x=>x!==c)}
+ else{const o=S.items[i]||(S.items[i]={n:0,apart:false});o.n=Math.min(20,o.n+d);if(o.n<1)delete S.items[i]}
+ delete E.items;save();render();const n=S.items[i]?.n||S.custom.find(x=>x.id===i)?.n||0;say(`${ITEM[i]?.name||c?.name}: ${n}`)};
+const unsend=()=>{S.sentAt=0;S.ref='';S.chosen=null;S.asks={};view='list';cmp=[];save()};
+const A={
+ go,close:()=>dlg.close(),
+ next(){const e=check(route);if(Object.keys(e).length)return showErrors(e);if(editing){const b=firstBad();return go(b||'review')}go(STEPS[STEPS.indexOf(route)+1])},
+ edit(s){go(s);editing=true},
+ addr:addrDialog,
+ pick(a){const[k,i]=a.split(':');S[k].addr=hits[+i];save();clearE(k+'.addr');dlg.close();render();$('#'+id(k+'.addr')).focus({preventScroll:true})},
+ floor(a){const[k,d]=a.split(':'),p=S[k];let f=p.floor==null?1:p.floor+ +d;if(f===0)f=+d;p.floor=Math.max(-3,Math.min(99,f));save();clearE(k+'.floor');render();say(flLong(p.floor))},
+ mon(d){const x=dt(calM+'-01');x.setMonth(x.getMonth()+ +d);calM=iso(x).slice(0,7);render()},
+ day(s){S.date=s;save();delete E.date;render()},
+ inc:i=>bump(i,1),dec:i=>bump(i,-1),
+ rmphoto(i){S.photos=S.photos.filter(p=>p.id!==i);photoErr=[];save();render();$('#f-photos').focus({preventScroll:true});say('Photo removed')},
+ send(){if(sending)return;const b=firstBad();if(b){go(b);setTimeout(()=>showErrors(check(b)),50);return}
+  sending=true;sendErr='';render();say('Sending your request');
+  setTimeout(()=>{sending=false;if(!navigator.onLine||(demo==='senderror'&&!failed)){failed=true;sendErr='<b>Your request wasn’t sent.</b> Check your connection and try again. Everything you entered is saved.';if(route==='review'){render();$('main .note.err').scrollIntoView({block:'center'})}return}
+   S.sentAt=Date.now();S.ref='ISA-'+String(Math.floor(1000+Math.random()*9000));save();go('quotes')},1100)},
+ view(v){view=v;render()},
+ choose(i){const q=quoteOf(i);open(`Choose ${q.name}?`,`${kv([['Moving day',fd(q.date)+', '+q.arrive],['Quoted price',won(q.total)],...(q.ext?[['Extras paid on the day',won(q.ext)]]:[]),['Deposit',won(q.depAmt)],['Free to cancel','Until '+fd(q.cancelBy)]])}<p class="hint">${q.date!==S.date?`This is one day after the date you picked. `:''}You pay nothing now. ${q.name} will see your unit numbers and phone number, and the other movers will be told you’ve chosen.</p>${btn('book',`Choose ${q.name}`,'pri',i)}${btn('close','Keep comparing','sub')}`)},
+ book(i,b){if(b.getAttribute('aria-disabled'))return;b.setAttribute('aria-disabled','true');b.textContent='Confirming…';setTimeout(()=>{if(!dlg.open)return;S.chosen=i;save();go('booked')},900)},
+ ask(i){const q=quoteOf(i);open(`Ask ${q.name}`,`<form data-form="ask" data-id="${i}"><label class="lab" for="askt">Your question</label><textarea class="in" id="askt" maxlength="500" aria-describedby="aske" placeholder="Can you store two boxes overnight?"></textarea><p class="err" id="aske"></p><button class="btn pri">Send question</button></form>`);$('#askt').focus()},
+ askreset(){confirmD('Start over?','This clears everything you’ve entered, including photos.','reset','Clear and start over','danger','Keep my answers')},
+ reset(){S=fresh();save();E={};route='x';dlg.close();go('from')},
+ askcancel(){confirmD('Cancel this request?','Movers will be told, and any quotes you’ve received will be withdrawn. Your answers stay saved as a draft.','cancel','Cancel request','danger','Keep request')},
+ cancel(){unsend();dlg.close();go('review')},
+ askedit(){confirmD('Change your request?','Current quotes will be withdrawn, because movers priced the old details. You’ll get new quotes after you resend.','cancel','Change request','pri','Keep current quotes')},
+ redate(){unsend();S.flex=S.flex==='0'?'1':S.flex;save();go('date');editing=true},
+ askunbook(){const q=quoteOf(S.chosen);confirmD('Cancel this booking?',`${q.name} will be told right away. It’s free until ${fd(q.cancelBy)}. You can still choose one of your other quotes.`,'unbook','Cancel booking','danger','Keep booking')},
+ unbook(){S.chosen=null;save();dlg.close();go('quotes')}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)A[b.dataset.act](b.dataset.arg,b)});
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+ if(d.bind){let v=t.value;
+  if(d.bind==='phone'){let n=v.replace(/\D/g,'').replace(/^82(?=0?1)/,'').replace(/^1/,'01').slice(0,11);
+   const f=n.length<4?n:n.length<8?n.slice(0,3)+'-'+n.slice(3):n.length<11?n.slice(0,3)+'-'+n.slice(3,6)+'-'+n.slice(6):n.slice(0,3)+'-'+n.slice(3,7)+'-'+n.slice(7);
+   if(t.selectionStart===v.length)t.value=v=f;}
+  setP(d.bind,v);if(clearE(d.bind)){$('#'+id(d.bind)+'-e')?.remove();t.closest('.f').classList.remove('bad');t.removeAttribute('aria-invalid')}}
+ if(d.floor){const m=t.value.trim().match(/^(b|-)?([1-9]\d?)$/i);S[d.floor].floor=m&&!(m[1]&&+m[2]>3)?(m[1]?-m[2]:+m[2]):null;save();delete E[d.floor+'.floor'];const raw=t.value,c=t.selectionStart;render();const n=$('#'+t.id);n.value=raw;n.setSelectionRange(c,c)}
+});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+ if(d.radio){setP(d.radio,t.value);clearE(d.radio);if(d.radio.endsWith('.elev')&&t.value!=='yes'){S[d.radio.split('.')[0]].fit='';save()}render()}
+ if(d.apart){S.items[d.apart].apart=t.checked;save()}
+ if('none' in d){S.none=t.checked;delete E.items;save();render()}
+ if(d.check){S[d.check]=t.checked;save()}
+ if(d.cmp){const i=+d.cmp;if(cmp[1-i]===t.value)cmp[1-i]=cmp[i];cmp[i]=t.value;render()}
+ if(t.id==='sort'){sort=t.value;render()}
+ if(t.id==='file'&&t.files.length)addPhotos([...t.files]);
+});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
+ if(f.dataset.form==='own'){const n=$('#own'),v=n.value.trim();if(!v)return n.focus();S.custom.push({id:'c'+Date.now(),name:v,n:1});delete E.items;save();render();$('#own').value='';$('#own').focus();say(v+' added')}
+ if(f.dataset.form==='ask'){const v=$('#askt').value.trim();if(!v){$('#aske').textContent='Write your question first.';return $('#askt').focus()}
+  const i=f.dataset.id;(S.asks[i]=S.asks[i]||[]).push(v);save();dlg.close();render();say('Question sent');const m=app.querySelectorAll('.msg');m[m.length-1].scrollIntoView({block:'center'})}
+});
+document.addEventListener('keydown',e=>{const t=e.target;
+ if(t.classList?.contains('day')){const n={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];if(!n)return;e.preventDefault();const s=addD(t.dataset.arg,n);if(s<minD()||s>maxD())return;if(s.slice(0,7)!==calM){calM=s.slice(0,7);render()}$(`.day[data-arg="${s}"]`).focus()}
+ else if(e.key==='Enter'&&t.matches?.('main input.in[data-bind]')){e.preventDefault();A.next()}
+});
+onRoute();
+</script>
+</body>
+</html>

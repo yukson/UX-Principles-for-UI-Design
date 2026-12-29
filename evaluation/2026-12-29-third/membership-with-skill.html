@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Haru Plus</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --ink:#17261d; --muted:#4f5d55; --leaf:#1c5a38; --leaf-dark:#12402a; --leaf-soft:#e9f3ec;
+  --yuzu:#ffd64a; --line:#d8dfda; --control:#6f7c74; --bad:#a8231b; --bad-soft:#fdeeec; --page:#eef1ec;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font:1rem/1.5 "Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",sans-serif;overflow-wrap:break-word}
+h1,h2,p,ul,ol,dl,dd,fieldset{margin:0;padding:0}
+ul,ol{list-style:none}
+fieldset{border:0;min-width:0}
+h1{font-size:1.75rem;line-height:1.18;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+h1:focus,.status:focus{outline:none}
+h2,legend{font-size:1.125rem;line-height:1.3;font-weight:700;padding:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.small{font-size:.9375rem}
+.stage{max-width:27.5rem;margin:0 auto;background:#fff}
+.app{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+main{flex:1;display:flex;flex-direction:column}
+
+/* top bar */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:3.25rem;padding:.25rem .5rem}
+.bar.yuzu{background:var(--yuzu)}
+.bar p{padding-right:.5rem;font-size:.9375rem}
+.link{display:inline-flex;align-items:center;gap:.375rem;min-height:44px;min-width:44px;padding:.25rem .5rem;border:0;border-radius:.5rem;background:none;color:var(--leaf-dark);font-weight:600;text-decoration:underline;text-underline-offset:.2em;cursor:pointer;text-align:left}
+.link:hover{text-decoration-thickness:2px}
+.bar .link{text-decoration:none;color:var(--ink)}
+.flush{margin:0 -.5rem}
+
+/* step 1 */
+.hero{background:var(--yuzu);padding:.25rem 1rem 1.125rem}
+.hero p{margin-top:.375rem;text-wrap:balance}
+.body{padding:1rem 1rem 1.25rem;display:grid;gap:1.25rem;grid-template-columns:minmax(0,1fr)}
+.perks{display:grid;gap:.75rem}
+.perks li{display:grid;grid-template-columns:1.5rem 1fr;gap:.75rem;align-items:start}
+.perks svg{width:1.5rem;height:1.5rem;color:var(--leaf)}
+.perks b{display:block;line-height:1.35}
+.yours{border-left:4px solid var(--yuzu);padding-left:.75rem}
+.plans{display:grid;gap:.625rem;margin-top:.625rem}
+.opt{display:grid;grid-template-columns:1.375rem minmax(0,1fr);gap:.75rem;align-items:start;padding:.8125rem .875rem;border:1px solid var(--control);border-radius:.75rem;cursor:pointer;background:#fff}
+.opt:hover{background:#f7faf8}
+.opt:has(input:checked){background:var(--leaf-soft);border-color:var(--leaf);box-shadow:inset 0 0 0 1px var(--leaf)}
+.opt:has(input:focus-visible){outline:3px solid var(--leaf);outline-offset:2px}
+.opt input{width:1.375rem;height:1.375rem;margin:.0625rem 0 0;accent-color:var(--leaf);outline:none}
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 .75rem}
+.price{font-weight:700}
+.save{color:var(--leaf-dark);font-weight:700}
+.dock{position:sticky;bottom:0;margin-top:auto;background:#fff;border-top:1px solid var(--line);padding:.75rem 1rem calc(.75rem + env(safe-area-inset-bottom))}
+.dock p{margin-bottom:.5rem}
+@media (max-height:32.5em){.dock{position:static}}
+.btn{display:flex;align-items:center;justify-content:center;gap:.625rem;width:100%;min-height:3.25rem;padding:.625rem 1rem;border:2px solid var(--leaf);border-radius:.75rem;background:var(--leaf);color:#fff;font-weight:700;font-size:1.0625rem;line-height:1.25;cursor:pointer;text-align:center}
+.btn:hover{background:var(--leaf-dark);border-color:var(--leaf-dark)}
+.btn.second{background:#fff;color:var(--leaf-dark)}
+.btn.second:hover{background:var(--leaf-soft)}
+.btn[aria-disabled=true]{cursor:progress}
+.spin{width:1.125rem;height:1.125rem;border:3px solid #ffffff66;border-top-color:#fff;border-radius:50%;animation:s .8s linear infinite}
+@keyframes s{to{transform:rotate(1turn)}}
+
+/* review */
+.review{display:grid;gap:1.5rem;padding:.25rem 1rem 1.5rem;grid-template-columns:minmax(0,1fr)}
+.head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 .5rem}
+.time{margin-top:.5rem}
+.time li{display:grid;grid-template-columns:1rem minmax(0,1fr);gap:.75rem;position:relative;padding-bottom:.875rem}
+.time li:last-child{padding-bottom:0}
+.time li::before{content:"";width:.875rem;height:.875rem;margin-top:.3125rem;border-radius:50%;border:3px solid var(--leaf);background:#fff;z-index:1}
+.time li:first-child::before{background:var(--leaf)}
+.time li:not(:last-child)::after{content:"";position:absolute;left:.375rem;top:.75rem;bottom:-.375rem;width:2px;background:var(--leaf)}
+.time b{display:block}
+.pays{display:grid;gap:.625rem;margin-top:.625rem}
+.card{display:grid;gap:1rem;padding:.25rem 0 0}
+.two{display:flex;flex-wrap:wrap;gap:1rem;align-items:start}
+.two .field{flex:1 1 8.5rem}
+.field label{display:block;font-weight:600;margin-bottom:.25rem}
+.field input{width:100%;min-height:3rem;padding:.5rem .75rem;border:1px solid var(--control);border-radius:.5rem;background:#fff}
+.field input[aria-invalid=true]{border:2px solid var(--bad)}
+.err{color:var(--bad);font-weight:600;font-size:.9375rem;margin-top:.375rem;display:flex;gap:.375rem}
+.err::before,.alert b::before{content:"!";flex:none;display:inline-grid;place-items:center;width:1.25rem;height:1.25rem;margin-top:.0625rem;border-radius:50%;background:var(--bad);color:#fff;font-size:.875rem;font-weight:800;line-height:1}
+.alert{border:1px solid var(--bad);background:var(--bad-soft);border-radius:.75rem;padding:.75rem .875rem}
+.alert b{display:flex;gap:.5rem;color:var(--bad)}
+.check{display:grid;grid-template-columns:1.5rem minmax(0,1fr);gap:.75rem;padding:.25rem 0;min-height:44px;cursor:pointer}
+.check input{width:1.5rem;height:1.5rem;margin:0;accent-color:var(--leaf)}
+details summary{min-height:44px;display:flex;align-items:center;gap:.5rem;cursor:pointer;font-weight:600;color:var(--leaf-dark);text-decoration:underline;text-underline-offset:.2em;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"+";width:1rem;font-weight:800;text-decoration:none;display:inline-block}
+details[open] summary::before{content:"\2212"}
+.terms{display:grid;gap:.5rem;padding:0 0 .5rem 1.5rem;list-style:disc}
+.due{display:flex;justify-content:space-between;font-size:1.25rem;font-weight:800;border-top:1px solid var(--line);padding-top:1rem}
+.join{display:grid;gap:.75rem}
+.facts{border-top:1px solid var(--line)}
+.facts div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 1rem;padding:.75rem 0;border-bottom:1px solid var(--line)}
+.facts dt{color:var(--muted)}
+.facts dd{font-weight:600}
+.status{background:var(--leaf-soft);border-radius:.75rem;padding:.75rem .875rem}
+.stack{display:grid;gap:.75rem}
+.tick{width:3rem;height:3rem;color:var(--ink);background:var(--yuzu);border-radius:50%;padding:.625rem}
+.help{padding:0 1rem 1rem;color:var(--muted);font-size:.9375rem}
+.help a,.panel a{color:var(--leaf-dark);display:inline-flex;min-height:44px;align-items:center;font-weight:600}
+.wait{padding:5rem 1rem;text-align:center;color:var(--muted)}
+.plusrow{background:var(--yuzu);border-radius:.75rem;padding:1rem;display:grid;gap:.75rem}
+
+/* prototype settings, not part of the product */
+.panel{border-top:1px dashed var(--control);padding:1rem;display:none;gap:1rem;background:var(--page)}
+.panel select{width:100%;min-height:44px;margin-top:.25rem;padding:.375rem .5rem;border:1px solid var(--control);border-radius:.5rem;background:#fff}
+.panel label{font-weight:600}
+body[data-screen=home] .panel{display:grid}
+@media (min-width:56rem){
+  body{background:var(--page)}
+  .wrap{display:grid;grid-template-columns:27.5rem 17rem;justify-content:center;gap:2.5rem;align-items:start}
+  .stage{width:27.5rem;margin:0}
+  .panel,body[data-screen=home] .panel{display:grid;border:0;padding:1.5rem 0;position:sticky;top:0}
+}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage"><div class="app" id="app"></div></div>
+  <aside class="panel" aria-label="Prototype settings">
+    <h2>Prototype settings</h2>
+    <p class="small muted">Not part of the product. Changing the customer starts the flow again.</p>
+    <div><label for="who">Customer</label>
+      <select id="who">
+        <option value="regular">Regular, card on file</option>
+        <option value="new">New, no orders or card</option>
+        <option value="expired">Regular, card has expired</option>
+        <option value="used">Has used the free trial</option>
+      </select></div>
+    <div><label for="server">Server response</label>
+      <select id="server">
+        <option value="ok">Everything works</option>
+        <option value="declined">First card is declined</option>
+        <option value="offline">First attempt loses connection</option>
+        <option value="load">Page fails to load once</option>
+      </select></div>
+    <p class="small">Test card: 4111 1111 1111 1111, any future date, any 3 digits.</p>
+    <button class="btn second" id="reset" type="button">Start again</button>
+  </aside>
+</div>
+<div id="live" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const app = $('#app');
+
+/* ---------- Data the store already has, and saved progress ---------- */
+const PLANS = {
+  yearly:  {name: 'Yearly',  price: 84, unit: 'year',  every: 'every year'},
+  monthly: {name: 'Monthly', price: 9,  unit: 'month', every: 'every month'}
+};
+const SAVING = PLANS.monthly.price * 12 - PLANS.yearly.price;
+const TRIAL_DAYS = 30, REMIND_DAYS = 7;
+const USER = {name: 'Mina', email: 'mina.park@example.com'};
+const VISA = {id: 'visa4242', brand: 'Visa', last4: '4242', exp: '08/29'};
+const KEY = 'haru-plus-prototype';
+
+const fresh = (who = 'regular', server = 'ok') => ({
+  who, server, plan: null, pay: who === 'regular' || who === 'used' ? VISA.id : null,
+  cards: who === 'new' ? [] : [who === 'expired' ? {...VISA, exp: '03/26'} : VISA],
+  agreed: null, cardStarted: false, failedOnce: false, declined: null, member: null
+});
+let S;
+const load = () => { try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch { S = fresh(); } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+load();
+// Card details stay in memory only. They are never written to storage.
+let draft = {num: '', exp: '', cvc: ''};
+let busy = false, ready = false;
+
+/* ---------- Helpers ---------- */
+const money = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
+const date = d => new Date(d).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}).replace(/ /g, '\u00a0');
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const addPeriod = (d, plan) => {
+  const x = new Date(d), day = x.getDate();
+  x.setDate(1); x.setMonth(x.getMonth() + (plan === 'yearly' ? 12 : 1));
+  x.setDate(Math.min(day, new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate()));
+  return x;
+};
+const hasTrial = () => S.who !== 'used';
+const firstCharge = () => hasTrial() ? addDays(new Date(), TRIAL_DAYS) : new Date();
+const per = p => `${money(PLANS[p].price)} a ${PLANS[p].unit}`;
+const expired = c => { const [m, y] = c.exp.split('/').map(Number); return new Date(2000 + y, m, 1) <= new Date(); };
+const agreement = () => {
+  const p = PLANS[S.plan];
+  return hasTrial()
+    ? `I agree that Haru charges ${money(p.price)} to this card on ${date(firstCharge())}, then ${money(p.price)} ${p.every} until I cancel.`
+    : `I agree that Haru charges ${money(p.price)} to this card today, then ${money(p.price)} ${p.every} until I cancel.`;
+};
+const say = t => { $('#live').textContent = ''; setTimeout(() => $('#live').textContent = t, 50); };
+const go = h => { if (location.hash === '#' + h) route(); else location.hash = h; };
+const swap = h => { history.replaceState(null, '', '#' + h); route(); };
+const icon = {
+  van: '<path d="M2 6h12v10H2zM14 10h4l4 3v3h-8z"/><circle cx="7" cy="18" r="2"/><circle cx="17.500" cy="18" r="2"/>',
+  tag: '<path d="M3 3h9l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.500"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>',
+  tick: '<path d="M4 12.500l5.500 5.500L20 6.500"/>'
+};
+const svg = (n, c = '') => `<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${c ? 3 : 2}" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${icon[n]}</svg>`;
+const help = `<p class="help">Questions? <a href="mailto:help@haru.example">Email Haru support</a></p>`;
+
+/* ---------- Simulated server ---------- */
+const server = (kind, card) => new Promise((ok, no) => setTimeout(() => {
+  if (S.server === 'offline' && !S.failedOnce) { S.failedOnce = true; save(); return no('offline'); }
+  if (!navigator.onLine) return no('offline');
+  const id = card.brand + card.last4;
+  if (S.server === 'declined' && (!S.declined || S.declined === id)) { S.declined = id; save(); return no('declined'); }
+  ok();
+}, 1500));
+
+/* ---------- Payment picker, shared by joining and changing card ---------- */
+const picker = () => {
+  const usable = S.cards.filter(c => !expired(c));
+  if (S.pay !== 'new' && !usable.some(c => c.id === S.pay)) S.pay = 'new';
+  const old = S.cards.filter(expired);
+  return `<fieldset id="payset"><legend>Payment method</legend>
+    ${old.map(c => `<p class="small" style="margin-top:.375rem">Your ${c.brand} ending ${c.last4} expired in ${c.exp}. Add a card to continue.</p>`).join('')}
+    ${usable.length ? `<div class="pays">
+      ${usable.map(c => `<label class="opt"><input type="radio" name="pay" value="${c.id}" ${S.pay === c.id ? 'checked' : ''}>
+        <span><b>${c.brand} ending ${c.last4}</b><br><span class="small muted">Expires ${c.exp}</span></span></label>`).join('')}
+      <label class="opt"><input type="radio" name="pay" value="new" ${S.pay === 'new' ? 'checked' : ''}><b>Use a different card</b></label>
+    </div>` : ''}
+    <div class="card" id="cardform" ${S.pay === 'new' ? '' : 'hidden'} style="margin-top:.75rem">
+      ${S.cardStarted && !draft.num && !draft.exp && !draft.cvc ? '<p class="small">Card details are not kept when you leave or reload this page, so please enter them again.</p>' : ''}
+      ${field('num', 'Card number', 'cc-number', '', 23)}
+      <div class="two">${field('exp', 'Expiry (MM/YY)', 'cc-exp', '', 9)}${field('cvc', 'Security code', 'cc-csc', '', 4, '3 digits on the back. Amex: 4 on the front')}</div>
+      <p class="small muted">Haru saves this card for your Plus payments.</p>
+    </div></fieldset>`;
+};
+const field = (id, label, ac, cls, max, hint) => `<div class="field"><label for="${id}">${label}</label>
+  <input id="${id}" name="${ac}" class="${cls}" inputmode="numeric" autocomplete="${ac}" maxlength="${max + 6}" value="${draft[id]}" aria-describedby="${hint ? id + '-h ' : ''}${id}-e">
+  ${hint ? `<p class="small muted" id="${id}-h">${hint}</p>` : ''}<p class="err" id="${id}-e" hidden></p></div>`;
+
+const digits = s => s.replace(/\D/g, '');
+const brandOf = n => /^4/.test(n) ? 'Visa' : /^(5[1-5]|2[2-7])/.test(n) ? 'Mastercard' : /^3[47]/.test(n) ? 'Amex' : 'Card';
+const luhn = n => [...n].reverse().reduce((t, c, i) => { let d = +c; if (i % 2) { d *= 2; if (d > 9) d -= 9; } return t + d; }, 0) % 10 === 0;
+const parseExp = s => {
+  const m = s.trim().match(/^(\d{1,2})\s*[\/\-. ]\s*(\d{2}|\d{4})$/) || s.trim().match(/^(\d{2})(\d{2}|\d{4})$/);
+  if (!m || +m[1] < 1 || +m[1] > 12) return null;
+  return m[1].padStart(2, '0') + '/' + m[2].slice(-2);
+};
+const check = {
+  num: v => !v.trim() ? 'Enter your card number' : digits(v).length < 13 || digits(v).length > 19 || !luhn(digits(v)) ? 'Check the card number. It does not match a real card' : '',
+  exp: v => { if (!v.trim()) return 'Enter the expiry date'; const e = parseExp(v); return !e ? 'Enter the expiry date as month and year, like 08/29' : expired({exp: e}) ? 'This card has expired. Use another card' : ''; },
+  cvc: v => { const need = brandOf(digits(draft.num)) === 'Amex' ? 4 : 3; return !v.trim() ? 'Enter the security code' : digits(v).length !== need ? `Security code must be ${need} digits` : ''; }
+};
+const setErr = (id, msg) => {
+  const e = $(`#${id}-e`), i = $('#' + id);
+  e.hidden = !msg; e.textContent = msg;
+  msg ? i.setAttribute('aria-invalid', 'true') : i.removeAttribute('aria-invalid');
+};
+const groupNum = n => brandOf(n) === 'Amex' ? n.replace(/^(\d{4})(\d{1,6})?(\d+)?$/, (_, a, b, c) => [a, b, c].filter(Boolean).join(' ')) : n.replace(/(\d{4})(?=\d)/g, '$1 ');
+
+function wirePicker() {
+  document.querySelectorAll('[name=pay]').forEach(r => r.onchange = () => {
+    S.pay = r.value; save(); clearAlert(); $('#cardform').hidden = r.value !== 'new';
+  });
+  ['num', 'exp', 'cvc'].forEach(id => {
+    const el = $('#' + id);
+    el.oninput = () => {
+      if (id === 'num') {
+        const before = digits(el.value.slice(0, el.selectionStart)).length;
+        const text = groupNum(digits(el.value).slice(0, 19));
+        el.value = text;
+        let pos = 0, seen = 0;
+        while (pos < text.length && seen < before) if (/\d/.test(text[pos++])) seen++;
+        el.setSelectionRange(pos, pos);
+      }
+      draft[id] = el.value;
+      if (!S.cardStarted) { S.cardStarted = true; save(); }
+      setErr(id, ''); clearAlert();
+    };
+  });
+  $('#exp').onblur = e => {
+    if (!e.target.value.trim()) return;
+    const v = parseExp(e.target.value);
+    if (v) e.target.value = draft.exp = v;
+    setErr('exp', check.exp(e.target.value));
+  };
+}
+// Returns the chosen card, or the first field that needs attention.
+function readCard() {
+  if (S.pay !== 'new') return {card: S.cards.find(c => c.id === S.pay)};
+  let bad = null;
+  for (const id of ['num', 'exp', 'cvc']) { const m = check[id](draft[id]); setErr(id, m); if (m && !bad) bad = $('#' + id); }
+  if (bad) return {bad};
+  const n = digits(draft.num), brand = brandOf(n), last4 = n.slice(-4);
+  return {card: {id: brand + last4 + parseExp(draft.exp), brand, last4, exp: parseExp(draft.exp)}};
+}
+const keepCard = c => { S.cards = S.cards.filter(x => !expired(x) && x.id !== c.id).concat(c); S.pay = c.id; S.cardStarted = false; draft = {num: '', exp: '', cvc: ''}; };
+const clearAlert = () => { const a = $('#alert'); if (a) a.innerHTML = ''; };
+const showAlert = (title, text) => { $('#alert').innerHTML = `<div class="alert"><b>${title}</b><p>${text}</p></div>`; $('#alert').scrollIntoView({block: 'nearest'}); };
+
+async function send(btn, card, waiting, ifFail, done) {
+  if (busy) return;
+  busy = true;
+  const label = btn.innerHTML, locked = [$('.bar'), $('#payset'), $('#agreebox')].filter(Boolean);
+  clearAlert();
+  btn.setAttribute('aria-disabled', 'true');
+  btn.innerHTML = `<span class="spin" aria-hidden="true"></span>${waiting}`;
+  locked.forEach(x => x.inert = true);
+  say(waiting);
+  let why = null;
+  try { await server('card', card); } catch (e) { why = e; }
+  busy = false;
+  if (!why) return done();
+  btn.innerHTML = label; btn.removeAttribute('aria-disabled'); locked.forEach(x => x.inert = false);
+  if (!btn.isConnected) return;
+  if (why === 'declined') showAlert(`Your bank declined the ${card.brand} ending ${card.last4}`, `${ifFail} Choose or add another card above, or contact your bank.`);
+  else showAlert('The connection dropped', `${ifFail} Your choices are still here. Check your connection and try again. You will not be charged twice.`);
+}
+
+/* ---------- Screens ---------- */
+const screens = {
+  plan: {title: 'Choose a plan', html() {
+    const t = hasTrial(), regular = S.who !== 'new';
+    return `<header class="bar yuzu"><button class="link" data-go="home">Not now</button><p>Step 1 of 2</p></header>
+    <main><div class="hero"><h1 tabindex="-1">Free grocery delivery with Haru Plus</h1>
+      <p>${t ? `Free for ${TRIAL_DAYS} days, then ` : ''}${per('monthly')} or ${per('yearly')}${t ? '' : '. You have already used your free trial'}.</p></div>
+    <div class="body">
+      <ul class="perks">
+        <li>${svg('van')}<span><b>Free delivery over $25</b><span class="small muted">Usually $4.99 an order</span></span></li>
+        <li>${svg('tag')}<span><b>5% off Haru brand groceries</b><span class="small muted">Taken off in your cart, no code needed</span></span></li>
+        <li>${svg('clock')}<span><b>First pick of same-day slots</b><span class="small muted">They open to you 2 hours early</span></span></li>
+      </ul>
+      ${regular ? '<p class="yours">You paid <b>$34.93</b> for delivery on 7 orders in the last 3 months. With Plus, all 7 would have been free.</p>' : ''}
+      <fieldset id="planset" aria-describedby="plan-e"><legend>Choose your plan</legend>
+        <div class="plans">
+          <label class="opt"><input type="radio" name="plan" value="yearly" ${S.plan === 'yearly' ? 'checked' : ''}><span><span class="row price"><span>Yearly</span><span>${per('yearly')}</span></span>
+            <span class="save">Save ${money(SAVING)} a year.</span> <span class="small muted">Works out at ${money(PLANS.yearly.price / 12)} a month, paid once a year.</span></span></label>
+          <label class="opt"><input type="radio" name="plan" value="monthly" ${S.plan === 'monthly' ? 'checked' : ''}><span><span class="row price"><span>Monthly</span><span>${per('monthly')}</span></span>
+            <span class="small muted">${money(PLANS.monthly.price * 12)} over 12 months, paid month by month.</span></span></label>
+        </div><p class="err" id="plan-e" hidden></p></fieldset>
+      <p class="small muted">Tax included. Renews until you cancel, which takes one tap in your account.</p>
+    </div>${help}
+    <div class="dock"><p class="small num" id="sum" hidden></p><button class="btn" id="next">Continue</button></div></main>`;
+  }, wire() {
+    const sum = () => { const s = $('#sum'); s.hidden = !S.plan; if (S.plan) s.innerHTML = hasTrial() ? `<b>$0 today</b>, then ${per(S.plan)} from ${date(firstCharge())}` : `<b>${money(PLANS[S.plan].price)} today</b>, then ${PLANS[S.plan].every}`; };
+    sum();
+    const err = m => { const e = $('#plan-e'); e.textContent = m; e.hidden = !m; };
+    document.querySelectorAll('[name=plan]').forEach(r => r.onchange = () => { S.plan = r.value; save(); err(''); sum(); });
+    $('#next').onclick = () => {
+      if (S.plan) return go('review');
+      err('Choose a yearly or monthly plan'); say('Choose a yearly or monthly plan');
+      $('[name=plan]').focus(); $('#planset').scrollIntoView({block: 'center'});
+    };
+  }},
+
+  review: {title: 'Review and join', html() {
+    const t = hasTrial(), p = PLANS[S.plan], first = firstCharge();
+    const text = agreement();
+    return `<header class="bar"><button class="link" data-go="plan">&larr; Back</button><p>Step 2 of 2</p></header>
+    <main><form class="review" id="form" novalidate>
+      <h1 tabindex="-1">Review and join</h1>
+      <section><div class="head"><h2>${p.name} plan, ${per(S.plan)}</h2><button type="button" class="link flush" data-go="plan">Change plan</button></div>
+        <ol class="time">
+          ${t ? `<li><span><b>Today: $0</b>Your ${TRIAL_DAYS} free days start</span></li>
+          <li><span><b>${date(addDays(first, -REMIND_DAYS))}</b>Reminder sent to ${USER.email}</span></li>
+          <li><span><b>${date(first)}: ${money(p.price)}</b>First payment, then ${p.every}. Cancel before this date and you pay nothing.</span></li>`
+          : `<li><span><b>Today: ${money(p.price)}</b>Your membership starts</span></li>
+          <li><span><b>${date(addPeriod(first, S.plan))}: ${money(p.price)}</b>Next payment, then ${p.every} until you cancel</span></li>`}
+        </ol></section>
+      ${picker()}
+      <div class="join">
+        <p class="due num"><span>Due today</span><span>${t ? '$0' : money(p.price)}</span></p>
+        <div id="agreebox"><label class="check"><input type="checkbox" id="agree" aria-describedby="agree-e" ${S.agreed === text ? 'checked' : ''}><span id="agree-t">${text}</span></label>
+          <p class="err" id="agree-e" hidden></p></div>
+        <div><details><summary>Membership terms</summary><ul class="terms small">
+          <li>Cancel in your account at any time. Plus stays on until the free or paid period ends.</li>
+          <li>Payments already made are not refunded for unused time.</li>
+          <li>We ask for your agreement before any price increase.</li>
+          <li>One free trial for each customer.</li>
+        </ul></details><p class="small muted">Joining means you accept these terms.</p></div>
+        <div id="alert" role="alert"></div>
+        <button class="btn" id="submit">${t ? 'Start free trial' : `Join and pay ${money(p.price)}`}</button>
+      </div>
+    </form>${help}</main>`;
+  }, wire() {
+    wirePicker();
+    const box = $('#agree');
+    box.onchange = () => { S.agreed = box.checked ? $('#agree-t').textContent : null; save(); setErr('agree', ''); };
+    $('#form').onsubmit = e => {
+      e.preventDefault();
+      if (busy) return;
+      // The dates move if the page was left open past midnight, so ask again rather than change them silently.
+      if ($('#agree-t').textContent !== agreement()) {
+        S.agreed = null; save(); route();
+        return showAlert('The payment date has changed', 'A new day started while this page was open. Check the dates above and agree again.');
+      }
+      const {card, bad} = readCard();
+      setErr('agree', box.checked ? '' : 'Tick the box to agree to the payment');
+      const stop = bad || (!box.checked && box);
+      if (stop) return stop.focus();
+      send($('#submit'), card, hasTrial() ? 'Starting your trial…' : 'Taking payment…', 'You have not joined yet.', () => {
+        keepCard(card);
+        const now = new Date(), t = hasTrial();
+        S.member = {plan: S.plan, trial: t, next: (t ? firstCharge() : addPeriod(now, S.plan)).toISOString(), paid: t ? 0 : PLANS[S.plan].price, card, cancelled: false};
+        S.agreed = null; save(); swap('done');
+      });
+    };
+  }},
+
+  done: {title: 'You have joined', html() {
+    const m = S.member, p = PLANS[m.plan];
+    return `<main><div class="review" style="padding-top:2rem">
+      <div class="stack">${svg('tick', 'tick')}<h1 tabindex="-1">Welcome to Haru Plus, ${USER.name}</h1>
+      <p>Free delivery is on for your next order over $25. We sent a confirmation to ${USER.email}.</p></div>
+      ${facts(m)}
+      <div class="stack"><button class="btn" data-go="home">Start shopping</button><button class="btn second" data-go="manage">Manage membership</button></div>
+      </div>${help}</main>`;
+  }},
+
+  manage: {title: 'Your membership', html(msg) {
+    const m = S.member, other = m.plan === 'yearly' ? 'monthly' : 'yearly', o = PLANS[other];
+    return `<header class="bar"><button class="link" data-go="home">&larr; Haru home</button></header>
+    <main><div class="review"><h1 tabindex="-1">Your Haru Plus membership</h1>
+      ${m.cancelled ? `<div class="stack"><p class="status" tabindex="-1"><b>Membership cancelled.</b> Plus stays on until ${date(m.next)} and you will not be charged again.</p>
+        <button class="btn" id="undo">Keep my membership</button>
+        <p class="small muted">Keeping it means ${money(PLANS[m.plan].price)} is charged on ${date(m.next)}, then ${PLANS[m.plan].every}.</p></div>`
+      : `${msg ? `<p class="status" tabindex="-1">${msg}</p>` : ''}${facts(m)}
+      <div class="stack">
+        <button class="btn second" data-go="card">Change card</button>
+        <div><button class="btn second" id="switch">Switch to ${per(other)}</button>
+        <p class="small muted" style="margin-top:.375rem">The new price starts on ${date(m.next)}. Nothing to pay today.</p></div>
+        <div><button class="btn second" id="cancel">Cancel membership</button>
+        <p class="small muted" style="margin-top:.375rem">Plus stays on until ${date(m.next)}. You can change your mind until then.</p></div>
+      </div>`}</div>${help}</main>`;
+  }, wire() {
+    const again = msg => { save(); draw('manage', msg); const s = $('.status'); if (s) s.focus(); };
+    const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
+    on('#cancel', () => { S.member.cancelled = true; again(); });
+    on('#undo', () => { S.member.cancelled = false; again('Your membership continues.'); });
+    on('#switch', () => { S.member.plan = S.member.plan === 'yearly' ? 'monthly' : 'yearly'; again(`You switched to the ${S.member.plan} plan.`); });
+  }},
+
+  card: {title: 'Change card', html() {
+    return `<header class="bar"><button class="link" data-go="manage">&larr; Back</button></header>
+    <main><form class="review" id="form" novalidate><h1 tabindex="-1">Change your card</h1>${picker()}
+      <div class="join"><div id="alert" role="alert"></div><button class="btn" id="submit">Save card</button></div></form>${help}</main>`;
+  }, wire() {
+    wirePicker();
+    $('#form').onsubmit = e => {
+      e.preventDefault();
+      if (busy) return;
+      const {card, bad} = readCard();
+      if (bad) return bad.focus();
+      send($('#submit'), card, 'Checking your card…', `Plus still uses your ${S.member.card.brand} ending ${S.member.card.last4}.`, () => {
+        keepCard(card); S.member.card = card; save();
+        history.replaceState(null, '', '#manage'); draw('manage', `Plus now uses your ${card.brand} ending ${card.last4}.`); $('.status').focus();
+      });
+    };
+  }},
+
+  // Stand-in for the store, so leaving and coming back can be tried.
+  home: {title: 'Haru', html() {
+    const m = S.member;
+    const [text, label, to] = m
+      ? [m.cancelled ? `Plus is on until ${date(m.next)}, then it ends.` : 'Free delivery on orders over $25 is on.', 'Manage membership', 'manage']
+      : S.plan ? [`You picked the ${S.plan} plan. Nothing has been charged.`, 'Continue joining', 'review']
+      : ['Free delivery on orders over $25.', 'See Haru Plus', 'plan'];
+    return `<main><div class="review" style="padding-top:1.5rem"><h1 tabindex="-1">Haru</h1>
+      <section class="plusrow"><div><h2>Haru Plus</h2><p>${text}</p></div><button class="btn" data-go="${to}">${label}</button>
+      </section><p class="muted">The rest of the store home page is outside this prototype.</p></div></main>`;
+  }}
+};
+const facts = m => `<dl class="facts num">
+  <div><dt>Plan</dt><dd>${PLANS[m.plan].name}, ${per(m.plan)}</dd></div>
+  ${m.trial ? `<div><dt>Free trial</dt><dd>Until ${date(m.next)}</dd></div>` : `<div><dt>Paid</dt><dd>${money(m.paid)}</dd></div>`}
+  <div><dt>${m.trial ? 'First' : 'Next'} payment</dt><dd>${money(PLANS[m.plan].price)} on ${date(m.next)}</dd></div>
+  <div><dt>Card</dt><dd>${m.card.brand} ending ${m.card.last4}</dd></div></dl>`;
+
+/* ---------- Routing: the browser's Back button works, and each step has an address ---------- */
+function draw(name, arg) {
+  document.body.dataset.screen = name;
+  document.title = screens[name].title + (name === 'home' ? '' : ' | Haru Plus');
+  app.innerHTML = screens[name].html(arg);
+  if (screens[name].wire) screens[name].wire();
+  save();
+}
+function route() {
+  let h = location.hash.slice(1) || 'plan';
+  if (!screens[h]) h = 'plan';
+  if (S.member && (h === 'plan' || h === 'review')) h = 'manage';
+  if (!S.member && ['done', 'manage', 'card'].includes(h)) h = 'plan';
+  if (h === 'review' && !S.plan) h = 'plan';
+  if (location.hash !== '#' + h) history.replaceState(null, '', '#' + h);
+  draw(h);
+  scrollTo(0, 0);
+  if (ready) $('h1', app).focus({preventScroll: true});
+}
+app.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+addEventListener('hashchange', () => { if (!$('.wait')) route(); });
+// Joining or changing something in another tab updates this one.
+addEventListener('storage', e => { if (e.key === KEY && !busy) { load(); settings(); if (S.member) route(); } });
+
+function start() {
+  document.body.dataset.screen = 'loading';
+  app.innerHTML = '<main class="wait" role="status">Loading Haru Plus…</main>';
+  setTimeout(() => {
+    if (S.server === 'load' && !S.failedOnce) {
+      S.failedOnce = true; save();
+      app.innerHTML = `<main class="review" style="align-content:start;padding-top:2rem"><h1 tabindex="-1">Haru Plus could not load</h1>
+        <p>Check your connection, then try again.</p><button class="btn" id="retry">Try again</button></main>`;
+      $('#retry').onclick = start; $('h1', app).focus();
+      return;
+    }
+    route(); ready = true;
+  }, 400);
+}
+const settings = () => { $('#who').value = S.who; $('#server').value = S.server; };
+const restart = () => {
+  if (busy) return settings();
+  S = fresh($('#who').value, $('#server').value); draft = {num: '', exp: '', cvc: ''}; save();
+  history.replaceState(null, '', '#plan'); start();
+};
+$('#who').onchange = restart;
+$('#reset').onclick = restart;
+$('#server').onchange = () => { S.server = $('#server').value; S.failedOnce = false; S.declined = null; save(); if (S.server === 'load') start(); };
+settings();
+start();
+})();
+</script>
+</body>
+</html>
