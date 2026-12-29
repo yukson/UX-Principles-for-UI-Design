@@ -8,7 +8,7 @@ Each rule carries an evidence grade, and every source is listed with a note on h
 
 ![Two login screens shown side by side: without the skill, and with it](examples/login/comparison.png)
 
-The same login screen designed without and with these rules. This is an illustration, not a benchmark. See [what changed and why](examples/login/README.md).
+The same login screen designed without and with these rules. This is an illustration, not a benchmark. See [what changed and why](examples/login/README.md). A [Korean version](examples/login/ko/README.md) is also available.
 
 ## What it covers
 
