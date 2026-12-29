@@ -19,6 +19,8 @@ Each rule carries an evidence grade, and every source is listed with a note on h
 Copy the skill folder into your agent's skills directory. For Claude Code:
 
 ```bash
+git clone https://github.com/yukson/UX-Principles-for-UI-Design.git
+cd UX-Principles-for-UI-Design
 mkdir -p ~/.claude/skills
 cp -r skills/ux-principles-for-ui-design ~/.claude/skills/
 ```
@@ -54,3 +56,11 @@ skills/ux-principles-for-ui-design/
 - The skill has not been benchmarked against a baseline.
 
 The guidance is paraphrased. The original publications belong to their respective owners.
+
+## Contributing
+
+Anyone can help improve these principles. Many sources still need a full read, which is a good place to start. See [CONTRIBUTING.md](CONTRIBUTING.md) for accepted sources and how to propose a change.
+
+## License
+
+[MIT](LICENSE). You may use, change, and share this skill, including commercially, as long as you keep the license notice.
