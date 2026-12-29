@@ -16,7 +16,7 @@ Both pages were checked with the same script at 390x844.
 | Check | Without | With |
 |---|---|---|
 | Text items below 4.5:1 contrast | 8 | 0 |
-| Smallest text | 12px | 17px |
+| Smallest text | 12px | 16px |
 | Targets smaller than 44px in either direction | 3 | 0 |
 | Password kept after a failed login | No | Yes |
 

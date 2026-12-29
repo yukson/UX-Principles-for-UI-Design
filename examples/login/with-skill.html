@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>담다 로그인 (스킬 적용 후)</title>
+<title>Damda login (with the skill)</title>
 <style>
 :root{--brand:#0b6b4f;--ink:#1c2b25;--muted:#55635d;--line:#7b8984;--error:#b3261e}
 *{box-sizing:border-box;margin:0}
-body{font-family:Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif;font-size:1.0625rem;line-height:1.5;background:#fff;color:var(--ink);min-height:100vh;word-break:keep-all;overflow-wrap:anywhere}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;font-size:1rem;line-height:1.5;background:#fff;color:var(--ink);min-height:100vh;overflow-wrap:anywhere}
 main{max-width:390px;margin:0 auto;padding:16px 24px 32px}
 header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center}
 .logo{font-size:1.5rem;font-weight:800;color:var(--brand)}
@@ -34,7 +34,7 @@ h1{font-size:1.625rem;line-height:1.3;margin:24px 0 20px}
 .main{border:0;background:var(--brand);color:#fff}
 .main[aria-disabled=true]{cursor:progress;background:#2f5a4b}
 .join{text-align:center;margin:8px 0 12px}
-h2{font-size:1.0625rem;border-top:1px solid #dfe5e2;padding-top:20px;margin-bottom:12px}
+h2{font-size:1rem;border-top:1px solid #dfe5e2;padding-top:20px;margin-bottom:12px}
 .alt{display:grid;gap:8px}
 .alt .btn{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;border:1px solid var(--line);color:var(--ink);font-weight:400}
 :focus-visible{outline:3px solid var(--brand);outline-offset:2px}
@@ -43,33 +43,33 @@ h2{font-size:1.0625rem;border-top:1px solid #dfe5e2;padding-top:20px;margin-bott
 </head>
 <body>
 <main>
-  <header><span class="logo">담다</span><a class="tap" href="#">로그인 없이 둘러보기</a></header>
-  <h1>로그인</h1>
+  <header><span class="logo">Damda</span><a class="tap" href="#">Browse without logging in</a></header>
+  <h1>Log in</h1>
   <div class="alert" id="alert" role="alert"></div>
   <form id="f" novalidate>
     <div class="field" id="f-id">
-      <label for="id">이메일</label>
+      <label for="id">Email</label>
       <div class="box"><input id="id" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="e-id"></div>
       <p class="err" id="e-id"></p>
     </div>
     <div class="field" id="f-pw">
-      <label for="pw">비밀번호</label>
+      <label for="pw">Password</label>
       <div class="box"><input id="pw" name="password" type="password" autocomplete="current-password" aria-describedby="e-pw">
-      <button class="show" id="show" type="button" aria-label="비밀번호 보기">보기</button></div>
+      <button class="show" id="show" type="button" aria-label="Show password">Show</button></div>
       <p class="err" id="e-pw"></p>
     </div>
     <div class="row">
-      <label class="keep"><input type="checkbox" name="keep"> 로그인 상태 유지</label>
-      <a class="tap" href="#">비밀번호 재설정</a>
+      <label class="keep"><input type="checkbox" name="keep"> Keep me logged in</label>
+      <a class="tap" href="#">Reset password</a>
     </div>
-    <button class="btn main" id="go">로그인</button>
+    <button class="btn main" id="go">Log in</button>
     <p class="sr" id="status" role="status"></p>
   </form>
-  <p class="join">처음이신가요? <a class="tap" href="#">회원가입</a></p>
-  <h2>비밀번호 없이 로그인</h2>
+  <p class="join">New here? <a class="tap" href="#">Sign up</a></p>
+  <h2>Log in without a password</h2>
   <div class="alt">
-    <button class="btn" type="button"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>휴대폰 번호로 로그인</button>
-    <button class="btn" type="button"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>이메일 링크로 로그인</button>
+    <button class="btn" type="button"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>Log in with phone number</button>
+    <button class="btn" type="button"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>Log in with an email link</button>
   </div>
 </main>
 <script>
@@ -83,20 +83,20 @@ function setError(k,msg){
 }
 function setAlert(msg){$('alert').innerHTML=msg?ICON+'<span>'+msg+'</span>':'';$('alert').classList.toggle('on',!!msg)}
 $('show').onclick=()=>{const s=$('pw').type==='password';$('pw').type=s?'text':'password';
-  $('show').textContent=s?'숨기기':'보기';$('show').setAttribute('aria-label',s?'비밀번호 숨기기':'비밀번호 보기')};
+  $('show').textContent=s?'Hide':'Show';$('show').setAttribute('aria-label',s?'Hide password':'Show password')};
 ['id','pw'].forEach(k=>$(k).addEventListener('input',()=>setError(k,'')));
 let busy=false;
 $('f').addEventListener('submit',e=>{
   e.preventDefault();if(busy)return;
   setAlert('');
   const id=$('id').value.trim();
-  setError('id',!id?'이메일을 입력하세요.':/^\S+@\S+\.\S+$/.test(id)?'':'이메일을 name@example.com 형식으로 입력하세요.');
-  setError('pw',$('pw').value?'':'비밀번호를 입력하세요.');
+  setError('id',!id?'Enter your email.':/^\S+@\S+\.\S+$/.test(id)?'':'Enter your email in the format name@example.com.');
+  setError('pw',$('pw').value?'':'Enter your password.');
   const first=document.querySelector('.bad input');if(first)return first.focus();
-  busy=true;$('go').setAttribute('aria-disabled','true');$('go').textContent='로그인 중…';$('status').textContent='로그인 중입니다.';
-  setTimeout(()=>{busy=false;$('go').removeAttribute('aria-disabled');$('go').textContent='로그인';$('status').textContent='';
+  busy=true;$('go').setAttribute('aria-disabled','true');$('go').textContent='Logging in…';$('status').textContent='Logging in.';
+  setTimeout(()=>{busy=false;$('go').removeAttribute('aria-disabled');$('go').textContent='Log in';$('status').textContent='';
     // The typed values stay in place, and the message does not reveal which one was wrong.
-    setAlert('이메일 또는 비밀번호가 맞지 않습니다. 다시 확인하거나 비밀번호를 재설정하세요.');$('pw').focus();
+    setAlert('The email or password is incorrect. Check them and try again, or reset your password.');$('pw').focus();
   },1200);
 });
 </script>
