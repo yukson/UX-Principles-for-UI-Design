@@ -4,6 +4,12 @@ UX principles to follow when designing UI. An agent skill for designing, buildin
 
 Each rule carries an evidence grade, and every source is listed with a note on how thoroughly it was read.
 
+## Example
+
+![Two login screens shown side by side: without the skill, and with it](examples/login/comparison.png)
+
+The same login screen designed without and with these rules. This is an illustration, not a benchmark. See [what changed and why](examples/login/README.md).
+
 ## What it covers
 
 - Layout, typography, and color, including Korean text
@@ -16,7 +22,13 @@ Each rule carries an evidence grade, and every source is listed with a note on h
 
 ## Install
 
-Copy the skill folder into your agent's skills directory. For Claude Code:
+With the [skills CLI](https://github.com/vercel-labs/skills), for Claude Code, Codex, Cursor, and other agents:
+
+```bash
+npx skills add yukson/UX-Principles-for-UI-Design
+```
+
+Or copy the folder yourself. For Claude Code:
 
 ```bash
 git clone https://github.com/yukson/UX-Principles-for-UI-Design.git
