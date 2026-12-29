@@ -1,9 +1,9 @@
 ---
-name: evidence-based-ui-design
-description: Design, build, and review user interfaces with rules drawn from HCI research, accessibility standards, and government design systems. Use this skill whenever the user asks to create or improve a screen, page, app, form, navigation, dashboard, checkout, onboarding flow, modal, or component; asks for a UX or usability review; or asks why an interface feels confusing, cluttered, or hard to use. Use it for web and mobile, including Korean-language products, even when the user only says "make it look better" or "build me a login page" and never mentions UX.
+name: ux-principles-for-ui-design
+description: UX principles to follow when designing UI. Design, build, and review user interfaces with rules drawn from HCI research, accessibility standards, and government design systems. Use this skill whenever the user asks to create or improve a screen, page, app, form, navigation, dashboard, checkout, onboarding flow, modal, or component; asks for a UX or usability review; or asks why an interface feels confusing, cluttered, or hard to use. Use it for web and mobile, including Korean-language products, even when the user only says "make it look better" or "build me a login page" and never mentions UX.
 ---
 
-# Evidence-Based UI Design
+# UX Principles for UI Design
 
 Make interfaces that people can use, and be honest about how strong the reason for each decision is. Many popular UX "laws" have weak or contested support, so this skill separates what was measured from what is convention.
 

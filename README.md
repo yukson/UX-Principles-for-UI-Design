@@ -1,6 +1,6 @@
-# Evidence-Based UI Design
+# UX Principles for UI Design
 
-An agent skill for designing, building, and reviewing web and mobile interfaces with rules drawn from HCI research, accessibility standards, and government design systems.
+UX principles to follow when designing UI. An agent skill for designing, building, and reviewing web and mobile interfaces, based on HCI research, accessibility standards, and government design systems.
 
 Each rule carries an evidence grade, and every source is listed with a note on how thoroughly it was read.
 
@@ -20,7 +20,7 @@ Copy the skill folder into your agent's skills directory. For Claude Code:
 
 ```bash
 mkdir -p ~/.claude/skills
-cp -r skills/evidence-based-ui-design ~/.claude/skills/
+cp -r skills/ux-principles-for-ui-design ~/.claude/skills/
 ```
 
 Then ask for something like "Design a mobile checkout screen" or "Review the usability of this page".
@@ -28,7 +28,7 @@ Then ask for something like "Design a mobile checkout screen" or "Review the usa
 ## Structure
 
 ```text
-skills/evidence-based-ui-design/
+skills/ux-principles-for-ui-design/
 ├── SKILL.md              Workflow, defaults, core rules, quality gate
 ├── references/           Topic guides, loaded only when needed
 │   ├── conflicts.md      Where sources disagree and how that was settled
