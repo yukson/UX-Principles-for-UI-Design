@@ -11,9 +11,9 @@ Early signs are positive, but this is not proven. AI agents built the same scree
 | Test | Skill preferred | Major problems, without / with |
 |---|---|---|
 | [First edition](evaluation/2026-12-29/README.md) | 1 of 3 | 2 / 3 |
-| [Current approach, new tasks](evaluation/2026-12-29-retest/README.md) | 3 of 3, one narrowly | 4 / 0 |
+| [Revised edition, new tasks](evaluation/2026-12-29-retest/README.md) | 3 of 3, one narrowly | 4 / 0 |
 
-After the first test, the skill was revised to trace the user's work before layout. Both tests are small, used no real users, and cannot rule out chance. The skill also used 17-28% more tokens. On basics such as contrast and labels, AI models did about as well without it.
+After the first test, the skill was revised to trace the user's work before layout. Smaller changes made after the second test, including a page checker and a step for cutting clutter, have not been tested. Both tests are small, used no real users, and cannot rule out chance. The skill also used 17-28% more tokens. On basics such as contrast and labels, AI models did about as well without it.
 
 ## Example
 
@@ -55,11 +55,14 @@ Then ask for something like "Design a mobile checkout screen" or "Review the usa
 
 ```text
 skills/ux-principles-for-ui-design/
-├── SKILL.md              Workflow, defaults, core rules, quality gate
+├── SKILL.md              Workflow, defaults, judgment calls, quality gate
 ├── references/           Topic guides, loaded only when needed
+│   ├── task-flow.md      What the work needs around the screen
 │   ├── conflicts.md      Where sources disagree and how that was settled
 │   └── sources.md        Citations and reading depth
-└── scripts/contrast.py   WCAG contrast calculator (Python 3, no dependencies)
+└── scripts/
+    ├── check_page.py    Measures text size, contrast, targets, labels, and 320px width (needs Playwright)
+    └── contrast.py      WCAG contrast calculator (Python 3, no dependencies)
 ```
 
 ## Evidence grades

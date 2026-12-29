@@ -7,17 +7,19 @@ description: UX principles to follow when designing UI. Design, build, and revie
 
 Make interfaces that let people finish real work, and be honest about how strong the reason for each decision is.
 
-You probably know the basics already: labels, contrast, focus, error text. Do them, but do not spend most of your effort there. In a small blind test, screens made with an earlier edition of this skill passed the basics but lost two of three comparisons on the work itself, for example by asking returning customers for details the product should already have. Put your attention on the task first.
+You probably know the basics already: labels, contrast, focus, error text. Do them, but do not spend most of your effort there. In a small blind test, screens made with an earlier edition of this skill passed the basics but lost two of three comparisons on the work itself, for example by asking returning customers for details the product should already have. Put your attention on the task first, then measure the basics instead of trusting that you got them right.
 
 ## Workflow
 
 1. **Frame the task.** Identify the user, their goal, the platform (web, app, or both), and the content language. State your assumption when a detail is missing; ask only if the answer would change the design.
 2. **Trace the work.** For a new screen or flow, read `references/task-flow.md` and answer its questions before layout: who arrives and what the product already knows, what the next step needs, what survives an interruption, what can be left half done, and what happens with many items.
 3. **Pick one primary action** for each screen. If there seem to be two, split the screen or demote one.
-4. **Read only the other references you need** from the table below.
+4. **Read only the other references you need** from the table below, usually two or three. They mostly confirm what you know, so skip them for familiar parts.
 5. **Design the states** this task can reach: loading, empty, error, partial, success, long text, and small screen.
-6. **Walk through it** as a returning user, as someone who makes mistakes, and as someone interrupted. Then use the quality gate. Check colors with `scripts/contrast.py`.
-7. **Explain key decisions briefly**, with an evidence grade when it matters.
+6. **Cut.** Remove repeated text, rare options, and controls that the common case does not need.
+7. **Walk through it** as a returning user, as someone who makes mistakes, and as someone interrupted.
+8. **Measure it.** Run `scripts/check_page.py` on the rendered page and on its main later states, and fix what it reports. If it cannot run, check sizes and 320px width by hand and use `scripts/contrast.py` for colors. Then go through the quality gate.
+9. **Explain key decisions briefly**, with an evidence grade when it matters.
 
 ## Which reference to read
 
@@ -52,6 +54,7 @@ Use these unless the brand, platform, or user says otherwise.
 | Item | Default | Grade |
 |---|---|---|
 | Body text | 16px minimum; 17px for Korean, line height 1.5-1.6 | B/A |
+| Small text | Captions and metadata 14px or larger; 12px is the floor, only in dense tools | D |
 | Line length | Up to 80 Latin or 40 CJK characters; aim for 30-40 in Korean | B/A |
 | Contrast | Text 4.5:1; large text, components, and icons 3:1 | B |
 | Touch target | 44x44 CSS px; 48dp on Android. Dense mouse-first tools may go smaller, never under 24px | B/C |
@@ -109,10 +112,13 @@ The work:
 - [ ] Choices, input, and selections survive reload, failure, and searching, or the user is told
 - [ ] Nothing typed or selected is silently ignored
 - [ ] Mistakes can be undone or corrected without starting over
+- [ ] What was created can be found, changed, and withdrawn
+- [ ] Nothing on the screen could be removed without hurting the task
 
 The basics:
 
-- [ ] Contrast was calculated, and meaning does not depend on color
+- [ ] `check_page.py` reports no failures, and each warning was fixed or has a reason
+- [ ] Meaning does not depend on color
 - [ ] Everything works by keyboard with visible focus, and gestures have a button alternative
 - [ ] Every field has a visible label, and errors say how to fix the problem
 - [ ] Content works at 320px width and at 200% text size, and motion respects `prefers-reduced-motion`
