@@ -2,7 +2,7 @@
 
 **Result: this test did not show that the skill produced better screens.** The versions made with the skill won one of three comparisons and lost two.
 
-It tested the skill as of commit [`ccb6cb8`](https://github.com/yukson/UX-Principles-for-UI-Design/tree/ccb6cb8/skills). The skill was revised afterwards because of these results, and the revised version has not been tested.
+It tested the skill as of commit [`ccb6cb8`](https://github.com/yukson/UX-Principles-for-UI-Design/tree/ccb6cb8/skills). The skill was revised afterwards because of these results, and [tested again on new tasks](../2026-12-29-retest/README.md).
 
 ## Method
 

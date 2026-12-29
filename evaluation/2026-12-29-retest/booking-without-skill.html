@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f6f4">
+<title>Appointments - Onmaru Clinic</title>
+<!--
+  Front-end prototype. All data is made up and lives in this browser (localStorage).
+  The "server" is the `api` object in the script. To see states that are hard to reach, open:
+    index.html?demo=empty        no appointments yet
+    index.html?demo=slot-taken   someone else takes the time while you confirm
+    index.html?demo=offline      every first request fails, retry works
+    index.html?demo=late         an appointment too close to change online
+    index.html?demo=reset        clear saved data and start again
+-->
+<style>
+:root{
+  --ink:#13251e; --ink-2:#4b5d55; --line:#d5ded9; --field:#7d8e86;
+  --bg:#f3f6f4; --card:#fff;
+  --pine:#14593f; --pine-dark:#0e4430; --mint:#e2f0e9;
+  --sun:#ffc93f; --red:#a8281c; --red-bg:#fdeeec; --amber-bg:#fff4d3;
+  --r:14px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-bottom:150px;background:#e3eae6}
+body{margin:0;color:var(--ink);font:400 1rem/1.5 "Avenir Next",Avenir,"Segoe UI",Roboto,"Noto Sans",sans-serif}
+h1,h2,h3,p,ul,dl,dd,fieldset{margin:0;padding:0;border:0}
+ul{list-style:none}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+a{color:var(--pine)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+h1:focus{outline:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#app{max-width:480px;min-height:100vh;min-height:100dvh;margin:0 auto;background:var(--bg);display:flex;flex-direction:column}
+
+.bar{display:flex;align-items:center;gap:4px;min-height:60px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px}
+.bar .where{flex:1;text-align:center;font-weight:600;font-size:.9375rem;color:var(--ink-2)}
+.icon{width:48px;height:48px;display:grid;place-items:center;background:none;border:0;border-radius:50%}
+.icon:active{background:var(--line)}
+.icon svg,.chev{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.brand{display:flex;align-items:center;gap:10px;padding:0 12px;font-weight:700;font-size:1.1875rem;letter-spacing:-.01em}
+.steps{display:flex;gap:6px;padding:0 20px}
+.steps i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.steps i.on{background:var(--pine)}
+
+main{flex:1;padding:20px 20px 32px}
+h1{font-size:1.75rem;line-height:1.2;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:1.125rem;line-height:1.35;font-weight:700;margin:32px 0 12px}
+.lead{color:var(--ink-2);margin-top:6px}
+.small{font-size:.875rem;color:var(--ink-2)}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;padding:10px 18px;border-radius:var(--r);border:1.5px solid var(--pine);background:var(--card);color:var(--pine);font-weight:600;text-decoration:none;text-align:center}
+.btn.primary{background:var(--pine);color:#fff}
+.btn.primary:active{background:var(--pine-dark)}
+.btn.danger{border-color:var(--red);color:var(--red)}
+.btn.danger.fill{background:var(--red);color:#fff}
+.btn[disabled]{background:#dde4e0;border-color:#dde4e0;color:#53635b;cursor:default}
+.btn+.btn,.pair{margin-top:10px}
+.pair{display:flex;gap:10px}.pair .btn{margin:0}
+.link{background:none;border:0;padding:10px 8px;margin:-10px -8px;min-width:44px;min-height:44px;color:var(--pine);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.foot{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 20px calc(12px + env(safe-area-inset-bottom))}
+.foot p{font-size:.9375rem;margin-bottom:10px}
+
+.next{display:block;width:100%;text-align:left;background:var(--pine);color:#fff;border:0;border-radius:20px;padding:20px;margin-top:12px}
+.next .when{display:block;font-size:1.5rem;font-weight:700;line-height:1.2;letter-spacing:-.01em}
+.next .rel{display:inline-block;background:var(--sun);color:var(--ink);font-weight:600;font-size:.875rem;border-radius:6px;padding:2px 8px;margin-bottom:12px}
+.next .who{display:block;margin-top:8px}
+.next .go{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:12px;border-top:1px solid #ffffff4d;font-weight:600}
+
+.panel{background:var(--card);border-radius:var(--r);padding:16px}
+.list{background:var(--card);border-radius:var(--r);overflow:hidden}
+.list>li+li{border-top:1px solid var(--line)}
+.row{display:flex;gap:14px;align-items:center;padding:14px 16px;width:100%;text-align:left;background:none;border:0;min-height:64px}
+.row:active{background:var(--mint)}
+.row .grow{flex:1;min-width:0}
+.row b{display:block;font-weight:600}
+.face{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--mint);color:var(--pine);font-weight:700}
+.face.any{background:var(--sun);color:var(--ink)}
+.open{display:block;color:var(--pine);font-weight:600;font-size:.9375rem;margin-top:2px}
+.tag{font-size:.8125rem;font-weight:600;background:var(--mint);color:var(--pine);border-radius:6px;padding:2px 8px}
+.tag.off{background:#e8ecea;color:var(--ink-2)}
+.chev{flex:none;width:20px;height:20px;color:var(--ink-2)}
+
+.note{border-radius:var(--r);padding:14px 16px;background:var(--amber-bg);margin-top:16px}
+.note.err{background:var(--red-bg);color:#7a1b12}
+.note b{display:block}
+.note .btn{margin-top:12px}
+.note.plain{background:var(--mint)}
+
+.choice{position:relative;display:block}
+.choice input{position:absolute;opacity:0;width:100%;height:100%;inset:0;margin:0;cursor:pointer}
+.choice span.box{display:flex;flex-direction:column;justify-content:center;min-height:48px;padding:8px 12px;border:1.5px solid var(--field);border-radius:12px;background:var(--card);line-height:1.3}
+.choice input:checked+.box{background:var(--pine);border-color:var(--pine);color:#fff;font-weight:600}
+.choice input:focus-visible+.box{outline:3px solid var(--ink);outline-offset:2px}
+.choice .box small{font-size:.8125rem;font-weight:400}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.times{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.times .box{align-items:center;padding:8px 4px;white-space:nowrap}
+legend,.lab{font-weight:600;padding:0;margin-bottom:10px;display:block}
+.lab{margin:28px 0 6px}
+.lab em,legend em{font-style:normal;font-weight:400;color:var(--ink-2)}
+
+.cal{background:var(--card);border-radius:var(--r);padding:12px 8px;margin-top:20px}
+.cal .month{font-weight:600;padding:0 8px 8px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.names span{text-align:center;font-size:.8125rem;color:var(--ink-2);padding-bottom:4px}
+.day{min-height:52px;padding:4px 0;border:0;border-radius:12px;background:var(--mint);font-weight:700;line-height:1.15;color:var(--pine);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.day small:empty{display:none}
+.day small{font-size:.6875rem;font-weight:500;min-height:1.15em}
+.day:disabled{background:none;color:#66766e;font-weight:400;cursor:default}
+.day[aria-pressed=true]{background:var(--pine);color:#fff}
+.day.out{opacity:.45}
+
+textarea,input[type=tel]{width:100%;border:1.5px solid var(--field);border-radius:12px;padding:12px 14px;background:var(--card);font-size:1rem}
+textarea{min-height:104px;resize:vertical;display:block}
+[aria-invalid=true]{border-color:var(--red)!important}
+.hint{display:flex;justify-content:space-between;gap:12px;font-size:.875rem;color:var(--ink-2);margin-top:6px}
+.error{color:var(--red);font-weight:600;font-size:.9375rem;margin-top:6px}
+.error:empty{display:none}
+.check{display:flex;gap:12px;align-items:center;min-height:48px;margin-top:8px}
+.check input{width:24px;height:24px;flex:none;accent-color:var(--pine)}
+
+.facts{background:var(--card);border-radius:var(--r);margin-top:20px}
+.facts>div{display:flex;gap:12px;align-items:flex-start;padding:14px 16px}
+.facts>div+div{border-top:1px solid var(--line)}
+.facts .grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.facts dt{font-size:.875rem;color:var(--ink-2)}
+.facts dd{font-weight:600}
+.facts dd p{font-weight:400}
+.facts del{display:block;font-weight:400;color:var(--ink-2)}
+.tick{width:52px;height:52px;border-radius:50%;background:var(--sun);display:grid;place-items:center;margin-bottom:14px}
+.tick svg{width:28px;fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.hours{display:grid;grid-template-columns:auto 1fr;gap:4px 20px;margin:0 0 14px}
+
+.sk{background:#dfe7e3;border-radius:var(--r);height:76px;margin-top:12px;animation:p 1.2s ease-in-out infinite alternate}
+@keyframes p{to{opacity:.5}}
+dialog{border:0;padding:24px 20px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:480px;margin:auto auto 0;border-radius:20px 20px 0 0;color:var(--ink)}
+dialog::backdrop{background:#0b1a14a6}
+dialog h2{margin:0 0 8px;font-size:1.375rem}
+dialog .btn{margin-top:10px}
+dialog .panel{background:var(--bg);margin:16px 0}
+#toast{position:fixed;left:50%;translate:-50% 0;bottom:calc(24px + env(safe-area-inset-bottom));width:min(440px,calc(100% - 32px));background:var(--ink);color:#fff;border-radius:12px;padding:14px 16px;z-index:5}
+#flash:not(:empty){margin-bottom:16px}
+#toast:empty{display:none}
+@media (max-width:340px){.times{grid-template-columns:1fr 1fr}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="dlg" aria-labelledby="dlg-t"></dialog>
+<div id="toast" role="status"></div>
+<noscript>This booking page needs JavaScript. To book by phone, call the clinic on 02-555-0142.</noscript>
+<script>
+(() => {
+'use strict';
+/* ---------- Clinic data ---------- */
+const PHONE = '02-555-0142', TEL = 'tel:025550142', ADDRESS = '18 Maru-gil, 2nd floor';
+const CUTOFF_H = 2, WINDOW_DAYS = 28, VISIT_MIN = 20;
+const PATIENTS = [
+  {id:'minji', name:'Minji Seo', sub:'You', child:false},
+  {id:'jun', name:'Jun Seo', sub:'Your son, 6', child:true}
+];
+const DOCTORS = [
+  {id:'han', name:'Dr. Seoyeon Han', ini:'SH', field:'Family medicine', about:'Adults and children', days:[1,2,4,5,6], adult:true, child:true},
+  {id:'park', name:'Dr. Jihoon Park', ini:'JP', field:'Internal medicine', about:'Adults only', days:[1,3,4,5], adult:true, child:false},
+  {id:'lim', name:'Dr. Sora Lim', ini:'SL', field:'Pediatrics', about:'Children under 18', days:[1,2,3,5,6], adult:false, child:true}
+];
+const TYPES = [
+  {id:'new', name:'New symptom', bring:'A list of any medicines being taken.'},
+  {id:'follow', name:'Follow-up', bring:'Any test results or letters since the last visit.'},
+  {id:'check', name:'Check-up', bring:'A list of any medicines being taken.'},
+  {id:'vax', name:'Vaccination', bring:'The vaccination record, if there is one.'},
+  {id:'rx', name:'Prescription renewal', bring:'The current prescription or medicine packet.'},
+  {id:'other', name:'Something else', bring:'Any papers related to the visit.'}
+];
+const HOLIDAYS = ['01-01','03-01','05-05','08-15','10-03','10-09','12-25'];
+const by = (list, id) => list.find(x => x.id === id);
+
+/* ---------- Dates ---------- */
+const p2 = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+const at = (date, time = '00:00') => { const [y, m, d] = date.split('-'), [h, i] = time.split(':'); return new Date(y, m - 1, d, h, i); };
+const plus = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const today = () => plus(new Date(), 0);
+const fmt = (d, o) => new Intl.DateTimeFormat('en-US', o).format(d);
+const fDay = date => fmt(at(date), {weekday:'short', month:'short', day:'numeric'});
+const fLong = date => fmt(at(date), {weekday:'long', month:'long', day:'numeric'});
+const fTime = time => { const [h, m] = time.split(':').map(Number); return `${h % 12 || 12}:${p2(m)} ${h < 12 ? 'AM' : 'PM'}`; };
+const fSlot = s => `${fDay(s.date)}, ${fTime(s.time)}`;
+const rel = date => { const n = Math.round((at(date) - today()) / 864e5); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`; };
+const closed = d => d.getDay() === 0 || HOLIDAYS.includes(iso(d).slice(5));
+
+/* ---------- Storage ---------- */
+const store = (area, key) => ({
+  get(){ try { return JSON.parse(window[area].getItem(key)); } catch { return null; } },
+  set(v){ try { v == null ? window[area].removeItem(key) : window[area].setItem(key, JSON.stringify(v)); } catch {} }
+});
+const demo = new URLSearchParams(location.search).get('demo');
+const dbStore = store('localStorage', 'onmaru.v1' + (demo && demo !== 'reset' ? '.' + demo : ''));
+const draftStore = store('sessionStorage', 'onmaru.draft');
+
+/* ---------- Simulated server ---------- */
+const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ h >>> 13) >>> 0; };
+const api = (() => {
+  let db = demo === 'reset' ? null : dbStore.get();
+  if (demo === 'reset') draftStore.set(null);
+  const save = () => dbStore.set(db), failed = {};
+  let stolen = false;
+  const taken = [];
+  const call = (name, fn, ms = 550) => new Promise((ok, no) => setTimeout(() => {
+    if (navigator.onLine === false || (demo === 'offline' && !failed[name])) { failed[name] = 1; return no({code:'network'}); }
+    try { ok(structuredClone(fn())); } catch (e) { no(e); }
+  }, ms));
+
+  function slotsFor(doc, date, patientId, ignoreId) {
+    const d = at(date);
+    if (closed(d)) return {status:'closed', slots:[]};
+    if (!doc.days.includes(d.getDay())) return {status:'off', slots:[]};
+    const end = d.getDay() === 6 ? 13 : 18, busyDay = hash(doc.id + date) % 9 === 0, slots = [];
+    for (let m = 540; m < end * 60; m += VISIT_MIN) {
+      if (m >= 780 && m < 840) continue; // lunch
+      const time = `${p2(Math.floor(m / 60))}:${p2(m % 60)}`;
+      if (at(date, time) - Date.now() < 36e5) continue;
+      const own = db.appts.some(a => a.status === 'booked' && a.id !== ignoreId && a.date === date && a.time === time && (a.doctorId === doc.id || a.patientId === patientId));
+      const mine = db.appts.some(a => a.id === ignoreId && a.date === date && a.time === time && a.doctorId === doc.id);
+      if (!mine && (busyDay || own || taken.includes(doc.id + date + time) || hash(date + time + doc.id) % 100 < 58)) continue;
+      slots.push({date, time, doctorId:doc.id});
+    }
+    return {status: slots.length ? 'open' : 'full', slots};
+  }
+  const suits = pid => DOCTORS.filter(d => by(PATIENTS, pid).child ? d.child : d.adult);
+  function windowFor(docs, pid, ignore) {
+    const out = {};
+    for (let i = 0; i < WINDOW_DAYS; i++) {
+      const date = iso(plus(today(), i)), all = docs.map(d => slotsFor(d, date, pid, ignore)), seen = {};
+      all.flatMap(a => a.slots).forEach(s => seen[s.time] ??= s);
+      const slots = Object.values(seen).sort((a, b) => a.time < b.time ? -1 : 1);
+      out[date] = {slots, status: slots.length ? 'open' : (all.find(a => a.status === 'full') || all[0]).status};
+    }
+    return out;
+  }
+  const first = win => Object.values(win).flatMap(d => d.slots)[0] || null;
+  const code = () => 'OM-' + (1000 + Math.floor(Math.random() * 9000));
+
+  if (!db) {
+    db = {appts:[], phone:'010-5550-4821'};
+    if (demo !== 'empty') {
+      const base = {phone:db.phone, remind:true, status:'booked'};
+      const s = Object.values(windowFor([by(DOCTORS, 'lim')], 'jun')).slice(3).flatMap(d => d.slots)[0];
+      db.appts.push({...base, id:'OM-4172', patientId:'jun', type:'vax', note:'', ...s});
+      let past = plus(today(), -37); while (closed(past) || ![1,4,5].includes(past.getDay())) past = plus(past, -1);
+      db.appts.push({...base, id:'OM-3058', patientId:'minji', doctorId:'park', type:'check', note:'', date:iso(past), time:'10:20'});
+      if (demo === 'late') { const t = new Date(Date.now() + 5e6); db.appts.push({...base, id:'OM-4090', patientId:'minji', doctorId:'han', type:'follow', note:'', date:iso(t), time:`${p2(t.getHours())}:${p2(Math.floor(t.getMinutes() / 20) * 20)}`}); }
+    }
+    save();
+  }
+  const guard = a => { if (at(a.date, a.time) - Date.now() < CUTOFF_H * 36e5) throw {code:'late'}; };
+  function claim(x, ignore) {
+    const key = x.doctorId + x.date + x.time;
+    if (demo === 'slot-taken' && !stolen) { stolen = true; taken.push(key); }
+    if (!slotsFor(by(DOCTORS, x.doctorId), x.date, x.patientId, ignore).slots.some(s => s.time === x.time)) throw {code:'taken'};
+  }
+  const pick = x => ({patientId:x.patientId, doctorId:x.doctorId, date:x.date, time:x.time, type:x.type, note:x.note, phone:x.phone, remind:x.remind});
+  return {
+    phone: () => db.phone,
+    list: () => call('list', () => db.appts),
+    doctors: (pid, ignore) => call('doctors', () => suits(pid).map(d => ({id:d.id, next:first(windowFor([d], pid, ignore))}))),
+    times: (docId, pid, ignore) => call('times', () => windowFor(docId === 'any' ? suits(pid) : [by(DOCTORS, docId)], pid, ignore)),
+    book: x => call('save', () => { claim(x); const a = {...pick(x), id:code(), status:'booked'}; db.appts.push(a); db.phone = x.phone; save(); return a; }, 1000),
+    change: (id, x) => call('save', () => { const a = by(db.appts, id); if (a.status !== 'booked') throw {code:'gone'}; guard(a); if (a.date !== x.date || a.time !== x.time || a.doctorId !== x.doctorId) claim(x, id); Object.assign(a, pick(x)); db.phone = x.phone; save(); return a; }, 1000),
+    cancel: id => call('cancel', () => { const a = by(db.appts, id); guard(a); a.status = 'canceled'; save(); return a; }, 900)
+  };
+})();
+
+/* ---------- View helpers ---------- */
+const app = document.getElementById('app'), dlg = document.getElementById('dlg'), toastEl = document.getElementById('toast');
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const svg = {
+  back:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+  close:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  chev:'<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
+  tick:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  logo:'<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#14593f"/><path d="M6 15c6-1 8-4 11-7 3 3 5 6 11 7" fill="none" stroke="#ffc93f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 21h16M9 26h16" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>'
+};
+const sk = n => `<div role="status"><span class="sr">Loading</span>${'<div class="sk"></div>'.repeat(n)}</div>`;
+const failBox = (what, act = 'reload') => `<div class="note err" role="alert"><b>${what}</b>Check your connection and try again, or call us on <a href="${TEL}">${PHONE}</a>.<button class="btn" data-act="${act}">Try again</button></div>`;
+let toastT;
+const toast = m => { clearTimeout(toastT); toastEl.textContent = m; toastT = setTimeout(() => toastEl.textContent = '', 6000); };
+const docName = id => id === 'any' ? 'Any doctor' : by(DOCTORS, id).name;
+const canEdit = a => a.status === 'booked' && at(a.date, a.time) - Date.now() >= CUTOFF_H * 36e5;
+const upcoming = a => a.status === 'booked' && at(a.date, a.time) > Date.now();
+
+/* ---------- Draft: the booking or change in progress ---------- */
+let draft = draftStore.get(), saving = false, flash = '';
+const keep = () => draftStore.set(draft);
+const newDraft = (o = {}) => { draft = {mode:'new', patientId:'minji', doctorId:null, slot:null, type:null, note:'', phone:api.phone(), remind:true, ...o}; keep(); };
+const same = (a, b) => ['doctorId','date','time','type','note','phone','remind'].every(k => a[k] === b[k]);
+const payload = () => ({patientId:draft.patientId, type:draft.type, note:draft.note.trim(), phone:draft.phone.trim(), remind:draft.remind, ...draft.slot});
+const dirty = () => draft && (draft.mode === 'change' ? !!draft.slot && !same(payload(), draft.orig) : !!draft.doctorId);
+
+/* ---------- Router ---------- */
+let route = location.hash.slice(1) || '/', depth = history.state?.d || 0, seq = 0;
+function go(path, replace) {
+  if (!replace) depth++;
+  try { history[replace ? 'replaceState' : 'pushState']({d:depth}, '', '#' + path); } catch { depth = 0; }
+  route = path; render();
+}
+addEventListener('popstate', () => { depth = history.state?.d || 0; route = location.hash.slice(1) || '/'; if (dlg.open) dlg.close(); render(); });
+function back() {
+  if (depth > 0) return history.back();
+  const up = {'/book/time':'/book/doctor','/book/reason':'/book/time','/book/review':'/book/reason'}[route];
+  go(up && draft?.mode === 'new' ? up : '/', true);
+}
+function frame({title, body, foot = '', step = 0, bar}) {
+  const flow = step > 0, change = draft?.mode === 'change', editing = flow && !change && draft?.snap;
+  const where = change ? 'Change appointment' : editing ? 'Edit booking' : `Step ${step} of 4`;
+  app.innerHTML = `<header>${bar ?? `<div class="bar"><button class="icon" data-act="back" aria-label="Back">${svg.back}</button>
+    <div class="where">${flow ? where : ''}</div>${flow ? `<button class="icon" data-act="home" aria-label="Close">${svg.close}</button>` : '<span style="width:48px"></span>'}</div>
+    ${flow && !change && !editing ? `<div class="steps" aria-hidden="true">${[1,2,3,4].map(i => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div>` : ''}`}</header>
+    <main><h1 tabindex="-1">${title}</h1><div id="flash"></div>${body}</main>${foot ? `<div class="foot">${foot}</div>` : ''}`;
+  document.title = title + ' - Onmaru Clinic';
+  if (flash) { $('#flash').innerHTML = flash; flash = ''; }
+  scrollTo(0, 0); $('h1').focus({preventScroll:true});
+}
+function render() {
+  seq++; toastEl.textContent = '';
+  const [, a, b] = route.split('/');
+  if (a === 'book') {
+    // System back out of an edit restores what was there before it.
+    if (b === 'review' && draft?.snap) { const s = draft.snap; draft = s; keep(); }
+    if (!draft) return b === 'doctor' ? (newDraft(), doctorView()) : go('/', true);
+    if (b === 'time' && !draft.doctorId) return go('/book/doctor', true);
+    if ((b === 'reason' || b === 'review') && !draft.slot) return go(draft.doctorId ? '/book/time' : '/book/doctor', true);
+    if (b === 'review' && !draft.checked) return go('/book/reason', true);
+    return ({doctor:doctorView, time:timeView, reason:reasonView, review:reviewView}[b] || (() => go('/', true)))();
+  }
+  if (['visit','booked','changed'].includes(a)) return visitView(b, a);
+  homeView();
+}
+
+/* ---------- Home ---------- */
+function clinicInfo() {
+  const n = new Date(), h = n.getHours() + n.getMinutes() / 60, sat = n.getDay() === 6, lunch = !sat && h >= 13 && h < 14;
+  const open = !closed(n) && h >= 9 && h < (sat ? 13 : 18);
+  return `<h2>Onmaru Clinic</h2><div class="panel"><p style="margin-bottom:10px"><b>${open ? lunch ? 'On lunch break until 2:00 PM' : 'Open now' : 'Closed now'}</b></p>
+  <div class="hours small"><span>Mon-Fri</span><span>9:00 AM - 6:00 PM</span><span>Lunch</span><span>1:00 - 2:00 PM</span><span>Saturday</span><span>9:00 AM - 1:00 PM</span><span>Sundays, holidays</span><span>Closed</span></div>
+  <p class="small">${ADDRESS}</p><a class="btn" style="margin-top:14px" href="${TEL}">Call ${PHONE}</a></div>`;
+}
+async function homeView() {
+  const my = seq;
+  const bar = `<div class="bar"><div class="brand">${svg.logo}Onmaru</div></div>`;
+  frame({title:'Your appointments', bar, body:`<div id="appts">${sk(2)}</div><div id="resume"></div>
+    <button class="btn primary" style="margin-top:16px" data-act="new">Book an appointment</button><div id="past"></div>${clinicInfo()}`});
+  if (dirty()) $('#resume').innerHTML = `<div class="note"><b>${draft.mode === 'change' ? 'You have a change you haven\u2019t saved' : 'You have an unfinished booking'}</b>
+    ${docName(draft.slot?.doctorId || draft.doctorId)}${draft.slot ? ', ' + fSlot(draft.slot) + '. This time is not held for you.' : ''}
+    <div class="pair" style="margin-top:12px"><button class="btn" data-act="discard">Discard</button><button class="btn" data-act="resume">Continue</button></div></div>`;
+  else if (draft) { draft = null; keep(); }
+  let all;
+  try { all = await api.list(); } catch { if (my === seq) $('#appts').innerHTML = failBox('We couldn\u2019t load your appointments.'); return; }
+  if (my !== seq) return;
+  const key = a => a.date + a.time;
+  const up = all.filter(upcoming).sort((a, b) => key(a) < key(b) ? -1 : 1), past = all.filter(a => !upcoming(a)).sort((a, b) => key(a) < key(b) ? 1 : -1);
+  $('#appts').innerHTML = up.length ? up.map(a => `<button class="next" data-go="/visit/${a.id}"><span class="rel">${rel(a.date)}</span>
+    <span class="when">${fDay(a.date)}, ${fTime(a.time)}</span><span class="who">${by(PATIENTS, a.patientId).name} with ${docName(a.doctorId)}<br>${by(TYPES, a.type).name}</span>
+    <span class="go">${canEdit(a) ? 'View, change or cancel' : 'View details'} ${svg.chev.replace('class="chev"', 'class="chev" style="color:#fff"')}</span></button>`).join('')
+    : '<p class="lead">Nothing booked right now. Choose a doctor and a time, and it will show up here.</p>';
+  if (past.length) $('#past').innerHTML = `<h2>Past and canceled</h2><ul class="list">${past.slice(0, 6).map(a => `<li><button class="row" data-go="/visit/${a.id}"><span class="grow"><b>${fSlot(a)}</b><span class="small">${by(PATIENTS, a.patientId).name} with ${docName(a.doctorId)}</span></span>${a.status === 'canceled' ? '<span class="tag off">Canceled</span>' : ''}${svg.chev}</button></li>`).join('')}</ul>`;
+}
+
+/* ---------- Step 1: doctor ---------- */
+function doctorView() {
+  frame({step:1, title:'Choose a doctor', body:`${draft.mode === 'change' ? `<p class="lead">For ${by(PATIENTS, draft.patientId).name}. If you switch doctors, you\u2019ll pick a new time next.</p>` :
+    `<fieldset style="margin-top:20px"><legend>Who is the visit for?</legend><div class="two">${PATIENTS.map(p => `<label class="choice"><input type="radio" name="patient" value="${p.id}" ${p.id === draft.patientId ? 'checked' : ''}><span class="box">${p.name}<small>${p.sub}</small></span></label>`).join('')}</div></fieldset>`}
+    <div id="docs" style="margin-top:20px"></div>`});
+  loadDoctors();
+}
+async function loadDoctors() {
+  const my = ++seq, box = $('#docs'); box.innerHTML = sk(3);
+  let list;
+  try { list = await api.doctors(draft.patientId, draft.apptId); } catch { if (my === seq) box.innerHTML = failBox('We couldn\u2019t load the doctors.', 'docs'); return; }
+  if (my !== seq) return;
+  const soon = list.map(d => d.next).filter(Boolean).sort((a, b) => a.date + a.time < b.date + b.time ? -1 : 1)[0];
+  const sel = id => draft.doctorId === id ? '<span class="tag">Selected</span>' : '';
+  box.innerHTML = `<ul class="list">${soon ? `<li><button class="row" data-doc="any"><span class="face any" aria-hidden="true">1st</span><span class="grow"><b>Any doctor</b><span class="small">See the earliest times across the clinic</span><span class="open">Next: ${fSlot(soon)}</span></span>${sel('any')}${svg.chev}</button></li>` : ''}
+    ${list.map(({id, next}) => { const d = by(DOCTORS, id); return `<li><button class="row" data-doc="${id}" ${next ? '' : 'disabled'}><span class="face" aria-hidden="true">${d.ini}</span><span class="grow"><b>${d.name}</b><span class="small">${d.field}. ${d.about}.</span><span class="open">${next ? 'Next: ' + fSlot(next) : `No times in the next ${WINDOW_DAYS / 7} weeks`}</span></span>${sel(id)}${svg.chev}</button></li>`; }).join('')}</ul>`;
+}
+function pickDoctor(id) {
+  if (id !== draft.doctorId) { draft.lastDate = draft.slot?.date; draft.doctorId = id; draft.slot = null; }
+  keep(); go('/book/time');
+}
+
+/* ---------- Step 2: date and time ---------- */
+let times = null, shown = null;
+const backToReview = () => draft.mode === 'change' || draft.snap || draft.checked;
+function timeFoot() {
+  const s = draft.slot;
+  $('.foot').innerHTML = `<p role="status">${s ? `<b>${fSlot(s)}</b> with ${docName(s.doctorId)}` : 'Choose a time to continue.'}</p><button class="btn primary" data-act="time-next" ${s ? '' : 'disabled'}>Continue</button>`;
+}
+async function timeView() {
+  const my = seq, any = draft.doctorId === 'any', doc = by(DOCTORS, draft.doctorId);
+  const names = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  frame({step:2, title:'Pick a date and time', foot:' ', body:`<p class="lead">${any ? 'Times with any doctor. We\u2019ll show who you\u2019ll see.' : `${doc.name} is in on ${doc.days.map(d => names[d]).join(', ')}.`}</p>
+    ${draft.mode === 'change' ? `<div class="note plain">Now booked: <b style="display:inline">${fSlot(draft.orig)}</b>. You keep this time until you save the change.</div>` : ''}<div id="cal">${sk(4)}</div>`});
+  timeFoot();
+  try { times = await api.times(draft.doctorId, draft.patientId, draft.apptId); } catch { if (my === seq) $('#cal').innerHTML = failBox('We couldn\u2019t load the open times.'); return; }
+  if (my !== seq) return;
+  const open = Object.keys(times).filter(d => times[d].slots.length);
+  if (draft.slot && !times[draft.slot.date]?.slots.some(s => s.time === draft.slot.time && s.doctorId === draft.slot.doctorId)) { draft.slot = null; keep(); timeFoot(); }
+  if (!open.length) { $('#cal').innerHTML = `<div class="note"><b>No open times in the next ${WINDOW_DAYS / 7} weeks</b>Choose another doctor, or call us on <a href="${TEL}">${PHONE}</a>. We can tell you if a time opens up.</div>`; return; }
+  const want = draft.slot?.date || draft.lastDate;
+  shown = open.includes(want) ? want : open[0];
+  const t0 = today(), start = plus(t0, -((t0.getDay() + 6) % 7)), last = plus(t0, WINDOW_DAYS - 1);
+  let cells = '';
+  for (let d = start, i = 0; d <= last || i % 7; d = plus(d, 1), i++) {
+    const k = iso(d), t = times[k], first = i === 0 || d.getDate() === 1;
+    const sub = t?.status === 'full' ? 'Full' : first ? fmt(d, {month:'short'}) : k === iso(t0) ? 'Today' : '';
+    const say = !t ? 'not bookable' : t.status === 'open' ? `${t.slots.length} open ${t.slots.length === 1 ? 'time' : 'times'}` : t.status === 'full' ? 'full' : t.status === 'closed' ? 'clinic closed' : 'doctor not in';
+    cells += `<button class="day ${t ? '' : 'out'}" data-day="${k}" ${t?.slots.length ? `aria-pressed="${k === shown}"` : 'disabled'} aria-label="${fLong(k)}, ${say}"><span>${d.getDate()}</span><small>${sub}</small></button>`;
+  }
+  const m = d => fmt(d, {month:'long'});
+  $('#cal').innerHTML = `<div class="cal"><div class="month">${m(t0) === m(last) ? '' : m(t0) + (t0.getFullYear() === last.getFullYear() ? '' : ' ' + t0.getFullYear()) + ' - '}${m(last)} ${last.getFullYear()}</div><div class="week names" aria-hidden="true">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x => `<span>${x}</span>`).join('')}</div><div class="week">${cells}</div></div><div id="slots"></div>`;
+  slotList();
+}
+function slotList() {
+  const all = times[shown].slots, group = (name, list) => list.length ? `<fieldset style="margin-top:20px"><legend>${name}</legend><div class="times">${list.map(s => `<label class="choice"><input type="radio" name="slot" value="${s.time}" ${draft.slot?.date === shown && draft.slot.time === s.time ? 'checked' : ''}><span class="box">${fTime(s.time)}</span></label>`).join('')}</div></fieldset>` : '';
+  $('#slots').innerHTML = `<h2 style="margin-bottom:0" role="status">${fLong(shown)}</h2><p class="small">${all.length} open ${all.length === 1 ? 'time' : 'times'}. Visits take about ${VISIT_MIN} minutes.</p>${group('Morning', all.filter(s => s.time < '12:00'))}${group('Afternoon', all.filter(s => s.time >= '12:00'))}`;
+}
+
+/* ---------- Step 3: reason ---------- */
+const MAX = 300;
+function reasonView() {
+  const you = draft.patientId === 'minji';
+  frame({step:3, title:'What\u2019s the visit for?', body:`<div class="note err"><b>Is this an emergency?</b>For chest pain, trouble breathing, heavy bleeding or fainting, call emergency services now. Don\u2019t wait for an appointment.</div>
+  <form id="f" novalidate><fieldset style="margin-top:24px" aria-describedby="e-type"><legend>Reason for visit</legend><div class="two">${TYPES.map(t => `<label class="choice"><input type="radio" name="type" value="${t.id}" ${t.id === draft.type ? 'checked' : ''}><span class="box">${t.name}</span></label>`).join('')}</div></fieldset><p class="error" id="e-type"></p>
+  <label class="lab" for="note">Anything the doctor should know? <em id="opt"></em></label>
+  <textarea id="note" name="note" maxlength="${MAX}" aria-describedby="h-note e-note">${esc(draft.note)}</textarea>
+  <div class="hint" id="h-note"><span>For example, what ${you ? 'you feel' : 'you\u2019ve noticed'} and when it started. Only clinic staff see this.</span><span id="count"></span></div><p class="error" id="e-note"></p>
+  <label class="lab" for="phone">Mobile number</label><input type="tel" id="phone" name="phone" autocomplete="tel" value="${esc(draft.phone)}" aria-describedby="h-phone e-phone">
+  <div class="hint" id="h-phone">We call or text this number if the doctor\u2019s schedule changes.</div><p class="error" id="e-phone"></p>
+  <label class="check"><input type="checkbox" name="remind" ${draft.remind ? 'checked' : ''}>Text me a reminder the day before</label></form>`,
+  foot:`<button class="btn primary" data-act="reason-next">${backToReview() ? 'Continue' : 'Review appointment'}</button>`});
+  reasonSync();
+}
+function reasonSync() {
+  $('#opt').textContent = draft.type === 'other' ? '' : '(optional)';
+  $('#count').textContent = `${draft.note.length}/${MAX}`;
+}
+function setErr(id, msg) { $('#e-' + id).textContent = msg; const f = $('#' + id); if (f) f.setAttribute('aria-invalid', !!msg); return !msg; }
+function reasonNext() {
+  const digits = draft.phone.replace(/\D/g, '');
+  const ok = [
+    setErr('type', draft.type ? '' : 'Choose a reason for the visit.'),
+    setErr('note', draft.type === 'other' && !draft.note.trim() ? 'Tell us briefly what the visit is about.' : ''),
+    setErr('phone', digits.length >= 9 && digits.length <= 15 && /^[\d\s()+-]+$/.test(draft.phone.trim()) ? '' : 'Enter a phone number we can reach, like 010-5550-4821.')
+  ];
+  const i = ok.indexOf(false);
+  if (i > -1) return $(['input[name=type]', '#note', '#phone'][i]).focus();
+  draft.checked = true; toReview();
+}
+function toReview() { if (draft.snap) delete draft.snap; keep(); go('/book/review'); }
+
+/* ---------- Step 4: review ---------- */
+const reasonHtml = x => `${by(TYPES, x.type).name}${x.note ? `<p>${esc(x.note)}</p>` : ''}`;
+const contactHtml = x => `${esc(x.phone)}<p>${x.remind ? 'Text reminder the day before' : 'No text reminder'}</p>`;
+function reviewView() {
+  const x = payload(), o = draft.orig, ch = draft.mode === 'change';
+  const row = (label, val, step, was) => `<div><div class="grow"><dt>${label}</dt><dd>${was ? `<del><span class="sr">Was </span>${was}</del>` : ''}${val}</dd></div>${step ? `<button class="link" data-edit="${step}" aria-label="Change ${label.toLowerCase()}">Change</button>` : ''}</div>`;
+  const moved = ch && (o.date !== x.date || o.time !== x.time);
+  frame({step:4, title: ch ? 'What would you like to change?' : 'Check and confirm', body:`${ch ? '<p class="lead">Your current appointment stays as it is until you save.</p>' : ''}
+  <dl class="facts">${row('Date and time', fSlot(x), 'time', moved && fSlot(o))}${row('Doctor', docName(x.doctorId), 'doctor', ch && o.doctorId !== x.doctorId && docName(o.doctorId))}
+  ${row('Patient', by(PATIENTS, x.patientId).name, ch ? '' : 'doctor')}${row('Reason', reasonHtml(x), 'reason', ch && o.type !== x.type && by(TYPES, o.type).name)}${row('Contact', contactHtml(x), 'reason', ch && o.phone !== x.phone && esc(o.phone))}</dl>
+  <p class="small" style="margin-top:16px">You can change or cancel online until ${CUTOFF_H} hours before the visit. After that, please call us. You pay at the front desk after the visit.</p><div id="fail"></div>`,
+  foot:' '});
+  reviewFoot();
+}
+function reviewFoot() {
+  const ch = draft.mode === 'change', idle = ch && !dirty();
+  $('.foot').innerHTML = `${idle ? '<p>Nothing changed yet.</p>' : ''}<button class="btn primary" data-act="confirm" ${idle || saving ? 'disabled' : ''}>${saving ? ch ? 'Saving\u2026' : 'Booking\u2026' : ch ? 'Save changes' : 'Confirm appointment'}</button>`;
+}
+function edit(step) {
+  draft.snap = structuredClone(draft); keep(); go('/book/' + step);
+}
+async function confirm() {
+  if (saving) return;
+  const x = payload(), {mode, apptId} = draft, here = () => route === '/book/review';
+  saving = true; $('#fail').innerHTML = ''; reviewFoot();
+  app.querySelectorAll('header button,[data-edit]').forEach(b => b.disabled = true);
+  try {
+    const a = await (mode === 'change' ? api.change(apptId, x) : api.book(x));
+    saving = false; draft = null; keep();
+    if (route.startsWith('/book')) go(`/${mode === 'change' ? 'changed' : 'booked'}/${a.id}`, true);
+    else { render(); toast(mode === 'change' ? 'Your appointment was changed.' : `Your appointment is booked for ${fSlot(a)}.`); }
+  } catch (e) {
+    saving = false;
+    if (!here()) return toast(mode === 'change' ? 'Your change was not saved.' : 'Your appointment was not booked.');
+    if (e.code === 'taken') {
+      flash = `<div class="note err" role="alert"><b>${fSlot(x)} was just taken</b>${mode === 'change' ? 'Your original appointment is still booked.' : 'Nothing has been booked yet.'} Pick another time. Your other details are saved.</div>`;
+      draft.lastDate = x.date; draft.slot = null; keep(); return go('/book/time');
+    }
+    app.querySelectorAll('header button,[data-edit]').forEach(b => b.disabled = false);
+    reviewFoot();
+    $('#fail').innerHTML = `<div class="note err" role="alert">${e.code === 'late' ? `<b>It\u2019s too late to change this online</b>Please call us on <a href="${TEL}">${PHONE}</a>.` : e.code === 'gone' ? '<b>This appointment was already canceled</b>You can book a new one from the home screen.' : `<b>${mode === 'change' ? 'Your change wasn\u2019t saved' : 'Your appointment isn\u2019t booked yet'}</b>We couldn\u2019t reach the clinic. Check your connection and try again. Your details are still here.`}</div>`;
+    $('#fail').scrollIntoView({block:'center'});
+  }
+}
+
+/* ---------- Appointment details ---------- */
+let current = null;
+async function visitView(id, kind) {
+  const my = seq;
+  frame({title:'Appointment', body:sk(3)});
+  let a;
+  try { a = by(await api.list(), id); } catch { if (my === seq) $('main').insertAdjacentHTML('beforeend', failBox('We couldn\u2019t load this appointment.')), $('main .sk').parentNode.remove(); return; }
+  if (my !== seq) return;
+  if (!a) { frame({title:'Appointment not found', body:'<p class="lead">It may have been removed from this device.</p><button class="btn primary" style="margin-top:20px" data-act="home">See your appointments</button>'}); return; }
+  current = a;
+  const fresh = kind !== 'visit', live = upcoming(a), p = by(PATIENTS, a.patientId);
+  const title = kind === 'booked' ? 'You\u2019re booked' : kind === 'changed' ? 'Appointment changed' : a.status === 'canceled' ? 'Canceled appointment' : live ? `${fDay(a.date)}, ${fTime(a.time)}` : 'Past visit';
+  const lead = fresh ? `${p.name} sees ${docName(a.doctorId)} on ${fLong(a.date)} at ${fTime(a.time)}.` : live ? `${rel(a.date)}. ${p.name} with ${docName(a.doctorId)}.` : '';
+  const f = (k, v) => `<div><div class="grow"><dt>${k}</dt><dd>${v}</dd></div></div>`;
+  frame({title, bar: fresh ? `<div class="bar"><div class="brand">${svg.logo}Onmaru</div></div>` : undefined, body:`<p class="lead">${lead}</p>
+  <dl class="facts">${f('Date and time', fSlot(a))}${f('Doctor', `${docName(a.doctorId)}<p class="small">${by(DOCTORS, a.doctorId).field}</p>`)}${f('Patient', p.name)}${f('Reason', reasonHtml(a))}${live ? f('Contact', contactHtml(a)) + f('Where', `Onmaru Clinic<p>${ADDRESS}</p>`) : ''}${f('Booking number', a.id)}</dl>
+  ${live ? `<div class="note plain"><b>Before you come</b>Arrive 10 minutes early with photo ID${p.child ? ' for the parent or guardian' : ''}. Bring: ${by(TYPES, a.type).bring.replace(/^./, c => c.toLowerCase())}</div>` : ''}
+  <div style="margin-top:24px">${!live ? '<button class="btn primary" data-act="again">Book again</button>' : `${fresh ? '<button class="btn primary" data-act="home">Done</button>' : ''}<button class="btn" data-act="ics">Add to calendar</button>
+  ${canEdit(a) ? '<button class="btn" data-act="change">Change appointment</button><button class="btn danger" data-act="ask-cancel">Cancel appointment</button>' : `<div class="note"><b>Need to change or cancel?</b>It\u2019s less than ${CUTOFF_H} hours before the visit, so please call us.<a class="btn" href="${TEL}">Call ${PHONE}</a></div>`}`}</div>`});
+  if (fresh) $('h1').insertAdjacentHTML('beforebegin', `<div class="tick">${svg.tick}</div>`);
+}
+function askCancel() {
+  const a = current;
+  dlg.innerHTML = `<h2 id="dlg-t">Cancel this appointment?</h2><p>The time will be offered to someone else. If you want it back, you\u2019ll need to book again.</p>
+  <div class="panel"><b>${fSlot(a)}</b><br>${by(PATIENTS, a.patientId).name} with ${docName(a.doctorId)}</div><div id="dfail"></div>
+  <button class="btn" data-act="keep" autofocus>Keep appointment</button><button class="btn danger fill" data-act="do-cancel">Yes, cancel it</button>`;
+  dlg.showModal();
+}
+let canceling = false;
+async function doCancel() {
+  if (canceling) return;
+  canceling = true;
+  const b = $('[data-act=do-cancel]'), k = $('[data-act=keep]'); b.disabled = k.disabled = true; b.textContent = 'Canceling\u2026'; $('#dfail').innerHTML = '';
+  try {
+    const a = await api.cancel(current.id);
+    canceling = false; dlg.close();
+    if (draft?.apptId === a.id) { draft = null; keep(); }
+    go('/', true);
+    toast(`Canceled: ${fSlot(a)} with ${docName(a.doctorId)}.`);
+  } catch (e) {
+    canceling = false; b.disabled = k.disabled = false; b.textContent = 'Yes, cancel it';
+    $('#dfail').innerHTML = `<div class="note err" role="alert"><b>Not canceled</b>${e.code === 'late' ? 'It\u2019s now too close to the visit.' : 'We couldn\u2019t reach the clinic. Try again.'} You can also call <a href="${TEL}">${PHONE}</a>.</div>`;
+  }
+}
+dlg.addEventListener('cancel', e => { if (canceling) e.preventDefault(); });
+function ics() {
+  const a = current, s = at(a.date, a.time), e = new Date(+s + VISIT_MIN * 6e4), z = d => d.toISOString().replace(/[-:]|\.\d+/g, '');
+  const text = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Onmaru//Booking//EN','BEGIN:VEVENT',`UID:${a.id}@onmaru.example`,`DTSTAMP:${z(new Date())}`,`DTSTART:${z(s)}`,`DTEND:${z(e)}`,`SUMMARY:Onmaru Clinic - ${docName(a.doctorId)}`,`LOCATION:${ADDRESS.replace(/,/g, '\\,')}`,`DESCRIPTION:Booking ${a.id}. Call ${PHONE} for help.`,'END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([text], {type:'text/calendar'})); l.download = `onmaru-${a.id}.ics`; document.body.append(l); l.click(); l.remove();
+  setTimeout(() => URL.revokeObjectURL(l.href), 1e4);
+  toast('Calendar file ready. Open it to add the visit.');
+}
+
+/* ---------- Events ---------- */
+const acts = {
+  back, home: () => go('/'), reload: render, docs: loadDoctors,
+  new: () => { newDraft(); go('/book/doctor'); },
+  resume: () => go(draft.checked && draft.slot ? '/book/review' : draft.slot ? '/book/reason' : '/book/time'),
+  discard: () => { draft = null; keep(); $('#resume').innerHTML = ''; toast('Discarded.'); $('h1').focus(); },
+  'time-next': () => backToReview() ? toReview() : go('/book/reason'),
+  'reason-next': reasonNext, confirm, ics, 'ask-cancel': askCancel, 'do-cancel': doCancel, keep: () => dlg.close(),
+  change: () => { const a = current; newDraft({mode:'change', checked:true, apptId:a.id, orig:a, patientId:a.patientId, doctorId:a.doctorId, slot:{date:a.date, time:a.time, doctorId:a.doctorId}, type:a.type, note:a.note, phone:a.phone, remind:a.remind}); go('/book/review'); },
+  again: () => { const a = current; newDraft({patientId:a.patientId, doctorId:a.doctorId, type:a.type, note:a.status === 'canceled' ? a.note : ''}); go('/book/time'); }
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const d = b.dataset;
+  if (d.act) acts[d.act]();
+  else if (d.go) go(d.go);
+  else if (d.doc) pickDoctor(d.doc);
+  else if (d.edit) edit(d.edit);
+  else if (d.day) { shown = d.day; app.querySelectorAll('.day[aria-pressed]').forEach(x => x.setAttribute('aria-pressed', x === b)); slotList(); if ($('#slots').getBoundingClientRect().top > innerHeight - 380) $('#slots').scrollIntoView({block:'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); }
+});
+app.addEventListener('input', e => {
+  const t = e.target;
+  if (t.name === 'patient') { draft.patientId = t.value; draft.doctorId = null; draft.slot = null; loadDoctors(); }
+  else if (t.name === 'slot') { draft.slot = times[shown].slots.find(s => s.time === t.value); $('#flash').innerHTML = ''; timeFoot(); }
+  else if (t.name === 'remind') draft.remind = t.checked;
+  else if (['type','note','phone'].includes(t.name)) { draft[t.name] = t.value; draft.checked = false; setErr(t.name, ''); if (t.name === 'type') setErr('note', ''); reasonSync(); }
+  keep();
+});
+app.addEventListener('submit', e => { e.preventDefault(); reasonNext(); });
+render();
+})();
+</script>
+</body>
+</html>

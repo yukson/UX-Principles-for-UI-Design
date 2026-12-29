@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>New listing · Dasi</title>
+<!-- Prototype notes: upload, save and publish are simulated in the browser.
+     Wide windows show a prototype panel (sample item, forced failures) beside the screen.
+     On a phone, open index.html#sample to start with a filled-in item. -->
+<style>
+:root{
+  color-scheme:light;
+  --ink:#14211d; --muted:#55645e; --line:#dce3e0; --edge:#7d8c86;
+  --bg:#fff; --tint:#f1f5f3; --brand:#0a5c48; --brand-press:#074636; --brand-tint:#e2f1eb;
+  --err:#b3261e; --err-tint:#fdeeec; --warn:#7a4a00; --warn-tint:#fdf3dd;
+  --r:12px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-padding:80px 0 150px;-webkit-text-size-adjust:100%}
+body{margin:0;background:#e6ecea;color:var(--ink);font:16px/1.45 "Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+h1,h2,p,fieldset,ul{margin:0;padding:0;border:0}
+ul{list-style:none}
+:focus-visible{outline:3px solid #2b7fff;outline-offset:2px}
+.app{max-width:440px;min-height:100vh;min-height:100dvh;margin:auto;background:var(--bg);display:flex;flex-direction:column}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+header{position:sticky;top:0;z-index:5;background:var(--bg);display:grid;grid-template-columns:48px 1fr auto;align-items:center;min-height:56px;padding:env(safe-area-inset-top) 16px 0 4px;border-bottom:1px solid var(--line)}
+header h1{font-size:18px;font-weight:650}
+#saveState{font-size:14px;color:var(--muted)}
+.icon{width:48px;height:48px;border:0;background:none;display:grid;place-items:center;border-radius:50%}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+main{flex:1;padding:20px 16px 32px}
+.group{margin-bottom:28px}
+.label{display:flex;justify-content:space-between;align-items:baseline;font-weight:650;margin-bottom:6px;width:100%;padding:0}
+.label .count{font-weight:400;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.help{font-size:14px;color:var(--muted);margin-top:6px}
+.err{display:flex;gap:6px;font-size:14px;color:var(--err);margin-top:6px;font-weight:550}
+.err:empty{display:none}
+.err::before{content:"!";flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;background:var(--err);color:#fff;font-size:12px;line-height:18px;text-align:center;font-weight:700}
+.warn{font-size:14px;color:var(--warn);background:var(--warn-tint);padding:10px 12px;border-radius:var(--r);margin-top:8px}
+.field{width:100%;min-height:50px;padding:12px 14px;border:1px solid var(--edge);border-radius:var(--r);background:#fff}
+textarea.field{min-height:132px;resize:vertical;display:block}
+[aria-invalid=true],.bad .opts{border-color:var(--err)!important;box-shadow:inset 0 0 0 1px var(--err)}
+.pick{display:flex;justify-content:space-between;align-items:center;text-align:left}
+.pick.empty span{color:var(--muted)}
+
+/* photos */
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#grid li{position:relative;aspect-ratio:1}
+#grid li.cover{grid-column:span 2;grid-row:span 2}
+#grid.none{display:block}
+#grid.none li{aspect-ratio:auto;height:152px}
+.ph,.add{width:100%;height:100%;border-radius:var(--r);padding:0;overflow:hidden;position:relative;display:block}
+.ph{border:0;background:var(--tint)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph.up img,.ph.fail img{opacity:.35}
+.add{border:1.5px dashed var(--brand);background:var(--brand-tint);color:var(--brand);font-weight:650;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:14px}
+.none .add{font-size:16px}
+.tag{position:absolute;left:8px;bottom:8px;background:var(--ink);color:#fff;font-size:13px;font-weight:600;padding:2px 8px;border-radius:6px}
+.bar{position:absolute;left:10%;right:10%;top:calc(50% - 3px);height:6px;border-radius:3px;background:#fff;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--brand);transform-origin:left;transition:transform .2s}
+.failmsg{position:absolute;inset:0;display:grid;place-content:center;color:var(--err);font-size:14px;font-weight:700}
+li.over .ph{outline:3px solid var(--brand);outline-offset:2px}
+
+/* options */
+.opts{border:1px solid var(--edge);border-radius:var(--r);overflow:hidden}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;min-height:48px;cursor:pointer;position:relative}
+.opts>.opt+.opt{border-top:1px solid var(--line)}
+.opt input,.check input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--brand)}
+.opt:has(input:checked){background:var(--brand-tint)}
+.opt:has(:focus-visible){outline:3px solid #2b7fff;outline-offset:-3px}
+.opt input:focus-visible{outline:none}
+.opt b{display:block;font-weight:600;line-height:22px}
+.opt small{font-size:14px;color:var(--muted)}
+.opt .end{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600;line-height:22px}
+.check{display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer}
+.sub{padding:14px;border-top:1px solid var(--line);display:grid;gap:18px}
+.way+.way{border-top:1px solid var(--edge)}
+.way>.opt{padding-block:14px}
+.suggest{margin-top:8px;min-height:44px;border:1px solid var(--brand);color:var(--brand);background:#fff;border-radius:22px;padding:8px 16px;font-weight:600;font-size:15px}
+.price{position:relative;max-width:220px}
+.price span{position:absolute;left:14px;top:0;line-height:58px;font-size:24px;font-weight:650}
+.price input{padding-left:36px;height:58px;font-size:24px;font-weight:650;font-variant-numeric:tabular-nums}
+.price input:disabled{background:var(--tint);color:var(--muted)}
+
+.notice{display:flex;align-items:center;gap:8px;background:var(--tint);border-radius:var(--r);padding:4px 4px 4px 14px;margin-bottom:20px;font-size:15px}
+.notice span{flex:1;padding:8px 0}
+.link{border:0;background:none;color:var(--brand);font-weight:650;min-height:44px;padding:0 12px;white-space:nowrap}
+#offline{background:var(--warn-tint);color:var(--warn);padding:10px 16px;font-size:14px}
+
+footer{position:sticky;bottom:0;z-index:4;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+#footMsg{color:var(--err);font-size:14px;font-weight:600;margin-bottom:8px}
+#footMsg:empty{display:none}
+.row{display:flex;gap:10px}
+.btn{min-height:50px;border-radius:var(--r);padding:0 18px;font-weight:650;border:1px solid var(--edge);background:#fff;width:100%}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.pri:active{background:var(--brand-press)}
+.btn.del{color:var(--err)}
+.btn[aria-disabled=true]{opacity:.75;cursor:progress}
+.btn:disabled{opacity:.45;cursor:default}
+footer .btn:first-child{width:auto}
+.spin{display:inline-block;width:18px;height:18px;border:2.5px solid #ffffff66;border-top-color:#fff;border-radius:50%;vertical-align:-3px;margin-right:10px;animation:s .8s linear infinite}
+@keyframes s{to{transform:rotate(1turn)}}
+
+dialog{border:0;padding:0;width:100%;max-width:440px;margin:auto auto 0;max-height:88vh;max-height:88dvh;border-radius:20px 20px 0 0;color:inherit;background:#fff;overflow:auto;overscroll-behavior:contain}
+dialog[open]{animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+dialog::backdrop{background:#0b1a1599}
+.dh{position:sticky;top:0;z-index:2;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:8px 4px 4px 16px}
+.dh h2{font-size:18px;font-weight:650}
+.db{padding:4px 16px calc(20px + env(safe-area-inset-bottom));display:grid;gap:10px}
+#catList button{width:100%;border:0;border-top:1px solid var(--line);background:none;text-align:left;min-height:60px;padding:8px 16px;display:flex;align-items:center;justify-content:space-between}
+#catList button:focus-visible{outline-offset:-3px}
+#catList b{font-weight:600;display:block}#catList small{color:var(--muted);font-size:14px}
+#catList svg{color:var(--brand)}
+#phImg{width:100%;height:min(300px,36vh);object-fit:contain;background:var(--tint);border-radius:var(--r)}
+
+#gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:var(--tint)}
+#gal img{flex:0 0 100%;width:100%;aspect-ratio:1/.85;object-fit:cover;scroll-snap-align:start}
+#gal p{padding:64px 16px;width:100%;text-align:center;color:var(--muted)}
+.pv{padding:16px 16px 28px;display:grid;gap:14px}
+.pv h2{font-size:21px;line-height:1.3;overflow-wrap:anywhere}
+.pv .p{font-size:24px;font-weight:700}
+.pv .d{white-space:pre-wrap;overflow-wrap:anywhere}
+.pv dl{margin:0;border-top:1px solid var(--line)}
+.pv dl div{display:flex;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.pv dt{color:var(--muted);flex:0 0 92px}.pv dd{margin:0;overflow-wrap:anywhere;min-width:0}
+.muted{color:var(--muted)}
+
+.view{padding:32px 16px;display:grid;gap:14px;align-content:start}
+.view h2{font-size:26px;line-height:1.2;font-weight:700}
+.view h2:focus{outline:none}
+.card{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:var(--r);padding:12px;margin:8px 0}
+.card img,.card .noimg{width:76px;height:76px;border-radius:8px;object-fit:cover;background:var(--tint);flex:none}
+.card div{min-width:0}.card b{display:block;overflow-wrap:anywhere}
+#toast{position:fixed;left:0;right:0;bottom:calc(92px + env(safe-area-inset-bottom));z-index:9;display:flex;justify-content:center;padding:0 16px;pointer-events:none}
+#toast>div{pointer-events:auto;background:var(--ink);color:#fff;border-radius:var(--r);padding:4px 6px 4px 16px;display:flex;align-items:center;min-height:48px;max-width:408px;font-size:15px}
+#toast span{padding:8px 10px 8px 0}#toast .link{color:#9be5cb}
+
+#proto{display:none}
+@media(min-width:1020px){
+  #proto{display:grid;gap:10px;position:fixed;top:24px;left:calc(50% + 250px);width:230px;font-size:14px}
+  #proto h2{font-size:14px}#proto .btn{min-height:44px}
+  #proto .check{min-height:36px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:.01ms!important;animation-iteration-count:1!important}.spin{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <button class="icon" id="close" type="button" aria-label="Close"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h1 id="screenTitle">New listing</h1>
+    <span id="saveState" role="status"></span>
+  </header>
+  <div id="offline" role="status" hidden>You're offline. You can keep editing and publish once you're back online.</div>
+
+  <main id="formView">
+    <div class="notice" id="restored" hidden><span>We kept your unfinished draft.</span><button class="link" type="button" id="startOver">Start over</button></div>
+    <form id="form" novalidate autocomplete="off">
+      <fieldset class="group" id="g-photos" aria-describedby="h-photos e-photos">
+        <legend class="label"><span>Photos</span><span class="count" id="phCount">0 of 10</span></legend>
+        <ul id="grid"></ul>
+        <input type="file" id="file" accept="image/*" multiple hidden>
+        <p class="help" id="h-photos"></p><p class="err" id="e-photos"></p>
+      </fieldset>
+
+      <div class="group" id="g-title">
+        <label class="label" for="title"><span>Title</span><span class="count" id="c-title"></span></label>
+        <input class="field" id="title" maxlength="60" autocapitalize="sentences" aria-describedby="h-title e-title">
+        <p class="help" id="h-title">Brand, model and size help buyers find it.</p><p class="err" id="e-title"></p>
+      </div>
+
+      <div class="group" id="g-category">
+        <span class="label" id="l-cat">Category</span>
+        <button class="field pick empty" type="button" id="category" aria-haspopup="dialog" aria-labelledby="l-cat catVal" aria-describedby="e-category"><span id="catVal">Choose a category</span><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <button class="suggest" type="button" id="suggest" hidden></button>
+        <p class="err" id="e-category"></p>
+      </div>
+
+      <fieldset class="group" id="g-condition" aria-describedby="e-condition">
+        <legend class="label">Condition</legend>
+        <div class="opts" id="condOpts"></div><p class="err" id="e-condition"></p>
+      </fieldset>
+
+      <div class="group" id="g-desc">
+        <label class="label" for="desc"><span>Description</span><span class="count" id="c-desc"></span></label>
+        <textarea class="field" id="desc" maxlength="1000" aria-describedby="h-desc e-desc w-desc"></textarea>
+        <p class="help" id="h-desc">Say how old it is, what's included, and any marks or faults.</p>
+        <p class="err" id="e-desc"></p>
+        <p class="warn" id="w-desc" role="status" hidden>This looks like it includes a phone number or email. Everyone can see your description, so it's safer to share contact details in chat.</p>
+      </div>
+
+      <div class="group" id="g-price">
+        <label class="label" for="price">Price</label>
+        <div class="price"><span aria-hidden="true">$</span><input class="field" id="price" inputmode="decimal" aria-describedby="e-price"></div>
+        <p class="err" id="e-price"></p>
+        <label class="check" style="margin-top:6px"><input type="checkbox" id="free">Give it away for free</label>
+        <label class="check" id="offersRow"><input type="checkbox" id="offers">Let buyers make offers</label>
+      </div>
+
+      <fieldset class="group" id="g-ways" aria-describedby="h-ways e-ways">
+        <legend class="label">Handover</legend>
+        <p class="help" id="h-ways" style="margin:0 0 8px">Choose one or both. The buyer picks from what you offer.</p>
+        <div class="opts">
+          <div class="way">
+            <label class="opt"><input type="checkbox" id="meet"><span><b>Meet in person</b><small>Agree on a time and place in chat</small></span></label>
+            <div class="sub" id="meetSub" hidden>
+              <div id="g-area">
+                <label class="label" for="area">Meeting area</label>
+                <input class="field" id="area" maxlength="60" aria-describedby="h-area e-area">
+                <p class="help" id="h-area">Name a neighborhood or station, not your address. Buyers see this.</p><p class="err" id="e-area"></p>
+              </div>
+            </div>
+          </div>
+          <div class="way">
+            <label class="opt"><input type="checkbox" id="ship"><span><b>Ship it</b><small>Pack it and send it after it sells</small></span></label>
+            <div class="sub" id="shipSub" hidden>
+              <fieldset id="g-size" aria-describedby="e-size"><legend class="label">Package size</legend><div class="opts" id="sizeOpts"></div><p class="err" id="e-size"></p></fieldset>
+              <fieldset><legend class="label">Who pays for shipping?</legend><div class="opts">
+                <label class="opt"><input type="radio" name="payer" value="buyer" checked><b>Buyer pays</b></label>
+                <label class="opt"><input type="radio" name="payer" value="seller"><b>I pay</b></label></div>
+                <p class="help" id="shipSum" role="status"></p></fieldset>
+            </div>
+          </div>
+        </div>
+        <p class="err" id="e-ways"></p>
+      </fieldset>
+    </form>
+  </main>
+
+  <main id="doneView" class="view" hidden>
+    <h2 tabindex="-1" id="doneH">Your item is listed</h2>
+    <p>Buyers can find it now. We'll let you know when someone messages you.</p>
+    <div class="card" id="doneCard"></div>
+    <button class="btn pri" type="button" id="viewLive">View listing</button>
+    <button class="btn" type="button" id="copy">Copy link</button>
+    <button class="btn" type="button" id="another">List another item</button>
+  </main>
+
+  <main id="homeView" class="view" hidden>
+    <h2 tabindex="-1" id="homeH">Selling</h2>
+    <p id="homeText"></p>
+    <div class="card" id="homeCard"></div>
+    <button class="btn pri" type="button" id="homeGo"></button>
+  </main>
+
+  <footer id="foot">
+    <p id="footMsg" role="alert"></p>
+    <div class="row"><button class="btn" type="button" id="preview">Preview</button><button class="btn pri" type="submit" form="form" id="publish">Publish</button></div>
+  </footer>
+</div>
+
+<div id="toast" role="status"></div>
+
+<dialog id="catDlg" aria-labelledby="catH"><div class="dh"><h2 id="catH">Category</h2><button class="icon" data-x aria-label="Close"></button></div><ul id="catList"></ul></dialog>
+<dialog id="phDlg" aria-labelledby="phH"><div class="dh"><h2 id="phH"></h2><button class="icon" data-x aria-label="Close"></button></div>
+  <div class="db"><img id="phImg" alt=""><p class="err" id="phErr"></p>
+    <button class="btn pri" id="phRetry">Try upload again</button><button class="btn" id="phCover">Make cover photo</button>
+    <div class="row"><button class="btn" id="phPrev">Move earlier</button><button class="btn" id="phNext">Move later</button></div>
+    <button class="btn del" id="phDel">Remove photo</button></div></dialog>
+<dialog id="leaveDlg" aria-labelledby="lvH"><div class="dh"><h2 id="lvH">Leave this listing?</h2><button class="icon" data-x aria-label="Keep editing"></button></div>
+  <div class="db"><p>Keep the draft to finish it later on this device.</p><button class="btn pri" id="lvSave">Keep draft and leave</button><button class="btn del" id="lvDel">Delete draft</button></div></dialog>
+<dialog id="pvDlg" aria-labelledby="pvH"><div class="dh"><h2 id="pvH"></h2><button class="icon" data-x aria-label="Close"></button></div><div id="gal" tabindex="0" role="group" aria-label="Photos, scroll sideways"></div><div class="pv" id="pv"></div></dialog>
+
+<aside id="proto" aria-label="Prototype controls"><h2>Prototype controls</h2>
+  <p class="muted">Not part of the Dasi screen.</p>
+  <button class="btn" id="pFill">Fill with a sample item</button>
+  <label class="check"><input type="checkbox" id="pUp">Next upload fails</label>
+  <label class="check"><input type="checkbox" id="pPub">Next publish fails</label></aside>
+
+<script>
+const $=id=>document.getElementById(id), KEY='dasi-draft-v1', MAX=10;
+const CATS=[['Phones & tablets','Phones, tablets, cases',/iphone|galaxy|ipad|tablet|phone|pixel/i],['Computers','Laptops, monitors, keyboards',/laptop|macbook|monitor|keyboard|mouse|\bpc\b/i],['Cameras & audio','Cameras, lenses, headphones, speakers',/camera|lens|canon|nikon|headphone|airpods|speaker|turntable/i],['Games & consoles','Consoles, video games, board games',/nintendo|playstation|\bps[45]\b|xbox|game|switch/i],['Clothing','Tops, coats, dresses, trousers',/jacket|coat|dress|shirt|jeans|sweater|hoodie|skirt|pants/i],['Shoes & bags','Sneakers, boots, handbags, backpacks',/shoe|sneaker|boots|bag|backpack|nike/i],['Furniture','Desks, chairs, shelves, lamps',/desk|chair|sofa|table|shelf|lamp|bed|ikea/i],['Home & kitchen','Cookware, appliances, decor',/pan|kettle|blender|vacuum|coffee|mug|toaster/i],['Books & music','Books, comics, records, instruments',/book|novel|manga|vinyl|record|guitar|piano/i],['Sports & outdoors','Bikes, camping, fitness',/bike|bicycle|tent|yoga|dumbbell|skate|camping/i],['Baby & kids','Toys, strollers, kids\' clothes',/stroller|crib|lego|toy|baby/i],['Other','Anything that doesn\'t fit above',null]];
+const CONDS=[['New','Never used, tags or packaging intact'],['Like new','Used once or twice, no visible marks'],['Good','Light wear, everything works'],['Fair','Clear wear or a minor fault'],['For parts','Broken or incomplete']];
+const SIZES=[['Small','Up to 2 lb, fits in a shoebox',5.5],['Medium','Up to 10 lb, fits in a carry-on',9.8],['Large','Up to 30 lb',18.4]];
+const blank=()=>({photos:[],title:'',category:'',condition:'',desc:'',price:'',free:false,offers:false,meet:false,area:'',ship:false,size:'',payer:'buyer'});
+let S=blank(), busy=false, tried=false, live=null, cur=null, saveT, toastT, uid=1, epoch=0;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const money=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const num=()=>{const t=S.price.replace(/[$,\s]/g,'');return /^(\d+\.?\d{0,2}|\.\d{1,2})$/.test(t)?+t:NaN};
+const TEXT=['title','desc','price','area'], BOOL=['free','offers','meet','ship'];
+
+/* ---------- static option lists ---------- */
+const rad=(name,v,sub,end)=>`<label class="opt"><input type="radio" name="${name}" value="${v}"><span><b>${v}</b><small>${sub}</small></span>${end?`<span class="end">${end}</span>`:''}</label>`;
+$('condOpts').innerHTML=CONDS.map(c=>rad('condition',...c)).join('');
+$('sizeOpts').innerHTML=SIZES.map(c=>rad('size',c[0],c[1],'$'+c[2].toFixed(2))).join('');
+document.querySelectorAll('[data-x]').forEach(b=>{b.type='button';b.innerHTML=$('close').innerHTML;b.onclick=()=>b.closest('dialog').close()});
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientY<r.top||e.clientX<r.left||e.clientX>r.right)d.close()}}));
+
+/* ---------- draft ---------- */
+const isEmpty=()=>!S.photos.length&&!TEXT.some(k=>S[k].trim())&&!S.category&&!S.condition&&!BOOL.some(k=>S[k]);
+const pack=()=>JSON.stringify({...S,photos:S.photos.map(p=>({src:p.src,status:p.status==='ok'?'ok':'fail'}))});
+function save(){
+  clearTimeout(saveT);
+  if(live)return;
+  try{
+    if(isEmpty()){localStorage.removeItem(KEY);$('saveState').textContent='';return}
+    try{localStorage.setItem(KEY,pack());$('saveState').textContent='Draft saved'}
+    catch{localStorage.setItem(KEY,JSON.stringify({...S,photos:[]}));$('saveState').textContent='Saved without photos'}
+  }catch{$('saveState').textContent='Draft not saved'}
+}
+function changed(){ $('saveState').textContent='Saving…';clearTimeout(saveT);saveT=setTimeout(save,500);sync();if(tried)validate() }
+addEventListener('pagehide',()=>{if(!live)save()});
+function load(json){
+  epoch++; const d=JSON.parse(json);
+  S={...blank(),...d,photos:(d.photos||[]).map(p=>({...p,id:uid++,p:0}))};
+  tried=false;fill();save();
+}
+function fill(){
+  TEXT.forEach(k=>$(k).value=S[k]);BOOL.forEach(k=>$(k).checked=S[k]);
+  ['condition','size','payer'].forEach(n=>document.getElementsByName(n).forEach(r=>r.checked=r.value===S[n]));
+  clearErrors();photos();sync();
+}
+function reset(){
+  const old=pack(), had=!isEmpty(); epoch++;
+  S=blank();tried=false;$('restored').hidden=true;fill();save();
+  return had?old:null;
+}
+
+/* ---------- photos ---------- */
+function photos(focusId){
+  const g=$('grid');g.textContent='';g.className=S.photos.length?'':'none';
+  S.photos.forEach((p,i)=>{
+    const li=document.createElement('li');if(!i)li.className='cover';li.draggable=true;
+    const st={up:', uploading',fail:', upload failed',ok:''}[p.status];
+    li.innerHTML=`<button type="button" class="ph ${p.status}" data-id="${p.id}" aria-haspopup="dialog" aria-label="Photo ${i+1}${i?'':', cover'}${st}. Edit"><img src="${p.src}" alt="" draggable="false">${p.status==='up'?`<span class="bar"><i style="transform:scaleX(${p.p})"></i></span>`:''}${p.status==='fail'?'<span class="failmsg">Failed</span>':''}${i?'':'<span class="tag">Cover</span>'}</button>`;
+    li.firstChild.onclick=()=>openPhoto(p);
+    li.ondragstart=e=>{e.dataTransfer.setData('text/plain',p.id);e.dataTransfer.effectAllowed='move'};
+    li.ondragover=e=>{e.preventDefault();li.classList.add('over')};
+    li.ondragleave=()=>li.classList.remove('over');
+    li.ondrop=e=>{e.preventDefault();e.stopPropagation();li.classList.remove('over');
+      if(e.dataTransfer.files.length)return addFiles(e.dataTransfer.files);
+      const f=S.photos.findIndex(q=>q.id==e.dataTransfer.getData('text/plain'));if(f>=0)move(f,i)};
+    g.append(li);
+  });
+  if(S.photos.length<MAX){
+    const li=document.createElement('li');
+    li.innerHTML=`<button type="button" class="add" id="addPh" aria-describedby="h-photos e-photos"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>${S.photos.length?'Add<span class="sr"> photos</span>':'Add photos'}</button>`;
+    li.firstChild.onclick=()=>$('file').click();g.append(li);
+  }
+  $('phCount').textContent=`${S.photos.length} of ${MAX}`;
+  $('h-photos').textContent=S.photos.length?'Tap a photo to change the cover, reorder or remove it.':'Start with a clear shot of the whole item. The first photo is the cover.';
+  if(focusId)(g.querySelector(`[data-id="${focusId}"]`)||g.querySelector('button')).focus();
+}
+function move(f,t){const [p]=S.photos.splice(f,1);S.photos.splice(t,0,p);photos(p.id);changed()}
+function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,im.width*k);c.height=Math.max(1,im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.75))};
+  im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
+async function addFiles(list){
+  if(busy)return;
+  const ep=epoch, files=[...list], room=MAX-S.photos.length, notes=[], bad=[];
+  if(files.length>room)notes.push(`You can add up to ${MAX} photos, so ${files.length-room} ${files.length-room>1?'were':'was'} left out.`);
+  for(const f of files.slice(0,room)){
+    if(f.size>20e6){bad.push(`${f.name} is over 20 MB.`);continue}
+    try{const src=await shrink(f);if(ep!==epoch)return;if(S.photos.length<MAX)push(src)}catch{bad.push(`${f.name} couldn't be opened. Try a JPG or PNG.`)}
+  }
+  photos();changed();
+  const m=[...bad,...notes].join(' ');if(m)setErr('photos',m);else if(S.photos.length)setErr('photos','');
+}
+function push(src){const p={id:uid++,src,status:'up',p:0};S.photos.push(p);photos();upload(p)}
+async function upload(p){
+  const ep=epoch, fail=$('pUp').checked||!navigator.onLine;$('pUp').checked=false;
+  p.status='up';p.p=0;photos();
+  while(p.p<1){
+    await wait(180+Math.random()*160);
+    if(ep!==epoch||!S.photos.includes(p))return;
+    p.p=Math.min(1,p.p+.12+Math.random()*.2);
+    if(fail&&p.p>.6){p.status='fail';break}
+    const b=document.querySelector(`[data-id="${p.id}"] i`);if(b)b.style.transform=`scaleX(${p.p})`;
+  }
+  if(p.status!=='fail')p.status='ok';
+  const f=document.activeElement?.dataset?.id;photos(f);
+  if(!$('phDlg').open||cur!==p){}else openPhoto(p);
+  if(p.status==='fail')setErr('photos',"A photo didn't upload. Tap it to try again or remove it.");
+  else if(tried)validate();
+  save();
+}
+$('file').onchange=e=>{addFiles(e.target.files);setTimeout(()=>e.target.value='')};
+$('g-photos').ondragover=e=>e.preventDefault();
+$('g-photos').ondrop=e=>{e.preventDefault();if(e.dataTransfer.files.length)addFiles(e.dataTransfer.files)};
+function openPhoto(p){
+  cur=p;const i=S.photos.indexOf(p),n=S.photos.length;
+  $('phH').textContent=i?`Photo ${i+1} of ${n}`:'Cover photo';$('phImg').src=p.src;$('phImg').alt=`Photo ${i+1}`;
+  $('phErr').textContent=p.status==='fail'?"This photo didn't upload.":'';
+  $('phRetry').hidden=p.status!=='fail';$('phCover').hidden=!i;
+  $('phPrev').parentNode.hidden=n<2;$('phPrev').disabled=!i;$('phNext').disabled=i===n-1;
+  if(!$('phDlg').open)$('phDlg').showModal();
+}
+const phAct=(id,fn)=>$(id).onclick=()=>{$('phDlg').close();const i=S.photos.indexOf(cur);if(i>=0)fn(i)};
+phAct('phCover',i=>{move(i,0);toast('Cover photo changed')});
+$('phPrev').onclick=()=>nudge(-1);$('phNext').onclick=()=>nudge(1);
+function nudge(d){const i=S.photos.indexOf(cur),b=document.activeElement;S.photos.splice(i+d,0,S.photos.splice(i,1)[0]);photos();changed();openPhoto(cur);if(b.disabled)(d<0?$('phNext'):$('phPrev')).focus()}
+phAct('phRetry',()=>{setErr('photos','');upload(cur)});
+phAct('phDel',i=>{const p=cur,ep=epoch;S.photos.splice(i,1);
+  photos(S.photos[Math.min(i,S.photos.length-1)]?.id||-1);if(!S.photos.some(q=>q.status==='fail')&&!tried)setErr('photos','');changed();
+  toast('Photo removed',()=>{if(ep!==epoch||busy||live||S.photos.length>=MAX)return;S.photos.splice(i,0,p);photos(p.id);changed();if(p.status==='up')upload(p)})});
+
+/* ---------- fields ---------- */
+TEXT.forEach(k=>$(k).addEventListener('input',e=>{S[k]=e.target.value;changed()}));
+BOOL.forEach(k=>$(k).addEventListener('change',e=>{S[k]=e.target.checked;changed();if(k==='free'&&S.free)setErr('price','')}));
+$('form').addEventListener('change',e=>{if(e.target.type==='radio'){S[e.target.name]=e.target.value;changed()}});
+$('price').addEventListener('blur',()=>{const n=num();if(!S.price.trim()||S.free)return;if(!isNaN(n)){S.price=$('price').value=money(n).slice(1);save()}setErr('price',checks().price||'')});
+$('title').addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault()});
+['price','area'].forEach(k=>$(k).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}}));
+function sync(){
+  const cnt=(k,m,from)=>{const n=S[k].length;$('c-'+k).textContent=n>=from?`${n}/${m}`:''};
+  cnt('title',60,40);cnt('desc',1000,800);
+  $('catVal').textContent=S.category||'Choose a category';$('category').classList.toggle('empty',!S.category);
+  const s=CATS.find(c=>c[2]&&c[2].test(S.title));
+  $('suggest').hidden=!s||!!S.category;if(s){$('suggest').textContent=`Use “${s[0]}”`;$('suggest').dataset.c=s[0]}
+  $('w-desc').hidden=!/[\w.+-]+@[\w-]+\.\w{2,}|(?:\+?\d[\s().-]?){9,}\d/.test(S.desc);
+  $('price').disabled=S.free;$('offersRow').hidden=S.free;
+  $('meetSub').hidden=!S.meet;$('shipSub').hidden=!S.ship;
+  const z=SIZES.find(x=>x[0]===S.size), n=S.free?0:num();let t='';
+  if(z){const c='$'+z[2].toFixed(2);
+    if(S.payer==='buyer')t=`Shipping of ${c} is added to the buyer's total.`;
+    else if(S.free)t=`You'll pay ${c} to ship it.`;
+    else if(n>z[2])t=`${c} comes out of your sale, leaving you ${money(Math.round((n-z[2])*100)/100)}.`;
+    else if(n>0)t=`Shipping costs ${c}, which is as much as your price or more. You wouldn't earn anything.`;
+    else t=`${c} comes out of your sale.`}
+  $('shipSum').textContent=t;
+}
+$('catList').innerHTML=CATS.map(c=>`<li><button type="button" data-c="${esc(c[0])}"><span><b>${esc(c[0])}</b><small>${esc(c[1])}</small></span></button></li>`).join('');
+const setCat=c=>{S.category=c;changed();if(c)setErr('category','')};
+$('catList').onclick=e=>{const b=e.target.closest('button');if(b){setCat(b.dataset.c);$('catDlg').close()}};
+$('category').onclick=()=>{$('catList').querySelectorAll('button').forEach(b=>{const on=b.dataset.c===S.category;b.setAttribute('aria-pressed',on);b.querySelector('svg')?.remove();if(on)b.insertAdjacentHTML('beforeend','<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>')});$('catDlg').showModal();$('catList').querySelector('[aria-pressed=true]')?.focus()};
+$('suggest').onclick=()=>{setCat($('suggest').dataset.c);$('category').focus()};
+
+/* ---------- validation ---------- */
+const FIELDS=['photos','title','category','condition','desc','price','ways','area','size'];
+function checks(){
+  const e={},n=num();
+  if(!S.photos.length)e.photos='Add at least one photo.';
+  else if(S.photos.some(p=>p.status==='fail'))e.photos="A photo didn't upload. Tap it to try again or remove it.";
+  if(!S.title.trim())e.title='Write a title.';
+  if(!S.category)e.category='Choose a category.';
+  if(!S.condition)e.condition='Choose the condition.';
+  if(!S.desc.trim())e.desc='Write a short description.';
+  if(!S.free){
+    if(!S.price.trim())e.price='Set a price, or give it away for free.';
+    else if(isNaN(n))e.price='Enter the price as a number, like 45 or 45.50.';
+    else if(n<1)e.price='The lowest price is $1. To charge nothing, give it away for free.';
+    else if(n>10000)e.price='The highest price is $10,000.';
+  }
+  if(!S.meet&&!S.ship)e.ways='Choose at least one way to hand it over.';
+  if(S.meet&&!S.area.trim())e.area='Enter a meeting area.';
+  if(S.ship&&!S.size)e.size='Choose a package size.';
+  return e;
+}
+function setErr(k,m){$('e-'+k).textContent=m;$('g-'+k).classList.toggle('bad',!!m&&['condition','size','ways'].includes(k));const c=$(k);if(c&&/title|category|desc|price|area/.test(k))m?c.setAttribute('aria-invalid','true'):c.removeAttribute('aria-invalid')}
+const clearErrors=()=>{FIELDS.forEach(k=>setErr(k,''));$('footMsg').textContent=''};
+function validate(){
+  const e=checks();FIELDS.forEach(k=>setErr(k,e[k]||''));
+  const n=Object.keys(e).length,m=n?`${n} ${n>1?'things need':'thing needs'} attention before you publish`:'';
+  if($('footMsg').textContent!==m)$('footMsg').textContent=m;return e;
+}
+function focusFirst(e){
+  const k=FIELDS.find(k=>e[k]);if(!k)return;
+  const t={photos:()=>$('grid').querySelector('.fail')||$('addPh'),condition:()=>$('condOpts').querySelector('input'),ways:()=>$('meet'),size:()=>$('sizeOpts').querySelector('input')}[k];
+  (t?t():$(k))?.focus({preventScroll:true});
+  $('g-'+k).scrollIntoView({block:$('g-'+k).offsetHeight>innerHeight*.6?'start':'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+}
+
+/* ---------- publish (simulated) ---------- */
+function setBusy(t){busy=!!t;$('formView').inert=busy;$('form').setAttribute('aria-busy',busy);$('publish').innerHTML=t?`<span class="spin" aria-hidden="true"></span>${t}`:'Publish';
+  [$('publish')].forEach(b=>busy?b.setAttribute('aria-disabled','true'):b.removeAttribute('aria-disabled'));$('preview').disabled=$('close').disabled=busy}
+$('form').onsubmit=async ev=>{
+  ev.preventDefault();if(busy)return;
+  tried=true;let e=validate();if(Object.keys(e).length)return focusFirst(e);
+  if(!navigator.onLine)return void($('footMsg').textContent="You're offline. Your draft is saved, so try again once you're connected.");
+  save();
+  if(S.photos.some(p=>p.status==='up')){
+    setBusy('Finishing photos…');while(S.photos.some(p=>p.status==='up'))await wait(150);
+    e=validate();if(Object.keys(e).length){setBusy();return focusFirst(e)}
+  }
+  setBusy('Publishing…');await wait(1400);
+  const bad=$('pPub').checked||!navigator.onLine;$('pPub').checked=false;setBusy();
+  if(bad){$('footMsg').textContent="We couldn't publish your listing. Your draft is saved, so you can try again.";$('publish').focus();return}
+  clearTimeout(saveT);live=S;$('saveState').textContent='';try{localStorage.removeItem(KEY)}catch{}
+  $('doneCard').innerHTML=card(live);show('done');
+};
+
+/* ---------- views ---------- */
+const priceText=s=>{if(s.free)return'Free';const n=+s.price.replace(/[$,\s]/g,'');return s.price&&n>0?money(n):''};
+const card=s=>`${s.photos[0]?`<img src="${s.photos[0].src}" alt="">`:'<span class="noimg"></span>'}<div><b>${esc(s.title.trim()||'Untitled item')}</b><span>${priceText(s)||'No price yet'}</span></div>`;
+function show(v){
+  ['form','done','home'].forEach(x=>$(x+'View').hidden=x!==v);$('foot').hidden=v!=='form';$('close').style.visibility=v==='home'?'hidden':'';
+  $('screenTitle').textContent={form:'New listing',done:'Published',home:'Dasi'}[v];if(v!=='form')$('saveState').textContent='';
+  document.title=$('screenTitle').textContent+' · Dasi';$('toast').textContent='';scrollTo(0,0);if(v!=='form')$(v+'H').focus();else $('close').focus({focusVisible:false});
+}
+function home(){
+  const s=live||(isEmpty()?null:S);show('home');
+  $('homeText').textContent=live?'Your listing is live.':s?'You have one unfinished draft.':'You have nothing for sale yet.';
+  $('homeCard').hidden=!s;if(s)$('homeCard').innerHTML=card(s);
+  $('homeGo').textContent=live?'List another item':s?'Continue draft':'List an item';
+}
+function fresh(){if(live){live=null;reset()}show('form');save()}
+$('homeGo').onclick=$('another').onclick=fresh;
+$('close').onclick=()=>{if(busy)return;live||isEmpty()?home():$('leaveDlg').showModal()};
+$('lvSave').onclick=()=>{save();$('leaveDlg').close();home()};
+$('lvDel').onclick=()=>{$('leaveDlg').close();const o=reset();home();undo(o)};
+$('startOver').onclick=()=>{const o=reset();$('addPh').focus();undo(o)};
+const undo=o=>o&&toast('Draft deleted',()=>{load(o);show('form')});
+function toast(t,fn){
+  clearTimeout(toastT);const d=document.createElement('div');d.innerHTML=`<span>${esc(t)}</span>`;
+  if(fn){const b=document.createElement('button');b.className='link';b.type='button';b.textContent='Undo';b.onclick=()=>{$('toast').textContent='';fn()};d.append(b)}
+  $('toast').replaceChildren(d);toastT=setTimeout(()=>$('toast').textContent='',fn?8000:3500);
+}
+function openPreview(s,isLive){
+  $('pvH').textContent=isLive?'Your listing':'Preview';
+  $('gal').innerHTML=s.photos.map((p,i)=>`<img src="${p.src}" alt="Photo ${i+1} of ${s.photos.length}">`).join('')||'<p>No photos yet</p>';
+  const z=SIZES.find(x=>x[0]===s.size),none=t=>`<span class="muted">${t}</span>`,rows=[['Condition',esc(s.condition)||none('Not chosen yet')],['Category',esc(s.category)||none('Not chosen yet')]];
+  if(s.meet)rows.push(['Meet up',esc(s.area.trim())||none('No area yet')]);
+  if(s.ship)rows.push(['Shipping',z?(s.payer==='seller'?'Free shipping':'$'+z[2].toFixed(2)):none('No size yet')]);
+  if(!s.meet&&!s.ship)rows.push(['Handover',none('Not chosen yet')]);
+  $('pv').innerHTML=`<div><h2>${esc(s.title.trim())||none('No title yet')}</h2><p class="p">${priceText(s)||none('No price yet')}</p>${s.offers&&!s.free?'<p class="muted">Open to offers</p>':''}</div><p class="d">${esc(s.desc.trim())||none('No description yet')}</p><dl>${rows.map(r=>`<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('')}</dl>`;
+  $('pvDlg').showModal();$('pvDlg').scrollTop=0;$('gal').scrollLeft=0;
+}
+$('preview').onclick=()=>openPreview(S);$('viewLive').onclick=()=>openPreview(live,true);
+$('copy').onclick=async()=>{
+  const u='https://dasi.example/item/48213';let ok=false;
+  try{await navigator.clipboard.writeText(u);ok=true}catch{const t=document.createElement('textarea');t.value=u;document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch{}t.remove();$('copy').focus()}
+  toast(ok?'Link copied':`Couldn't copy. The link is ${u}`);
+};
+const net=()=>$('offline').hidden=navigator.onLine;addEventListener('online',net);addEventListener('offline',net);net();
+
+/* ---------- sample item ---------- */
+function samplePic(v){
+  const c=document.createElement('canvas');c.width=c.height=800;const x=c.getContext('2d'),R=(f,a,b,w,h,r=0)=>{x.fillStyle=f;x.beginPath();x.roundRect(a,b,w,h,r);x.fill()},C=(f,a,b,r)=>{x.fillStyle=f;x.beginPath();x.arc(a,b,r,0,7);x.fill()};
+  R(['#c9d6d9','#d8cfc4','#b9c4b4'][v],0,0,800,800);R(['#a98c6c','#8d7358','#97806a'][v],0,560,800,240);
+  if(v===1){x.translate(-330,-420);x.scale(1.75,1.75)}if(v===2){x.translate(150,170);x.scale(.65,.65)}
+  R('#0003',130,575,550,34,17);R('#bfc3c4',140,270,520,90,18);R('#aab0b1',300,215,200,90,20);R('#23272a',140,340,520,175,4);R('#bfc3c4',140,505,520,75,16);
+  C('#8d9394',205,262,34);R('#8d9394',545,240,70,34,8);C('#dadddd',400,425,142);C('#17191b',400,425,126);C('#2c3236',400,425,96);C('#0d1520',400,425,68);C('#3c5b7c',400,425,44);C('#ffffff99',378,402,14);
+  return c.toDataURL('image/jpeg',.8);
+}
+function sample(){
+  if(busy)return;live=null;reset();
+  Object.assign(S,{title:'35mm film camera with 50mm lens',category:'Cameras & audio',condition:'Good',desc:'Bought about six years ago and used on weekends. Shutter and light meter both work, and I ran a test roll last month.\n\nSmall scuff on the base plate. Comes with the 50mm lens and a strap.',price:'140',offers:true,meet:true,area:'Riverside station',ship:true,size:'Small'});
+  fill();show('form');[0,1,2].forEach(i=>push(samplePic(i)));changed();
+}
+$('pFill').onclick=sample;
+
+/* ---------- start ---------- */
+fill();
+if(location.hash==='#sample')sample();
+else try{const d=localStorage.getItem(KEY);if(d){load(d);$('restored').hidden=false;if(S.photos.some(p=>p.status==='fail'))setErr('photos',"A photo didn't finish uploading. Tap it to try again or remove it.")}}catch{}
+</script>
+</body>
+</html>

@@ -6,7 +6,14 @@ Each rule carries an evidence grade, and every source is listed with a note on h
 
 ## Does it improve results?
 
-Not shown yet. In a small blind comparison on 2026-12-29, screens made with the skill won one of three comparisons and lost two. Current AI models already handled basics such as contrast and labels without it. The skill now puts tracing the user's work first, and that revision has not been tested. See [the full results](evaluation/2026-12-29/README.md).
+Early signs are positive, but this is not proven. AI agents built the same screens with and without the skill, and another agent compared them without knowing which was which.
+
+| Test | Skill preferred | Major problems, without / with |
+|---|---|---|
+| [First edition](evaluation/2026-12-29/README.md) | 1 of 3 | 2 / 3 |
+| [Current approach, new tasks](evaluation/2026-12-29-retest/README.md) | 3 of 3, one narrowly | 4 / 0 |
+
+After the first test, the skill was revised to trace the user's work before layout. Both tests are small, used no real users, and cannot rule out chance. The skill also used 17-28% more tokens. On basics such as contrast and labels, AI models did about as well without it.
 
 ## Example
 
@@ -70,7 +77,7 @@ skills/ux-principles-for-ui-design/
 - Conflict counts cover only the sources collected here, not the whole literature.
 - Some studies are old, small, or limited to English text.
 - The legal and accessibility summaries do not replace the official texts, and are not legal advice.
-- No benefit over a baseline has been shown. The one test so far was small, and used an AI reviewer instead of real users.
+- The benefit over a baseline is not proven. Both tests so far were small, and used an AI reviewer instead of real users.
 
 The guidance is paraphrased. The original publications belong to their respective owners.
 

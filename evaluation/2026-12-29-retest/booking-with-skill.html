@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Your appointments - Onmaru Clinic</title>
+<style>
+:root{
+  --ink:#17231e; --muted:#4f5f57; --line:#cfd9d3; --edge:#75867d; --wash:#eff4f1; --paper:#fff;
+  --pine:#1b5a44; --pine-d:#12432f; --pine-l:#deeee5; --gold:#ffd978; --bad:#a8261b; --bad-l:#fdefed;
+  --r:.625rem; color-scheme:light;
+}
+*{box-sizing:border-box}
+html{font-size:100%;scroll-padding:1rem 0 9rem;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--wash);color:var(--ink);font:1rem/1.5 "Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;overflow-wrap:anywhere}
+h1,h2,h3,p,ul,dl,dd,fieldset{margin:0;padding:0;border:0}
+ul{list-style:none}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+a{color:var(--pine)}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--pine);outline-offset:2px}
+h1:focus,h2:focus{outline:none}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.app{max-width:30rem;min-height:100vh;min-height:100dvh;margin:0 auto;background:var(--paper);display:flex;flex-direction:column}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 1rem;padding:.375rem 1rem;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:.5rem;font-weight:700;font-size:1.1875rem;letter-spacing:-.01em;min-height:2.75rem}
+.brand svg{width:1.625rem;height:1.625rem;flex:none}
+.link{display:inline-flex;align-items:center;gap:.375rem;min-height:2.75rem;padding:0 .25rem;margin:0 -.25rem;background:none;border:0;color:var(--pine);font-weight:600;text-decoration:underline;text-underline-offset:.2em;text-align:left}
+.link:hover{color:var(--pine-d);text-decoration-thickness:2px}
+.bar .link{text-decoration:none}.bar .link:hover{text-decoration:underline}
+.link svg{width:1.125rem;height:1.125rem;flex:none}
+main{flex:1;padding:1.25rem 16px 2rem;display:flex;flex-direction:column;gap:1.5rem}
+h1{font-size:1.625rem;line-height:1.25;letter-spacing:-.015em}
+h2{font-size:1.125rem;line-height:1.35}
+h3{font-size:1rem}
+.muted{color:var(--muted)}
+.small{font-size:.9375rem}
+.steps{display:flex;align-items:center;gap:.75rem;margin-bottom:.5rem;font-size:.9375rem;color:var(--muted)}
+.steps i{display:flex;gap:.25rem;flex:0 1 7rem}
+.steps b{height:.375rem;flex:1;background:var(--line)}
+.steps b.on{background:var(--pine)}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:.5rem;width:100%;min-height:3.25rem;padding:.625rem 12px;border-radius:var(--r);border:1.5px solid var(--pine);background:var(--paper);color:var(--pine);font-weight:700;text-decoration:none;text-align:center;line-height:1.3}
+.btn:hover{background:var(--pine-l)}
+.btn.primary{background:var(--pine);color:#fff}
+.btn.primary:hover{background:var(--pine-d)}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.danger:hover{background:#861d14}
+.btn[aria-disabled=true]{cursor:progress}
+.stack{display:grid;gap:.75rem}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8rem,100%),1fr));gap:.75rem}
+.spin{width:1.125rem;height:1.125rem;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(1turn)}}
+
+.visit{background:var(--pine);color:#fff;border-radius:.875rem;padding:1.125rem 16px 1rem}
+.visit .when{display:block;font-size:1.5rem;line-height:1.2;font-weight:700;letter-spacing:-.01em}
+.visit .rel{display:inline-block;background:var(--gold);color:var(--ink);font-weight:700;font-size:.875rem;border-radius:.25rem;padding:.0625rem .5rem;margin-bottom:.625rem}
+.visit p{margin-top:.375rem}
+.visit .btn{background:transparent;border-color:#fff;color:#fff;min-height:2.875rem}
+.visit .btn:hover{background:var(--pine-d)}
+.visit .link{color:#fff;margin-top:.25rem}
+.visit :focus-visible{outline-color:#fff}
+.visit .pair{margin-top:1rem}
+
+.note{border-radius:var(--r);padding:.875rem 16px;background:var(--wash)}
+.note.good{background:var(--pine-l)}
+.note.gold{background:#fff4d3}
+.note.bad{background:var(--bad-l);box-shadow:inset 0 0 0 1.5px var(--bad)}
+.note h2{font-size:1.0625rem}
+.note .row{display:flex;flex-wrap:wrap;gap:0 1.25rem;margin-bottom:-.375rem}
+.ico{display:flex;gap:.625rem}.ico>svg{width:1.375rem;height:1.375rem;flex:none;margin-top:.0625rem}.ico>div{min-width:0;flex:1}
+
+.rows>li{border-top:1px solid var(--line)}
+.rows>li:last-child{border-bottom:1px solid var(--line)}
+.doc{display:grid;grid-template-columns:1fr auto;gap:.125rem .75rem;align-items:center;width:100%;text-align:left;background:none;border:0;padding:.875rem .25rem}
+button.doc:hover{background:var(--wash)}
+.doc strong{font-size:1.0625rem}
+.doc span{display:block}
+.doc svg{width:1.25rem;height:1.25rem;color:var(--pine)}
+.doc .next{color:var(--pine);font-weight:600;margin-top:.25rem}
+.tag{display:inline-block!important;font-size:.875rem;font-weight:600;background:var(--pine-l);color:var(--pine-d);border-radius:.25rem;padding:0 .4375rem}
+.past{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 1rem;padding:.625rem 0}
+
+.weeknav{display:grid;grid-template-columns:2.75rem 1fr 2.75rem;align-items:center;text-align:center}
+.weeknav button{width:2.75rem;height:2.75rem;border-radius:var(--r);border:1.5px solid var(--edge);background:var(--paper);display:grid;place-items:center;color:var(--pine)}
+.weeknav button:hover{background:var(--wash)}
+.weeknav button[aria-disabled=true]{border-color:var(--line);color:#8b9992;cursor:default;background:none}
+.weeknav svg{width:1.25rem;height:1.25rem}
+.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(2.75rem,1fr));gap:.25rem;margin-top:.75rem}
+.times{display:grid;grid-template-columns:repeat(auto-fill,minmax(5.5rem,1fr));gap:.5rem;margin-top:.5rem}
+.pick{position:relative;display:block}
+.pick input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.pick>span{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:1.5px solid var(--edge);border-radius:var(--r);min-height:2.875rem;padding:.25rem .125rem;line-height:1.25;font-variant-numeric:tabular-nums}
+.pick small{font-size:.8125rem}
+.days .pick>span{min-height:4.5rem;letter-spacing:-.02em}
+.days .pick small{font-size:.75rem}
+.days .pick b{font-size:1.1875rem}
+.times .pick>span{font-weight:600}.times .pick small{font-weight:400}
+.pick:hover input:enabled+span{background:var(--pine-l)}
+.pick input:checked+span{background:var(--pine)!important;border-color:var(--pine);color:#fff}
+.pick input:checked+span b{text-decoration:underline;text-underline-offset:.2em}
+.pick input:focus-visible+span{outline:3px solid var(--pine);outline-offset:2px}
+.pick input:disabled{cursor:default}
+.pick input:disabled+span{border-color:transparent;background:var(--wash);color:var(--muted)}
+.pick input:disabled+span b{font-weight:400}
+.sk{background:var(--wash);border-radius:var(--r);min-height:4.5rem}
+.sk.t{min-height:2.875rem}
+
+.foot{position:sticky;bottom:0;background:var(--paper);border-top:1px solid var(--line);padding:.75rem 1rem calc(.75rem + env(safe-area-inset-bottom));display:grid;gap:.5rem}
+@media(max-height:30rem){.foot{position:static}}
+
+.sum{border:1.5px solid var(--line);border-radius:var(--r);padding:0 16px}
+.sum>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 1rem;padding:.625rem 0}
+.sum>div+div{border-top:1px solid var(--line)}
+.sum dt{font-size:.9375rem;color:var(--muted)}
+.sum dd{font-weight:600}
+.sum s{font-weight:400;color:var(--muted)}
+.info dt{font-weight:700}.info div+div{margin-top:.875rem}
+
+.field>label,legend{font-weight:700;display:block;padding:0}
+.hint{color:var(--muted);font-size:.9375rem}
+.radio{display:flex;align-items:center;gap:12px;min-height:3rem;padding:.375rem 12px;border:1.5px solid var(--edge);border-radius:var(--r);margin-top:.5rem;cursor:pointer}
+.radio:hover{background:var(--wash)}
+.radio:has(:checked){border-color:var(--pine);background:var(--pine-l);font-weight:600}
+.radio input{width:1.375rem;height:1.375rem;margin:0;accent-color:var(--pine);flex:none}
+textarea,input[type=tel],select{width:100%;border:1.5px solid var(--edge);border-radius:var(--r);background:var(--paper);padding:.625rem .75rem;margin-top:.375rem;min-height:3rem}
+textarea{min-height:6.5rem;resize:vertical;display:block}
+input[type=tel]{max-width:15rem;display:block}
+[aria-invalid=true]{border-color:var(--bad)!important;border-width:2px!important}
+.err{color:var(--bad);font-weight:600;display:flex;gap:.375rem;margin-top:.375rem}
+.err:empty{display:none}
+.err::before{content:"!";flex:none;width:1.25rem;height:1.25rem;margin-top:.125rem;border-radius:50%;background:var(--bad);color:#fff;font-size:.875rem;line-height:1.25rem;text-align:center}
+.count{display:block;text-align:right;font-size:.875rem;color:var(--muted)}
+
+dialog{border:0;border-radius:.875rem;padding:1.25rem;width:min(26rem,calc(100% - 2rem));max-height:calc(100% - 2rem);overflow:auto;color:var(--ink)}
+dialog::backdrop{background:rgba(15,30,23,.6)}
+dialog h2{font-size:1.25rem}
+.proto{font-size:.9375rem;border-top:1px dashed var(--edge);padding-top:.75rem;color:var(--muted)}
+.proto summary{min-height:2.75rem;display:flex;align-items:center;cursor:pointer}
+.proto summary::before{content:"+";width:1.25rem;font-weight:700}.proto[open] summary::before{content:"\2212"}
+@media(prefers-reduced-motion:reduce){*{animation-duration:3s!important;scroll-behavior:auto!important}}
+@media(min-width:40rem){main{padding:1.75rem 1.5rem 2.5rem}.bar,.foot{padding-left:1.5rem;padding-right:1.5rem}}
+</style>
+</head>
+<body>
+<div class="app" id="app"><noscript><p style="padding:1rem">Booking needs JavaScript. To book by phone, call 02-555-0142.</p></noscript></div>
+<div id="live" class="vh" role="status"></div>
+<dialog id="dlg" aria-labelledby="dlgT"></dialog>
+
+<script>
+(() => {
+'use strict';
+/* ---------- Clinic data ---------- */
+const TEL = '02-555-0142', HORIZON = 28, SLOT = 20, HOLD = 10 * 60e3, MAX = 300;
+const ADDRESS = '24 Maru-gil, 2nd floor (above the bakery)';
+const DOCS = {
+  han:  {name:'Dr. Han Seoyeon', spec:'Family medicine', sees:'Everyday illness, long-term conditions, prescriptions', days:[1,2,3,4,5]},
+  park: {name:'Dr. Park Jihoon', spec:'Internal medicine', sees:'Stomach, heart, blood pressure, diabetes', days:[1,2,4,5,6]},
+  yoon: {name:'Dr. Yoon Ara', spec:'Skin and allergy', sees:'Rashes, eczema, moles, allergy tests', days:[2,3,5]},
+  lim:  {name:'Dr. Lim Taeho', spec:'Family medicine', sees:'Everyday illness, check-ups, vaccinations', days:[1,3,4,6], awayFor:16}
+};
+const ANY = ['han','park','lim'];
+const TYPES = {
+  symptom: {name:'New symptom or problem', label:'What is wrong, and when did it start?', miss:'Describe what is wrong and when it started.'},
+  followup:{name:'Follow-up on an earlier visit', label:'Anything new since that visit? (optional)', opt:true},
+  rx:      {name:'Repeat prescription', label:'Which medicine do you need?', miss:'Enter the medicine you need. If you are unsure of the name, say what it is for.'},
+  check:   {name:'Check-up or vaccination', label:'Which check-up or vaccine?', miss:'Enter the check-up or vaccine you want.'},
+  other:   {name:'Something else', label:'What do you need?', miss:'Describe what you need so the doctor can prepare.'}
+};
+const HOLIDAYS = ['01-01','03-01','05-05','06-06','08-15','10-03','10-09','12-25'];
+
+/* ---------- Dates ---------- */
+const p2 = n => String(n).padStart(2,'0');
+const ds = d => `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+const pd = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); };
+const add = (s,n) => { const d = pd(s); d.setDate(d.getDate()+n); return ds(d); };
+const today = () => ds(new Date());
+const gap = s => Math.round((pd(s)-pd(today()))/864e5);
+const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MO = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fd = s => { const d = pd(s); return `${WD[d.getDay()]} ${d.getDate()} ${MO[d.getMonth()]}`; };
+const fdy = s => fd(s)+' '+pd(s).getFullYear();
+const mins = t => { const [h,m] = t.split(':').map(Number); return h*60+m; };
+const hm = n => p2(Math.floor(n/60))+':'+p2(n%60);
+const ft = t => { const [h,m] = t.split(':').map(Number); return `${h%12||12}:${p2(m)} ${h<12?'am':'pm'}`; };
+const fw = v => `${fd(v.date)}, ${ft(v.time)}`;
+const at = v => { const d = pd(v.date); d.setMinutes(mins(v.time)); return +d; };
+const rel = s => { const n = gap(s); return n===0?'Today':n===1?'Tomorrow':`In ${n} days`; };
+const monday = s => add(s, -((pd(s).getDay()+6)%7));
+const firstWeek = () => pd(today()).getDay()===0 ? add(today(),1) : monday(today());
+
+/* ---------- State, kept on this device ---------- */
+const KEY = 'onmaru.booking.v1';
+let S;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} };
+function load(){
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e){ S = null; }
+  if (S && S.visits) return;
+  S = {phone:'010-5550-4821', visits:[], drafts:{}, taken:[], sim:'ok'};
+  let past = add(today(),-26); while([0,6].includes(pd(past).getDay())||holiday(past)) past = add(past,-1);
+  let f = null; for (let i=6;i<=HORIZON && !f;i++){ const x = daySlots('park',add(today(),i)).slots; if(x.length) f = {date:add(today(),i), time:x[Math.min(2,x.length-1)].t}; }
+  S.visits.push({id:'v1',doc:'han',date:past,time:'10:20',type:'symptom',note:'Sore throat for three days',phone:S.phone,status:'booked'});
+  if (f) S.visits.push({id:'v2',doc:'park',...f,type:'followup',note:'Blood pressure readings at home are a bit lower now',phone:S.phone,status:'booked'});
+  save();
+}
+
+/* ---------- Simulated server ---------- */
+const hash = s => { let h = 2166136261; for (const c of s){ h ^= c.charCodeAt(0); h = Math.imul(h,16777619);} h ^= h>>>13; h = Math.imul(h,1540483477); h ^= h>>>15; return (h>>>0)/4294967296; };
+function holiday(d){ return HOLIDAYS.includes(d.slice(5)); }
+const mine = except => S.visits.filter(v => v.status==='booked' && v.id!==except);
+function daySlots(pick, date, except){
+  const wd = pd(date).getDay(), n = gap(date);
+  if (n<0) return {st:'past',slots:[]};
+  if (n>HORIZON) return {st:'later',slots:[]};
+  if (wd===0||holiday(date)) return {st:'closed',slots:[]};
+  const ids = (pick==='any'?ANY:[pick]).filter(id => DOCS[id].days.includes(wd) && !(DOCS[id].awayFor>n));
+  if (!ids.length) return {st:'off',slots:[]};
+  const all = []; for (let m=540;m<=(wd===6?760:740);m+=SLOT) all.push(hm(m)); if (wd!==6) for (let m=840;m<=1060;m+=SLOT) all.push(hm(m));
+  const slots = []; let clash = null;
+  for (const t of all){
+    if (at({date,time:t}) < Date.now()+30*60e3) continue;
+    const own = mine(except).find(v => v.date===date && Math.abs(mins(v.time)-mins(t))<SLOT);
+    if (own){ clash = own; continue; }
+    const doc = ids.find(id => hash(id+date)>.14 && hash(t+id+date) < .2+.35*hash(date+id) && !S.taken.includes(id+date+t));
+    if (doc) slots.push({t,doc});
+  }
+  return {st:slots.length?'open':'full', slots, clash};
+}
+const isOpen = (doc,date,t,ex) => daySlots(doc,date,ex).slots.some(s => s.t===t);
+function firstOpen(pick, except, from=0){
+  for (let i=from;i<=HORIZON;i++){ const d = add(today(),i), r = daySlots(pick,d,except).slots; if (r.length) return {date:d,time:r[0].t,doc:r[0].doc}; }
+  return null;
+}
+function server(kind, fn, ms=600){
+  const sim = S.sim, write = kind!=='load';
+  let fail = null;
+  if ((write && sim==='fail') || (!write && sim==='loadfail')) fail = 'net';
+  if (kind==='book' && sim==='taken') fail = 'taken';
+  if (sim==='slow' && write) ms = 6000;
+  if (fail || (sim==='slow' && write)){ S.sim = 'ok'; save(); }
+  return new Promise((ok,no) => setTimeout(() => {
+    if (navigator.onLine===false) fail = 'net';
+    if (fail==='net') return no('net');
+    try { ok(fn(fail)); } catch(e){ no(typeof e==='string'?e:(console.error(e),'net')); }
+  }, ms));
+}
+
+/* ---------- Helpers ---------- */
+const app = document.getElementById('app'), dlg = document.getElementById('dlg'), live = document.getElementById('live');
+const $ = (s,r=document) => r.querySelector(s);
+const esc = s => String(s??'').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const say = t => { live.textContent = ''; setTimeout(() => live.textContent = t, 60); };
+const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const I = { back:svg('<path d="M15 5l-7 7 7 7"/>'), next:svg('<path d="M9 5l7 7-7 7"/>'),
+  phone:svg('<path d="M6 3h3l2 5-2.5 1.500a11 11 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/>'),
+  ok:svg('<path d="M4.500 12.500l5 5 10-11"/>'), warn:svg('<path d="M12 3.500L2.500 20h19z"/><path d="M12 10v4.500M12 17.200v.1"/>') };
+const LOGO = '<svg viewBox="0 0 26 26" aria-hidden="true"><path fill="#1b5a44" d="M13 1L25 9H1z"/><path fill="#1b5a44" d="M1 11.500h24v3.500H1z"/><path fill="#d99a16" d="M1 16.700h24v3.500H1z"/><path fill="#1b5a44" d="M1 21.900h24v3.100H1z"/></svg>';
+const call = `<a class="link" href="tel:${TEL.replace(/-/g,'')}">${I.phone}Call clinic</a>`;
+const bar = back => `<header class="bar">${back?`<button class="link" data-act="back" data-to="${back}">${I.back}Back</button>`:`<span class="brand">${LOGO}Onmaru Clinic</span>`}${call}</header>`;
+const tel = n => esc(n).replace(/-/g,'\u2011'); // keeps a number on one line
+const visit = id => S.visits.find(v => v.id===id);
+const upcoming = () => mine().filter(v => at(v)>Date.now()).sort((a,b) => at(a)-at(b));
+const canChange = v => v.status==='booked' && at(v)-60*60e3 > Date.now();
+const canCancel = v => v.status==='booked' && at(v) > Date.now();
+const canRestore = v => v.status==='cancelled' && Date.now()-v.cancelledAt<HOLD && at(v)>Date.now() && !mine().some(o => o.date===v.date && Math.abs(mins(o.time)-mins(v.time))<SLOT);
+const clock = ms => { const d = new Date(ms); return ft(p2(d.getHours())+':'+p2(d.getMinutes())); };
+const textPlan = (date,phone) => `text a confirmation to ${tel(phone)}${gap(date)>1?', then a reminder the day before':''}`;
+let flash = null, timeMsg = '', busy = false, first = true, token = 0;
+
+/* ---------- Routing. Browser Back works at every step ---------- */
+// Each history entry carries its position, so in-app Back and browser Back agree.
+let trail = [], pos = -1, replacing = false, then = null;
+try { trail = JSON.parse(sessionStorage.getItem('onmaru.trail')) || []; } catch(e){}
+const here = () => location.hash.slice(1) || '/';
+function go(to, replace){
+  if (here()===to) return route();
+  if (trail[pos-1]===to) return history.back();
+  if (replace){ replacing = true; location.replace('#'+to); } else location.hash = to;
+}
+// Leave a finished flow without its steps staying behind in the history.
+function returnTo(to, next){
+  const i = trail.slice(0,pos).lastIndexOf(to);
+  if (i>=0){ then = next; history.go(i-pos); } else go(next||to, true);
+}
+function route(){
+  const h = here(), a = h.split('/').slice(1), st = history.state;
+  if (st && Number.isInteger(st.i)) pos = st.i;
+  else { if (!replacing || pos<0) pos++; trail.length = pos; history.replaceState({i:pos}, ''); }
+  trail[pos] = h; replacing = false;
+  try { sessionStorage.setItem('onmaru.trail', JSON.stringify(trail)); } catch(e){}
+  if (then){ const n = then; then = null; return go(n); }
+  if (dlg.open) dlg.close();
+  token++;
+  if (a[0]==='visit' && visit(a[1])) vVisit(visit(a[1]));
+  else if (a[0]==='book' || a[0]==='change') flow(a);
+  else if (h==='/') vHome();
+  else return go('/', true);
+  const t = $('h1', app); document.title = t.textContent+' - Onmaru Clinic';
+  scrollTo(0,0);
+  if (!first) t.focus({preventScroll:true});
+  first = false;
+}
+addEventListener('hashchange', route);
+addEventListener('storage', e => { if (e.key===KEY && e.newValue){ load(); if (/^\/(visit|$)/.test(here())) route(); } });
+
+/* ---------- Home ---------- */
+const card = v => `<li class="visit"><span class="rel">${rel(v.date)}</span>
+  <h3 class="when">${fd(v.date)}<br>${ft(v.time)}</h3>
+  <p>${DOCS[v.doc].name}, ${DOCS[v.doc].spec.toLowerCase()}<br>${TYPES[v.type].name}</p>
+  <button class="link" data-act="open" data-id="${v.id}">See details<span class="vh"> for ${fw(v)}</span></button>
+  ${canCancel(v)?`<div class="pair" style="margin-top:.5rem">${canChange(v)?`<button class="btn" data-act="change" data-id="${v.id}">Change<span class="vh"> ${fw(v)}</span></button>`:''}<button class="btn" data-act="askCancel" data-id="${v.id}">Cancel<span class="vh"> ${fw(v)}</span></button></div>`:''}</li>`;
+function vHome(){
+  const up = upcoming(), d = S.drafts.new;
+  const done = S.visits.filter(v => v.status==='booked' && at(v)<=Date.now()).sort((a,b) => at(b)-at(a));
+  const gone = S.visits.filter(v => v.status==='cancelled' && at(v)>Date.now()).sort((a,b) => b.cancelledAt-a.cancelledAt);
+  app.innerHTML = bar() + `<main>
+    <h1 tabindex="-1">Your appointments</h1>
+    ${showFlash()}
+    ${up.length?`<ul class="stack" aria-label="Upcoming appointments">${up.map(card).join('')}</ul>`:`<div class="note"><h2>No upcoming appointments</h2><p>When you book a visit, it shows here and you can change or cancel it.</p></div>`}
+    ${d?`<section class="note gold" aria-labelledby="dr"><h2 id="dr">You have an unfinished booking</h2><p>${d.time?`${DOCS[d.doc].name}, ${fw(d)}. This time is not reserved yet.`:d.pick==='any'?'First available doctor, no time chosen yet.':`${DOCS[d.pick].name}, no time chosen yet.`}</p>
+      <div class="row"><button class="link" data-act="resume">Continue booking</button><button class="link" data-act="discard">Discard it</button></div></section>`:''}
+    <button class="btn primary" data-act="new">Book ${up.length?'another':'an'} appointment</button>
+    ${gone.length?`<section><h2>Cancelled</h2><ul class="rows" style="margin-top:.5rem">${gone.map(v=>`<li class="past"><span>${fw(v)}<br><span class="muted">${DOCS[v.doc].name}</span></span><button class="link" data-act="open" data-id="${v.id}">Details<span class="vh"> of cancelled visit ${fw(v)}</span></button></li>`).join('')}</ul></section>`:''}
+    ${done.length?`<section><h2>Past visits</h2><ul class="rows" style="margin-top:.5rem">${done.map(v=>`<li class="past"><span>${fdy(v.date)}<br><span class="muted">${DOCS[v.doc].name}</span></span><button class="link" data-act="again" data-doc="${v.doc}">Book again<span class="vh"> with ${DOCS[v.doc].name}</span></button></li>`).join('')}</ul></section>`:''}
+    <section><h2>The clinic</h2><p style="margin-top:.25rem">Mon to Fri, 9 am to 6 pm (lunch 12:40 to 2 pm)<br>Sat, 9 am to 1 pm. Closed on Sundays and public holidays.</p><p class="muted">${ADDRESS}<br>${TEL}</p><p style="margin-top:.5rem"><strong>In an emergency, call <a href="tel:119">119</a>.</strong></p></section>
+    <details class="proto"><summary>Prototype controls (not part of the product)</summary>
+      <label for="sim">Next server response</label><select id="sim">${[['ok','Works normally'],['taken','The chosen time was just taken'],['fail','Booking, change or cancel fails to send'],['slow','Booking, change or cancel is slow (6 s)'],['loadfail','Open times fail to load']].map(([k,t])=>`<option value="${k}"${S.sim===k?' selected':''}>${t}</option>`).join('')}</select>
+      <p style="margin-top:.5rem">Applies once. Data is sample data stored in this browser.</p><button class="link" data-act="reset">Reset sample data</button></details>
+  </main>`;
+}
+function showFlash(){
+  if (!flash) return ''; const f = flash; flash = null; say(f.title+'. '+f.text);
+  return `<div class="note good ico">${I.ok}<div><h2>${esc(f.title)}</h2><p>${esc(f.text)}</p></div></div>`;
+}
+
+/* ---------- One appointment ---------- */
+function vVisit(v){
+  const d = DOCS[v.doc], past = v.status==='booked' && at(v)<=Date.now(), off = v.status==='cancelled', dr = S.drafts[v.id];
+  app.innerHTML = bar('/') + `<main>
+    <h1 tabindex="-1">${off?'Cancelled appointment':past?'Past visit':'Your appointment'}</h1>
+    ${showFlash()}
+    ${off?(canRestore(v)?`<div class="note gold"><p>Changed your mind? We are holding this time for you until ${clock(v.cancelledAt+HOLD)}.</p><button class="btn" style="margin-top:.625rem" data-act="restore" data-id="${v.id}">Restore appointment</button><p class="err" id="fail" role="alert"></p></div>`:''):''}
+    ${dr&&canChange(v)?`<section class="note gold"><h2>You started changing this appointment</h2><p>Nothing has changed yet.</p><div class="row"><button class="link" data-act="change" data-id="${v.id}">Continue the change</button><button class="link" data-act="drop" data-id="${v.id}">Discard it</button></div></section>`:''}
+    <dl class="sum">
+      <div><span><dt>Date and time</dt><dd>${off?'<s>':''}${fdy(v.date)}, ${ft(v.time)}${off?'</s> Cancelled':''}</dd></span></div>
+      <div><span><dt>Doctor</dt><dd>${d.name}, ${d.spec.toLowerCase()}</dd></span></div>
+      <div><span style="flex:1 1 10rem"><dt>Reason</dt><dd>${TYPES[v.type].name}${v.note?`<br><span style="font-weight:400;white-space:pre-line">${esc(v.note)}</span>`:''}</dd></span>${canChange(v)?`<button class="link" data-act="editReason" data-id="${v.id}">Edit<span class="vh"> reason</span></button>`:''}</div>
+      ${off||past?'':`<div><span><dt>Patient and texts</dt><dd>Mina Seo, ${tel(v.phone)}</dd></span></div>`}
+    </dl>
+    ${!off&&!past?`
+    <dl class="info"><div><dt>Before you come</dt><dd>Arrive 10 minutes early. Bring your ID and a list of any medicines you take.</dd></div>
+      <div><dt>Where</dt><dd>${ADDRESS}</dd></div><div><dt>Payment</dt><dd>Nothing to pay now. You pay at the front desk after your visit.</dd></div></dl>
+    <div class="stack"><button class="btn" data-act="ics" data-id="${v.id}">Add to calendar</button>
+      <div class="pair">${canChange(v)?`<button class="btn" data-act="change" data-id="${v.id}">Change time or doctor</button>`:''}<button class="btn" data-act="askCancel" data-id="${v.id}">Cancel appointment</button></div>
+      <p class="muted small">${canChange(v)?`You can change this online until ${ft(hm(mins(v.time)-60))} on the day, and cancel until it starts. There is no fee.`:'It is less than 1 hour away, so changes are by phone: use Call clinic above. You can still cancel here. There is no fee.'}</p></div>`
+    :`<button class="btn primary" data-act="again" data-doc="${v.doc}">Book again with ${d.name}</button>`}
+    <button class="link" data-act="home" style="align-self:start">All appointments</button>
+  </main>`;
+}
+
+/* ---------- Booking and changing share one flow ---------- */
+let F = null; // {key, base, d, old}
+const persist = () => { S.drafts[F.key] = F.d; save(); };
+function flow(a){
+  const change = a[0]==='change', key = change?a[1]:'new', step = change?a[2]:a[1], old = change?visit(key):null;
+  if (change && (!old || !canChange(old))){ return go(old?'/visit/'+key:'/', true), blank(); }
+  let d = S.drafts[key];
+  if (!d && change){ d = {pick:old.doc,doc:old.doc,date:old.date,time:old.time,type:old.type,note:old.note,phone:old.phone}; }
+  F = {key, old, d:d||{type:'',note:'',phone:S.phone}, base:change?`/change/${key}`:'/book'};
+  if (F.d.time && !sameSlot() && at(F.d)<Date.now()+30*60e3){ timeMsg = `${fw(F.d)} is no longer bookable. Choose another time. The rest of your booking is kept.`; delete F.d.time; delete F.d.date; persist(); }
+  if (step==='doctor' || (!change && step!=='doctor' && !F.d.pick)){ if (step!=='doctor') { go('/book/doctor', true); return blank(); } return vDoctor(); }
+  if (step==='reason' && !F.d.time){ go(F.base+'/time', true); return blank(); }
+  if (step==='reason') return vReason();
+  if (step==='time') return vTime();
+  go('/', true); blank();
+}
+const blank = () => { app.innerHTML = '<h1 class="vh" tabindex="-1">Loading</h1>'; };
+const sameSlot = () => F.old && F.d.doc===F.old.doc && F.d.date===F.old.date && F.d.time===F.old.time;
+const stepHead = (n,t) => `<div>${F.old?`<p class="muted small" style="margin-bottom:.25rem">Changing: ${fw(F.old)} with ${DOCS[F.old.doc].name}</p>`:`<p class="steps"><i aria-hidden="true">${[1,2,3].map(i=>`<b${i<=n?' class="on"':''}></b>`).join('')}</i>Step ${n} of 3</p>`}<h1 tabindex="-1">${t}</h1></div>`;
+const keepBtn = () => F.old?`<button class="link" data-act="drop" data-id="${F.key}" style="align-self:start">Stop and keep my current appointment</button>`:'';
+
+function vDoctor(){
+  const ex = F.old&&F.old.id, seen = S.visits.filter(v => v.status==='booked' && at(v)<Date.now()).sort((a,b)=>at(b)-at(a))[0];
+  const ids = Object.keys(DOCS), my = token;
+  app.innerHTML = bar(F.old?F.base+'/time':'/') + `<main>${stepHead(1,'Choose a doctor')}<ul class="rows" id="docs" aria-busy="true">${ids.map(()=>'<li style="padding:.75rem 0"><div class="sk"></div></li>').join('')}</ul>${keepBtn()}</main>`;
+  const row = (id,name,lines,f,tag) => `<li><button class="doc" ${f?`data-act="doc" data-doc="${id}"${F.d.pick===id?' aria-current="true"':''}`:'disabled style="color:inherit;cursor:default"'}><span><strong>${name}</strong> ${tag?`<span class="tag">${tag}</span>`:''}<span class="muted">${lines}</span><span class="next">${f?`Next opening: ${fw(f)}`:'No openings in the next 4 weeks'}</span></span>${f?I.next:''}</button></li>`;
+  server('load', () => ids.map(id => firstOpen(id,ex)), 350).then(open => {
+    if (my!==token) return; const el = $('#docs'); el.removeAttribute('aria-busy');
+    el.innerHTML = row('any','First available doctor','Family or internal medicine, whoever can see you soonest',firstOpen('any',ex),F.d.pick==='any'?'Your choice':'') +
+      ids.map((id,i) => { const D = DOCS[id]; return row(id,D.name,`${D.spec}<br>${D.sees}${D.awayFor?`<br>Away until ${fd(add(today(),D.awayFor-1))}`:''}`,open[i], F.d.pick===id?'Your choice':seen&&seen.doc===id?`You saw this doctor on ${pd(seen.date).getDate()} ${MO[pd(seen.date).getMonth()]}`:''); }).join('');
+  }, () => { if (my===token) loadError($('#docs'), 'doctors', () => { token++; vDoctor(); }, 'li'); });
+}
+function loadError(el, what, retry, tag='div'){
+  el.removeAttribute('aria-busy');
+  el.innerHTML = `<${tag} class="note bad" role="alert" style="margin:.5rem 0"><h2>Could not load ${what}</h2><p>Check your connection and try again, or call us on ${TEL}. Your choices are kept.</p><button class="btn" style="margin-top:.75rem">Try again</button></${tag}>`;
+  $('button',el).onclick = retry;
+}
+
+/* Date and time */
+let W = null, viewDate = null;
+function vTime(){
+  const d = F.d, ex = F.old&&F.old.id, any = d.pick==='any', who = any?'the first available doctor':DOCS[d.pick].name;
+  const f = firstOpen(d.pick,ex);
+  viewDate = d.date || (f&&f.date) || today();
+  W = monday(viewDate); if (W<firstWeek()) W = firstWeek();
+  const dup = !F.old && !any && upcoming().find(v => v.doc===d.pick);
+  app.innerHTML = bar(F.old?'/visit/'+F.key:'/book/doctor') + `<main>${stepHead(2,F.old?'Choose a new time':'Choose a date and time')}
+    ${timeMsg?`<div class="note gold ico" role="alert">${I.warn}<div><p>${esc(timeMsg)}</p></div></div>`:''}
+    <div class="note" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 1rem;padding-block:.375rem"><span><strong>${any?'First available doctor':who}</strong><br><span class="muted">${any?'Family or internal medicine':DOCS[d.pick].spec}</span></span><button class="link" data-act="toDoctor">Change doctor</button></div>
+    ${dup?`<p>You already have a visit with ${who} on ${fw(dup)}. <button class="link" data-act="change" data-id="${dup.id}" data-swap="1">Change that visit instead</button></p>`:''}
+    <section aria-label="Date and time">
+      <div class="weeknav"><button type="button" id="wkP" aria-label="Previous week">${I.back}</button><h2 id="wkL" aria-live="polite"></h2><button type="button" id="wkN" aria-label="Next week">${I.next}</button></div>
+      <div id="days"></div><div id="times" style="margin-top:1.25rem;min-height:12rem"></div>
+    </section>${keepBtn()}</main>
+    <div class="foot"><p id="chosen"></p><p class="err" id="timeErr" role="alert"></p><button class="btn primary" data-act="toReason">Continue</button></div>`;
+  timeMsg = '';
+  const last = monday(add(today(),HORIZON));
+  const move = n => { const w = add(W,n*7); if (w<firstWeek()||w>last) return; W = w; viewDate = null; loadWeek(); };
+  $('#wkP').onclick = () => move(-1); $('#wkN').onclick = () => move(1);
+  $('#days').onchange = e => { viewDate = e.target.value; drawTimes(); };
+  $('#times').onchange = e => { const [t,doc] = e.target.value.split('|'); d.date = viewDate; d.time = t; d.doc = doc; persist(); $('#timeErr').textContent = ''; drawChosen(); };
+  $('#times').onclick = e => { const b = e.target.closest('[data-jump]'); if (b){ viewDate = b.dataset.jump; W = monday(viewDate); loadWeek(true); } };
+  drawChosen(); loadWeek();
+}
+const drawChosen = () => { const d = F.d; $('#chosen').innerHTML = d.time?`<strong>${fw(d)}</strong> with ${DOCS[d.doc].name}${sameSlot()?' (your current time)':''}`:'<span class="muted">No time chosen yet</span>'; };
+let week = [], wkTok = 0;
+function loadWeek(focusDay){
+  const ex = F.old&&F.old.id, my = token, wt = ++wkTok, e = add(W,5);
+  $('#wkL').textContent = `${pd(W).getDate()} ${pd(W).getMonth()!==pd(e).getMonth()?MO[pd(W).getMonth()]+' ':''}to ${pd(e).getDate()} ${MO[pd(e).getMonth()]} ${pd(e).getFullYear()}`;
+  $('#wkP').setAttribute('aria-disabled', W<=firstWeek()); $('#wkN').setAttribute('aria-disabled', W>=monday(add(today(),HORIZON)));
+  $('#days').innerHTML = `<div class="days">${'<div class="sk"></div>'.repeat(6)}</div>`;
+  $('#times').innerHTML = `<p class="muted">Loading open times</p><div class="times">${'<div class="sk t"></div>'.repeat(6)}</div>`;
+  const w = W, pick = F.d.pick;
+  server('load', () => [0,1,2,3,4,5].map(i => ({date:add(w,i), ...daySlots(pick,add(w,i),ex)})), 450).then(r => {
+    if (my!==token||wt!==wkTok) return; week = r;
+    const inWeek = r.find(x => x.date===viewDate && x.slots.length) || r.find(x => x.date===F.d.date && x.slots.length) || r.find(x => x.slots.length);
+    viewDate = inWeek?inWeek.date:null;
+    const lab = {past:'Past',later:'Not yet',closed:'Closed',off:'Away',full:'Full'};
+    $('#days').innerHTML = `<fieldset><legend class="vh">Day</legend><div class="days">${r.map(x => { const D = pd(x.date); return `<label class="pick"><input type="radio" name="day" value="${x.date}"${x.date===viewDate?' checked':''}${x.slots.length?'':' disabled'} aria-label="${fd(x.date)}, ${x.slots.length?x.slots.length+' open':lab[x.st]}"><span aria-hidden="true"><small>${WD[D.getDay()]}</small><b>${D.getDate()}</b><small>${x.slots.length?x.slots.length+' open':lab[x.st]}</small></span></label>`; }).join('')}</div></fieldset>`;
+    drawTimes();
+    if (focusDay) $('#days input:checked')?.focus();
+  }, () => { if (my!==token||wt!==wkTok) return; $('#days').innerHTML = ''; loadError($('#times'), 'open times', () => loadWeek(true)); });
+}
+function drawTimes(){
+  const x = week.find(w => w.date===viewDate), d = F.d, any = d.pick==='any', el = $('#times'), ex = F.old&&F.old.id;
+  if (!x){
+    const from = Math.max(0,gap(W)+6), f = firstOpen(d.pick,ex,from) || firstOpen(d.pick,ex);
+    el.innerHTML = `<div class="note"><h2>No open times this week</h2><p>${f?`The next opening ${from&&f.date<W?'is earlier':'is'} on ${fw(f)}.`:`There are none in the next 4 weeks. Choose another doctor, or call us on ${TEL}.`}</p>${f?`<button type="button" class="btn" style="margin-top:.75rem" data-jump="${f.date}">Go to ${fd(f.date)}</button>`:''}</div>`; return;
+  }
+  const grp = (t,l) => l.length?`<h3 style="margin-top:.875rem">${t}</h3><div class="times">${l.map(s => { const cur = F.old && F.old.date===x.date && F.old.time===s.t && F.old.doc===s.doc; return `<label class="pick"><input type="radio" name="time" value="${s.t}|${s.doc}"${d.date===x.date&&d.time===s.t&&d.doc===s.doc?' checked':''}><span>${ft(s.t)}${any?`<small>${DOCS[s.doc].name.split(' ').slice(0,2).join(' ')}</small>`:''}${cur?'<small>Current</small>':''}</span></label>`; }).join('')}</div>`:'';
+  el.innerHTML = `<fieldset><legend>Open times on ${fd(x.date)}</legend>${grp('Morning',x.slots.filter(s=>s.t<'13:00'))}${grp('Afternoon',x.slots.filter(s=>s.t>='13:00'))}</fieldset>${x.clash?`<p class="hint" style="margin-top:.75rem">Times that overlap your ${ft(x.clash.time)} visit with ${DOCS[x.clash.doc].name} are not shown.</p>`:''}`;
+}
+
+/* Reason, contact and final check */
+function vReason(){
+  const d = F.d, o = F.old, D = DOCS[d.doc], T = TYPES[d.type];
+  const moved = o && !sameSlot();
+  const line = (was,now) => o && was!==now ? `<s><span class="vh">Was </span>${was}</s><br><span class="vh">Now </span>${now}` : now;
+  app.innerHTML = bar(o && trail[pos-1]==='/visit/'+o.id ? '/visit/'+o.id : F.base+'/time') + `<main>${stepHead(3,o?'Check and save':'Reason and confirm')}
+    <form id="form" novalidate class="stack" style="gap:1.5rem">
+    <div id="lock" class="stack" style="gap:1.5rem">
+      <dl class="sum" id="sum">
+        <div><span><dt>Date and time</dt><dd>${line(o&&fw(o),fw(d))}</dd></span><button type="button" class="link" data-act="toTime">Change<span class="vh"> date and time</span></button></div>
+        <div><span><dt>Doctor</dt><dd>${line(o&&DOCS[o.doc].name,D.name)}</dd></span><button type="button" class="link" data-act="toDoctor">Change<span class="vh"> doctor</span></button></div>
+      </dl>
+      <fieldset id="fsType" aria-describedby="typeErr"><legend>What is the visit for?</legend><p class="err" id="typeErr"></p>
+        ${Object.entries(TYPES).map(([k,t])=>`<label class="radio"><input type="radio" name="type" value="${k}"${d.type===k?' checked':''}>${t.name}</label>`).join('')}</fieldset>
+      <div class="note bad ico" id="urgent"${d.type==='symptom'?'':' hidden'}>${I.warn}<div><p><strong>Chest pain, trouble breathing, or sudden weakness or numbness?</strong> Do not wait for an appointment. <a href="tel:119">Call 119</a> now.</p></div></div>
+      <div class="field"><label for="note" id="noteL">${T?T.label:'Details for the doctor'}</label><p class="hint" id="noteH">Only the doctor and nurses at this clinic see this.</p>
+        <textarea id="note" aria-describedby="noteH noteErr">${esc(d.note)}</textarea><span class="count" id="count"></span><p class="err" id="noteErr"></p></div>
+      <div class="field" id="phoneBox"></div>
+      ${o?'':'<p class="muted small">Nothing to pay now. You can change or cancel online for free.</p>'}
+    </div>
+    <div id="fail"></div>
+    <div class="stack"><button class="btn primary" id="send">${o?(moved?'Confirm new appointment':'Save changes'):'Confirm appointment'}</button>
+      <p class="small muted" id="after"></p></div>
+    </form>${keepBtn()}</main>`;
+  const note = $('#note'), cnt = () => { const n = note.value.length; $('#count').textContent = n>MAX?`${n-MAX} characters over the limit of ${MAX}`:n>MAX-60?`${MAX-n} characters left`:''; };
+  cnt(); drawPhone(); drawAfter();
+  note.oninput = () => { d.note = note.value; persist(); cnt(); setErr('note',''); };
+  $('#fsType').onchange = e => { d.type = e.target.value; persist(); $('#noteL').textContent = TYPES[d.type].label; $('#urgent').hidden = d.type!=='symptom'; setErr('type',''); setErr('note',''); };
+  $('#form').onsubmit = e => { e.preventDefault(); submit(); };
+}
+const drawAfter = () => { $('#after').textContent = F.old && !sameSlot() ? `Your current appointment stays booked until you confirm. We will then ${textPlan(F.d.date,F.d.phone)}.` : F.old ? 'Your appointment time stays the same.' : `We will ${textPlan(F.d.date,F.d.phone)}.`; };
+function drawPhone(focus){
+  const d = F.d, b = $('#phoneBox'), edit = d.phoneEdit!==undefined;
+  b.innerHTML = edit ? `<label for="phone">Mobile number for this visit</label><p class="hint" id="phoneH">We text the confirmation and reminder here.</p><input type="tel" id="phone" autocomplete="tel" value="${esc(d.phoneEdit)}" aria-describedby="phoneH phoneErr"><p class="err" id="phoneErr"></p><button type="button" class="link" id="phU">Keep ${tel(d.phone)}</button>`
+    : `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 1rem"><p><strong>Patient</strong><br>Mina Seo, ${tel(d.phone)}</p><button type="button" class="link" id="phE">Change number</button></div>`;
+  if (edit){
+    const i = $('#phone'); i.oninput = () => { d.phoneEdit = i.value; persist(); setErr('phone',''); };
+    $('#phU').onclick = () => { delete d.phoneEdit; persist(); drawPhone(true); };
+    if (focus){ i.focus(); i.select(); }
+  } else { $('#phE').onclick = () => { d.phoneEdit = d.phone; persist(); drawPhone(true); }; if (focus) $('#phE').focus(); }
+}
+function normPhone(s){
+  let n = s.replace(/[^\d+]/g,'').replace(/^(\+|00)820?/,'0');
+  return /^01\d{8,9}$/.test(n) ? n.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3') : null;
+}
+function setErr(k,msg){
+  $('#'+k+'Err').textContent = msg;
+  const els = k==='type'?document.querySelectorAll('[name=type]'):[$('#'+k)];
+  if (k==='type') $('#fsType').setAttribute('aria-invalid',!!msg), $('#fsType').style.border = '0';
+  else els[0].setAttribute('aria-invalid',!!msg);
+  return msg?els[0]:null;
+}
+function submit(){
+  if (busy || !F.d.time) return;
+  const d = F.d, T = TYPES[d.type], bad = [];
+  $('#fail').innerHTML = '';
+  bad.push(setErr('type', T?'':'Choose what the visit is for.'));
+  bad.push(setErr('note', d.note.length>MAX?`Shorten this to ${MAX} characters or fewer.`:T&&!T.opt&&!d.note.trim()?T.miss:''));
+  if (d.phoneEdit!==undefined){
+    const n = normPhone(d.phoneEdit); bad.push(setErr('phone', n?'':'Enter a mobile number that starts with 01, such as 010-1234-5678.'));
+    if (n){ d.phone = n; delete d.phoneEdit; persist(); drawPhone(); drawAfter(); }
+  }
+  const f = bad.find(Boolean); if (f){ f.focus(); f.closest('fieldset,.field').scrollIntoView({block:'center'}); return; }
+  const o = F.old, same = sameSlot(), key = F.key;
+  if (o && same && d.type===o.type && d.note.trim()===o.note && d.phone===o.phone){
+    $('#fail').innerHTML = '<p class="note gold" role="alert">Nothing has changed yet. Choose a new time or doctor, edit the reason, or keep your appointment as it is.</p>'; return;
+  }
+  const v = {doc:d.doc,date:d.date,time:d.time,type:d.type,note:d.note.trim(),phone:d.phone,status:'booked'};
+  if (o && !canChange(o)) return showFail('late');
+  const btn = $('#send'), label = btn.textContent, my = token;
+  busy = true; $('#lock').inert = true; btn.setAttribute('aria-disabled','true');
+  btn.innerHTML = `<span class="spin" aria-hidden="true"></span>${o?'Saving':'Booking'} your ${same?'changes':'appointment'}`; say(o?'Saving':'Booking your appointment');
+  const slow = setTimeout(() => { const a = $('#after'); if (a && my===token){ a.textContent = 'This is taking longer than usual. Please keep this page open.'; say(a.textContent); } }, 3000);
+  // The draft key acts as the request id, so a retry can never book twice.
+  server('book', sim => {
+    if (!same && (sim==='taken' || !isOpen(v.doc,v.date,v.time,o&&o.id))){ S.taken.push(v.doc+v.date+v.time); save(); throw 'taken'; }
+    let id = key;
+    if (o) Object.assign(visit(key), v); else { id = 'v'+Date.now(); S.visits.push({id,...v}); }
+    delete S.drafts[key]; save(); return id;
+  }, 1100).then(id => {
+    flash = o ? (same?{title:'Changes saved',text:'The doctor will see your updated details.'}:{title:'Appointment changed',text:`Your new time is ${fw(v)}. Your old time has been released. We sent a text to ${tel(v.phone)}.`})
+              : {title:'Appointment booked',text:`We sent a confirmation text to ${tel(v.phone)}.`};
+    done(); if (o) returnTo('/visit/'+id); else returnTo('/', '/visit/'+id);
+  }, why => { done(); if (my!==token) return; btn.textContent = label; $('#lock').inert = false; btn.removeAttribute('aria-disabled'); drawAfter(); showFail(why); });
+  function done(){ busy = false; clearTimeout(slow); }
+}
+function showFail(why){
+  const el = $('#fail'), d = F.d, o = F.old, ex = o&&o.id;
+  if (why==='taken'){
+    const was = mins(d.time), l = [];
+    for (let i=Math.max(0,gap(d.date)); i<=HORIZON && l.length<3; i++){ const dt = add(today(),i); l.push(...daySlots(d.doc,dt,ex).slots.map(s=>({date:dt,time:s.t})).sort((a,b)=>i===gap(d.date)?Math.abs(mins(a.time)-was)-Math.abs(mins(b.time)-was):0).slice(0,3-l.length)); }
+    el.innerHTML = `<div class="note bad" tabindex="-1" role="alert"><h2>${fw(d)} was just taken</h2><p>Someone else booked it first, so ${o?'your current appointment has not changed':'nothing is booked yet'}. Your details are kept.${l.length?` Closest open times with ${DOCS[d.doc].name}:`:''}</p>
+      <div class="stack" style="margin-top:.75rem">${l.map(s=>`<button type="button" class="btn" data-act="alt" data-date="${s.date}" data-time="${s.time}">${fw(s)}</button>`).join('')}<button type="button" class="link" data-act="toTime">See all times</button></div></div>`;
+    delete d.time; delete d.date; persist();
+    $('#sum dd').innerHTML = '<span style="color:var(--bad)">Choose another time</span>'; $('#send').hidden = true; $('#after').hidden = true;
+  } else if (why==='late'){
+    el.innerHTML = `<div class="note bad" tabindex="-1" role="alert"><h2>It is too late to change this online</h2><p>Your appointment is less than 1 hour away and has not changed. Call us on <a href="tel:${TEL.replace(/-/g,'')}">${TEL}</a>.</p></div>`;
+  } else el.innerHTML = `<div class="note bad" tabindex="-1" role="alert"><h2>We could not reach the clinic</h2><p>${o?'Your current appointment has not changed.':'Your appointment is not booked yet.'} Everything you entered is kept. Check your connection and press the button below to try again, or call <a href="tel:${TEL.replace(/-/g,'')}">${TEL}</a>.</p></div>`;
+  const n = el.firstElementChild; n.focus({preventScroll:true}); n.scrollIntoView({block:'center'});
+}
+
+/* ---------- Cancelling ---------- */
+function askCancel(v, from){
+  dlg.innerHTML = `<h2 id="dlgT">Cancel this appointment?</h2><p style="margin:.5rem 0 1rem"><strong>${fw(v)}</strong><br>${DOCS[v.doc].name}</p>
+    <p style="margin-bottom:1rem">There is no fee. We will text ${tel(v.phone)} to confirm, and hold your time for 10 minutes in case you change your mind.</p>
+    <div id="dErr" role="alert"></div><div class="stack"><button class="btn danger" id="cY">Yes, cancel appointment</button><button class="btn" id="cN">No, keep it</button></div>
+    ${canChange(v)?'<button class="link" id="cC" style="margin-top:.5rem">Change the time or doctor instead</button>':''}`;
+  dlg.showModal(); $('#cN').focus();
+  dlg.onclose = () => { if (from && from.isConnected) from.focus(); };
+  dlg.oncancel = e => { if (busy) e.preventDefault(); };
+  $('#cN').onclick = () => { if (!busy) dlg.close(); };
+  if ($('#cC')) $('#cC').onclick = () => { if (!busy){ dlg.close(); go(`/change/${v.id}/time`); } };
+  $('#cY').onclick = () => {
+    if (busy) return; busy = true; const b = $('#cY'); b.setAttribute('aria-disabled','true'); b.innerHTML = '<span class="spin" aria-hidden="true"></span>Cancelling'; $('#dErr').innerHTML = '';
+    server('cancel', () => { const x = visit(v.id); x.status = 'cancelled'; x.cancelledAt = Date.now(); delete S.drafts[v.id]; save(); }, 900).then(() => {
+      busy = false; dlg.onclose = null; dlg.close(); flash = {title:'Appointment cancelled',text:`${fw(v)} with ${DOCS[v.doc].name}. We sent a text to ${tel(v.phone)}.`}; go('/visit/'+v.id);
+    }, () => { busy = false; b.textContent = 'Try again to cancel'; b.removeAttribute('aria-disabled'); $('#dErr').innerHTML = `<p class="note bad" style="margin-bottom:1rem">We could not reach the clinic, so your appointment is still booked. Try again, or call ${TEL}.</p>`; });
+  };
+}
+function ics(v){
+  const z = t => v.date.replace(/-/g,'')+'T'+t.replace(':','')+'00';
+  const x = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Onmaru Clinic//Booking//EN','BEGIN:VEVENT',`UID:${v.id}@onmaru.example`,`DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g,'')}`,`DTSTART:${z(v.time)}`,`DTEND:${z(hm(mins(v.time)+SLOT))}`,`SUMMARY:Onmaru Clinic: ${DOCS[v.doc].name}`,`LOCATION:${ADDRESS.replace(/,/g,'\\,')}`,`DESCRIPTION:Arrive 10 minutes early. Clinic phone ${TEL}.`,'END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([x],{type:'text/calendar'})); a.download = 'onmaru-appointment.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5e3);
+}
+
+/* ---------- Actions ---------- */
+function startWith(pick){
+  const d = S.drafts.new || {type:'',note:'',phone:S.phone};
+  F = {key:'new',old:null,d,base:'/book'}; setPick(pick); go('/book/time');
+}
+function setPick(pick){
+  const d = F.d, ex = F.old&&F.old.id; d.pick = pick;
+  if (d.time && pick!=='any' && pick!==d.doc){
+    if (isOpen(pick,d.date,d.time,ex)) d.doc = pick;
+    else { timeMsg = `${fw(d)} is not open with ${DOCS[pick].name}. Choose another time.`; delete d.date; delete d.time; delete d.doc; }
+  }
+  persist();
+}
+const A = {
+  back(b){ go(b.dataset.to, true); },
+  home(){ go('/'); }, open(b){ go('/visit/'+b.dataset.id); },
+  new(){ go('/book/doctor'); }, again(b){ startWith(b.dataset.doc); },
+  resume(){ go(S.drafts.new.time?'/book/reason':'/book/time'); },
+  discard(){ const keep = S.drafts.new; delete S.drafts.new; save(); route(); const m = $('main'); const n = document.createElement('div'); n.className = 'note'; n.innerHTML = '<p>Unfinished booking discarded. <button class="link">Undo</button></p>'; m.insertBefore(n, m.children[1]); say('Unfinished booking discarded'); $('button',n).focus(); $('button',n).onclick = () => { S.drafts.new = keep; save(); route(); }; },
+  change(b){ go(`/change/${b.dataset.id}/time`, !!b.dataset.swap); if (b.dataset.swap){ delete S.drafts.new; save(); } },
+  editReason(b){ go(`/change/${b.dataset.id}/reason`); },
+  drop(b){ delete S.drafts[b.dataset.id]; save(); flash = {title:'Nothing was changed',text:'Your appointment is still booked as before.'}; returnTo('/visit/'+b.dataset.id); },
+  askCancel(b){ askCancel(visit(b.dataset.id), b); },
+  restore(b){
+    if (busy) return; const v = visit(b.dataset.id), t = b.textContent;
+    if (!canRestore(v)){ $('#fail').textContent = 'The 10 minutes are over and the time was released. Book a new time below.'; b.hidden = true; return; }
+    busy = true; b.setAttribute('aria-disabled','true'); b.textContent = 'Restoring';
+    server('restore', () => { v.status = 'booked'; delete v.cancelledAt; save(); }, 800).then(() => { busy = false; flash = {title:'Appointment restored',text:`You are booked for ${fw(v)}.`}; go('/visit/'+v.id); },
+      () => { busy = false; b.removeAttribute('aria-disabled'); b.textContent = t; $('#fail').textContent = `Could not restore it. Try again, or call ${TEL}.`; });
+  },
+  doc(b){ setPick(b.dataset.doc); go(F.base+'/time'); },
+  toDoctor(){ go(F.base+'/doctor'); }, toTime(){ go(F.base+'/time'); },
+  toReason(){ if (!F.d.time){ $('#timeErr').textContent = 'Choose a time to continue.'; ($('#times input')||$('#times button')||$('#wkN')).focus(); return; } go(F.base+'/reason'); },
+  alt(b){ F.d.date = b.dataset.date; F.d.time = b.dataset.time; persist(); vReason(); say('Time changed to '+fw(F.d)); $('#send').focus(); $('#send').scrollIntoView({block:'center'}); },
+  ics(b){ ics(visit(b.dataset.id)); say('Calendar file saved'); },
+  reset(){ try { localStorage.removeItem(KEY); } catch(e){} load(); route(); say('Sample data reset'); }
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !(busy && !['ics'].includes(b.dataset.act))) A[b.dataset.act](b); });
+document.addEventListener('change', e => { if (e.target.id==='sim'){ S.sim = e.target.value; save(); } });
+
+load(); route();
+})();
+</script>
+</body>
+</html>

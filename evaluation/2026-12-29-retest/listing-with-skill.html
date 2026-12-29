@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>New listing · Dasi</title>
+<!--
+Assumptions
+- Mostly returning sellers in Korea using English: prices are in won, saved meeting places and last hand-over choices come from the (simulated) account.
+- A listing can offer meeting, shipping, or both.
+- No selling fee is shown because none was specified. If Dasi charges one, show it in the price section.
+- Server calls, uploads and account data are simulated. Drafts really persist (localStorage + IndexedDB).
+- Prototype controls appear beside the screen from 900px wide, or on a phone by adding #demo to the address.
+-->
+<style>
+:root{--ink:#17211d;--muted:#53605a;--line:#dfe5e2;--edge:#74817b;--band:#f1f4f2;--accent:#0b6b4f;--accent-dk:#08523c;--tint:#e6f2ed;--err:#b3261e;--err-tint:#fdeeec;--bar:0px}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{color-scheme:light;scroll-padding:5rem 0 calc(var(--bar) + 1.5rem);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--band);color:var(--ink);font:1rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans KR",sans-serif;overflow-wrap:break-word}
+h1,h2,h3,p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+[tabindex="-1"]:focus{outline:none}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.app{max-width:480px;min-height:100vh;min-height:100dvh;margin:0 auto;background:#fff;display:flex;flex-direction:column}
+main{flex:1}
+.top{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:.25rem .75rem;flex-wrap:wrap;padding:max(.375rem,env(safe-area-inset-top)) 1rem .375rem .5rem}
+.top h1{font-size:1.125rem;font-weight:700;flex:1}
+.save{font-size:.875rem;color:var(--muted)}
+.save.bad{color:var(--err);font-weight:600}
+svg.i{width:1.25rem;height:1.25rem;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.btn{min-height:48px;padding:.625rem 1rem;border-radius:10px;border:1px solid var(--edge);background:#fff;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;text-align:center}
+.btn:hover{background:var(--band)}
+.btn.main{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.main:hover{background:var(--accent-dk)}
+.btn[aria-disabled=true]{cursor:default}
+.btn.warn{color:var(--err)}
+.btn.block{width:100%}
+.txt{min-height:44px;border:0;background:none;color:var(--accent);font-weight:600;padding:.375rem .5rem;text-decoration:underline;text-underline-offset:3px;border-radius:6px;display:inline-flex;align-items:center;gap:.375rem;text-align:left}
+.top .txt{color:var(--ink);text-decoration:none}
+
+.sec{padding:1.5rem 1rem;border-bottom:8px solid var(--band);display:grid;gap:1.5rem;grid-template-columns:minmax(0,1fr)}
+.sec>h2{font-size:1.25rem;line-height:1.3;font-weight:700;margin-bottom:-.5rem}
+.sec:last-of-type{border-bottom:0}
+.intro{padding:.75rem 1rem 0;color:var(--muted);font-size:.9375rem}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{padding:0}
+.lab,legend{display:block;font-weight:600;margin-bottom:.375rem}
+.opt{font-weight:400;color:var(--muted)}
+.hint{color:var(--muted);font-size:.9375rem}
+.lab+.hint,legend+.hint{margin:-.25rem 0 .5rem}
+.in{width:100%;min-height:48px;border:1px solid var(--edge);border-radius:10px;background:#fff;padding:.625rem .75rem;font-size:1rem}
+textarea.in{min-height:9rem;resize:vertical;display:block;line-height:1.5}
+.in[aria-invalid=true]{border:2px solid var(--err)}
+.below{display:flex;justify-content:space-between;gap:1rem;font-size:.875rem;color:var(--muted);margin-top:.25rem}
+.count{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+.count.over{color:var(--err);font-weight:600}
+.err{color:var(--err);font-weight:600;font-size:.9375rem;display:flex;gap:.375rem;margin:.375rem 0 .5rem}
+.err svg{margin-top:.125rem}
+.note{background:var(--tint);border-radius:10px;padding:.75rem;font-size:.9375rem}
+.note.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.25rem .75rem}
+.money{display:flex;align-items:center;gap:.5rem;max-width:14rem}
+.money b{font-size:1.125rem}
+.money .in{font-variant-numeric:tabular-nums;font-size:1.125rem}
+
+.choice{display:flex;align-items:flex-start;gap:.75rem;padding:.6875rem 0;min-height:48px;cursor:pointer}
+.choice input{width:1.375rem;height:1.375rem;margin:.0625rem 0 0;flex:none;accent-color:var(--accent)}
+.choice span{min-width:0}
+.choice small{display:block;font-size:.875rem;color:var(--muted)}
+.list .choice+.choice{border-top:1px solid var(--line)}
+.sub{border-left:3px solid var(--accent);padding:.25rem 0 .25rem 1rem;margin:.25rem 0 1rem .625rem;display:grid;gap:1rem;grid-template-columns:minmax(0,1fr)}
+details summary{min-height:44px;display:flex;align-items:center;gap:.375rem;cursor:pointer;color:var(--accent);font-weight:600;font-size:.9375rem;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary svg{transition:transform .15s}
+details[open] summary svg{transform:rotate(90deg)}
+details ul{margin:0;padding-left:1.25rem;font-size:.9375rem}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(6rem,100%),1fr));gap:.5rem;list-style:none;margin:0;padding:0}
+.tile,.add{width:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;position:relative;padding:0;display:block;border:1px solid var(--line);background:var(--band)}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile .cap{position:absolute;inset:auto 0 0;background:#17211de6;color:#fff;font-size:.8125rem;font-weight:600;padding:.1875rem .375rem;text-align:left}
+.tile .cap i{font-style:normal;float:right;text-decoration:underline}
+.tile.up img{opacity:.55}
+.tile .prog{position:absolute;left:0;top:0;height:6px;background:var(--accent);transition:width .15s linear}
+.tile.bad{border:3px solid var(--err)}
+.tile.bad .cap{background:var(--err)}
+.add{border:2px dashed var(--edge);background:#fff;color:var(--accent);font-weight:600;font-size:.9375rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.125rem;cursor:pointer;text-align:center}
+.grid.empty{grid-template-columns:1fr}
+.grid.empty .add{aspect-ratio:auto;min-height:8.5rem}
+.add:hover{background:var(--tint)}
+.add small{font-weight:400;color:var(--muted)}
+
+.summary{margin:1rem 1rem 0;border:2px solid var(--err);border-radius:10px;padding:1rem}
+.summary h2{font-size:1.125rem}
+.summary ul{display:grid;gap:.25rem;list-style:none;margin:.25rem 0 0;padding:0}
+.summary a{color:var(--err);font-weight:600;display:flex;align-items:center;min-height:44px}
+.restore{margin:1rem 1rem 0}
+
+.dock{position:sticky;bottom:0;z-index:5;background:#fff}
+.bar{border-top:1px solid var(--line);padding:.625rem 1rem max(.75rem,env(safe-area-inset-bottom))}
+.bar .left{font-size:.875rem;color:var(--muted);margin-bottom:.5rem}
+.bar .fail{color:var(--err);font-weight:600;font-size:.9375rem;margin-bottom:.5rem;display:flex;gap:.375rem}
+.acts{display:flex;flex-wrap:wrap-reverse;gap:.625rem}
+.acts .main{flex:3 1 10rem}.acts .btn:not(.main){flex:1 1 6rem}
+.snack{background:var(--ink);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:0 .5rem;padding:.25rem 1rem}
+.snack p{flex:1 1 9rem;font-size:.9375rem;padding:.375rem 0}
+.snack .txt{color:#fff}
+.snack :focus-visible{outline-color:#fff}
+.spin{width:1.125rem;height:1.125rem;border-radius:50%;border:3px solid #ffffff66;border-top-color:#fff;animation:s .8s linear infinite}
+@keyframes s{to{transform:rotate(1turn)}}
+.tall .dock,.tall .top{position:static}
+@media (max-height:520px){.dock,.top{position:static}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:3s!important;transition:none!important}}
+
+dialog{border:0;padding:0;color:inherit;width:100%;max-width:480px;max-height:none;background:#fff}
+dialog::backdrop{background:#17211d99}
+.sheet{margin:auto auto 0;border-radius:16px 16px 0 0;padding:1rem 1rem max(1rem,env(safe-area-inset-bottom));max-height:94vh;overflow:auto}
+.sheet h2{font-size:1.125rem}
+.sheet img{width:100%;height:min(38vh,20rem);object-fit:contain;background:var(--band);border-radius:10px;margin:.75rem 0;display:block}
+.sheet .stack{display:grid;gap:.625rem}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.625rem}
+.btn:disabled{color:var(--muted);background:var(--band);border-color:var(--line);cursor:default}
+.full{height:100%;margin:0 auto;overflow:auto}
+.full .top{padding-right:1rem}
+
+.item .hero{width:100%;aspect-ratio:1;object-fit:contain;background:var(--band);display:block}
+.item .none{aspect-ratio:2;display:grid;place-items:center;background:var(--band);color:var(--muted)}
+.thumbs{display:flex;flex-wrap:wrap;gap:.5rem;padding:.75rem 1rem 0}
+.thumbs button{width:3.5rem;height:3.5rem;padding:0;border:2px solid var(--line);border-radius:8px;overflow:hidden;background:var(--band)}
+.thumbs button[aria-current=true]{border:3px solid var(--accent)}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.item .body{padding:1rem;display:grid;gap:1rem;grid-template-columns:minmax(0,1fr)}
+.item h2,.item h3{line-height:1.3}
+.item h2{font-size:1.25rem}
+.item .price{font-size:1.5rem;font-weight:700}
+.item .desc{white-space:pre-wrap}
+.item h3{font-size:1rem;margin-bottom:.25rem}
+.gap{color:var(--muted);font-style:italic}
+.page{padding:1.5rem 1rem;display:grid;gap:1.25rem;grid-template-columns:minmax(0,1fr)}
+.page h1{font-size:1.5rem;line-height:1.25}
+.tick{width:3rem;height:3rem;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center}
+.card{display:flex;gap:.875rem;align-items:center;border:1px solid var(--line);border-radius:12px;padding:.75rem}
+.card img,.card .ph{width:5rem;height:5rem;border-radius:8px;object-fit:cover;background:var(--band);flex:none}
+.card div:last-child{min-width:0}
+.stack{display:grid;gap:.625rem}
+
+.demo{display:none}
+.showdemo .demo{display:block;max-width:480px;margin:0 auto;padding:1rem;background:var(--band);font-size:.9375rem}
+.demo h2{font-size:1rem}.demo .btn{width:100%;margin-top:.5rem;background:#fff}
+.demo p{color:var(--muted);font-size:.875rem;margin-top:.25rem}
+@media (min-width:900px){.demo,.showdemo .demo{display:block;position:fixed;left:calc(50% + 264px);top:1.5rem;width:11rem;padding:0;margin:0}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="cam" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+<symbol id="al" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.2v.1"/></symbol>
+<symbol id="ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="ch" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+</svg>
+
+<div class="app">
+<div id="live" class="vh" role="status"></div>
+
+<main id="v-form" hidden>
+  <header class="top">
+    <button class="txt" id="close" type="button"><svg class="i" aria-hidden="true"><use href="#x"/></svg>Close</button>
+    <h1 id="form-h" tabindex="-1">New listing</h1>
+    <span class="save" id="save"></span>
+  </header>
+
+  <form id="f" novalidate autocomplete="off">
+  <div class="note row restore" id="restore" hidden><span id="restore-t"></span><button class="txt" type="button" id="startover">Start over</button></div>
+  <div class="summary" id="summary" tabindex="-1" role="group" aria-labelledby="sum-h" hidden><h2 id="sum-h"></h2><ul id="sum-l"></ul></div>
+  <p class="intro">You’ll need all four parts to publish. Stop any time and pick up where you left off.</p>
+
+  <section class="sec" aria-labelledby="h-ph">
+    <h2 id="h-ph">Photos</h2>
+    <div>
+      <p class="hint" id="ph-hint">Up to 10. The first one is the cover. Show any flaws. We remove location data from your photos.</p>
+      <div id="e-photos"></div>
+      <div id="ph-msg" role="alert"></div>
+      <ul class="grid" id="grid" style="margin-top:.75rem"></ul>
+      <div id="ph-retry" class="note row" style="margin-top:.75rem;background:var(--err-tint)" hidden><span id="ph-retry-t"></span><button type="button" class="txt" id="retryall">Try again</button></div>
+      <input type="file" id="file" accept="image/*" multiple hidden>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-it">
+    <h2 id="h-it">About the item</h2>
+    <div>
+      <label class="lab" for="title">Title</label>
+      <p class="hint" id="title-hint">Brand, model and size help buyers find it.</p>
+      <div id="e-title"></div>
+      <input class="in" id="title" name="title" type="text" enterkeyhint="next" aria-describedby="title-hint e-title title-n">
+      <div class="below"><span class="count" id="title-n"></span></div>
+    </div>
+    <div>
+      <label class="lab" for="category">Category</label>
+      <div id="e-category"></div>
+      <select class="in" id="category" name="category" aria-describedby="e-category"></select>
+      <button type="button" class="txt" id="suggest" hidden></button>
+      <details><summary><svg class="i" aria-hidden="true"><use href="#ch"/></svg>What you can’t sell</summary>
+        <ul><li>Alcohol, tobacco and vapes</li><li>Medicine and medical devices</li><li>Counterfeit or stolen goods</li><li>Weapons</li><li>Live animals</li></ul></details>
+    </div>
+    <fieldset id="condition-set" aria-describedby="e-condition">
+      <legend>Condition</legend>
+      <div id="e-condition"></div>
+      <div class="list" id="conds"></div>
+    </fieldset>
+    <div>
+      <label class="lab" for="description">Description</label>
+      <p class="hint" id="desc-hint"></p>
+      <div id="e-description"></div>
+      <textarea class="in" id="description" name="description" rows="6" aria-describedby="desc-hint e-description desc-n"></textarea>
+      <div class="below"><span class="count" id="desc-n"></span></div>
+      <div role="status"><p class="note" id="phone" style="margin-top:.5rem" hidden>This looks like a phone number. Everyone can see your listing. You can share it privately in Dasi chat instead.</p></div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-pr">
+    <h2 id="h-pr">Price</h2>
+    <div>
+      <div id="pricebox">
+        <label class="lab" for="price">Price in won</label>
+        <div id="e-price"></div>
+        <div class="money"><b aria-hidden="true">₩</b><input class="in" id="price" name="price" type="text" inputmode="numeric" aria-describedby="e-price price-note"></div>
+        <p class="hint" id="price-note" style="margin-top:.375rem" hidden></p>
+      </div>
+      <label class="choice" id="offersrow"><input type="checkbox" name="offers"><span>Open to offers<small>Buyers can suggest a lower price. You decide.</small></span></label>
+      <label class="choice"><input type="checkbox" name="free" id="free"><span>Give it away for free</span></label>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-ho">
+    <h2 id="h-ho">Hand-over</h2>
+    <fieldset id="handover-set" aria-describedby="e-handover">
+      <legend>How can the buyer get it?</legend>
+      <p class="hint">Choose one or both.</p>
+      <div class="note" id="last" style="margin:.5rem 0"><span id="last-t"></span><br><button type="button" class="txt" id="uselast" style="padding-left:0">Use the same as last time</button></div>
+      <div id="e-handover"></div>
+      <label class="choice"><input type="checkbox" name="meet" id="meet"><span>Meet in person</span></label>
+      <div class="sub" id="meetbox" hidden>
+        <fieldset aria-describedby="place-hint e-place">
+          <legend>Where?</legend>
+          <p class="hint" id="place-hint">Shown on your listing. Pick a public place, not your home.</p>
+          <div id="e-place"></div>
+          <div id="places"></div>
+        </fieldset>
+        <div id="otherbox" hidden>
+          <label class="lab" for="placeText">Meeting place</label>
+          <p class="hint" id="pt-hint">For example, a station exit or a café.</p>
+          <div id="e-placeText"></div>
+          <input class="in" id="placeText" name="placeText" type="text" autocorrect="off" aria-describedby="pt-hint e-placeText">
+        </div>
+      </div>
+      <label class="choice"><input type="checkbox" name="ship" id="ship"><span>Ship it</span></label>
+      <div class="sub" id="shipbox" hidden>
+        <fieldset aria-describedby="e-payer">
+          <legend>Who pays for shipping?</legend>
+          <div id="e-payer"></div>
+          <label class="choice"><input type="radio" name="payer" value="buyer"><span>Buyer pays</span></label>
+          <label class="choice"><input type="radio" name="payer" value="seller"><span>I pay<small>Listed as “Free shipping”</small></span></label>
+        </fieldset>
+        <div id="feebox" hidden>
+          <label class="lab" for="fee">Shipping cost in won</label>
+          <p class="hint" id="fee-hint">Buyers see this next to your price.</p>
+          <div id="e-fee"></div>
+          <div class="money"><b aria-hidden="true">₩</b><input class="in" id="fee" name="fee" type="text" inputmode="numeric" aria-describedby="fee-hint e-fee"></div>
+        </div>
+        <p class="hint" id="total" hidden></p>
+      </div>
+    </fieldset>
+    <p class="hint" id="after">Your listing goes live as soon as you publish. You can edit it or take it down at any time.</p>
+  </section>
+  </form>
+</main>
+
+<main id="v-done" hidden><div class="page" id="done"></div></main>
+<main id="v-exit" hidden><div class="page" id="exit"></div></main>
+
+<div class="dock" id="dock">
+  <div class="snack" id="snack" hidden><p id="snack-t" role="status"></p><button class="txt" id="undo" type="button">Undo</button><button class="txt" id="snack-x" type="button">Dismiss</button></div>
+  <div class="bar" id="bar">
+    <div id="fail" role="alert"></div>
+    <p class="left" id="left"></p>
+    <div class="acts"><button type="button" class="btn" id="preview">Preview</button><button type="button" class="btn main" id="publish">Publish listing</button></div>
+  </div>
+</div>
+</div>
+
+<dialog class="sheet" id="sheet" aria-labelledby="sh-h">
+  <h2 id="sh-h" tabindex="-1" autofocus></h2>
+  <img id="sh-i" alt="">
+  <div class="stack">
+    <button class="btn main" id="sh-retry">Try upload again</button>
+    <button class="btn" id="sh-cover">Make this the cover</button>
+    <div class="pair"><button class="btn" id="sh-l">Move earlier</button><button class="btn" id="sh-r">Move later</button></div>
+    <button class="btn warn" id="sh-del">Remove photo</button>
+    <button class="btn" id="sh-x">Done</button>
+  </div>
+</dialog>
+
+<dialog class="full" id="pv" aria-labelledby="pv-h">
+  <header class="top"><button class="txt" id="pv-x"><svg class="i" aria-hidden="true"><use href="#x"/></svg><span id="pv-xt"></span></button><h2 id="pv-h" style="font-size:1.125rem;flex:1"></h2></header>
+  <div id="pv-b"></div>
+</dialog>
+
+<aside class="demo" aria-label="Prototype controls">
+  <h2>Prototype controls</h2><p>Not part of the product.</p>
+  <button class="btn" id="d-ph">Add 3 sample photos</button>
+  <button class="btn" id="d-up" aria-pressed="false">Next upload fails</button>
+  <button class="btn" id="d-pub" aria-pressed="false">Next publish fails</button>
+  <button class="btn" id="d-off" aria-pressed="false">Go offline</button>
+</aside>
+
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id), MAX=10, T=60, D=2000;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ico=(n,c='i')=>`<svg class="${c}" aria-hidden="true"><use href="#${n}"/></svg>`;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const won=n=>'₩'+n.toLocaleString('en-US');
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+const say=t=>{$('live').textContent='';setTimeout(()=>$('live').textContent=t,50)};
+
+/* ---------- reference data (would come from the server) ---------- */
+const CATS={
+ women:["Women’s clothing","size, measurements, fabric and how it fits"],men:["Men’s clothing","size, measurements, fabric and how it fits"],
+ shoes:["Shoes and bags","size, material, and wear on soles, corners or straps"],electronics:["Electronics","model, age, battery health and what’s in the box"],
+ home:["Home and kitchen","size, material and how long you’ve used it"],furniture:["Furniture","width, depth and height, plus stairs or lift access"],
+ kids:["Baby and kids","age range, size, and anything missing"],books:["Books and stationery","edition, language, and any notes or highlighting"],
+ hobby:["Games and hobbies","what’s included, and whether it’s complete"],sports:["Sports and outdoors","size, how often it was used, and any wear"],
+ beauty:["Beauty","expiry date, how much is left, and whether it’s opened"],plants:["Plants and garden","height, pot size and care needs"],other:["Other","what it is, its size and its age"]};
+const WORDS={electronics:'phone iphone galaxy laptop macbook ipad tablet camera monitor keyboard headphones earbuds airpods charger tv speaker',shoes:'shoes sneakers boots sandals bag backpack handbag tote',furniture:'desk chair sofa table bed shelf bookcase drawer wardrobe',books:'book books novel textbook manga notebook',hobby:'lego nintendo switch ps5 playstation puzzle guitar vinyl album figure',sports:'bike bicycle tent racket yoga dumbbell skis golf',kids:'stroller crib baby toddler toy toys',home:'lamp kettle pan mug rug blender vacuum cooker',plants:'plant monstera succulent pot',beauty:'perfume lipstick serum sunscreen'};
+const CONDS={unused:['Unused','Never used, with or without its packaging'],likenew:['Like new','Used a few times, no marks'],good:['Good','Small signs of use'],worn:['Worn','Clear marks or wear, still works'],broken:['Not working','For parts or repair']};
+const PLACES={p1:'Hapjeong Station, Exit 3',p2:'Mangwon Market, main gate'};
+const LAST={meet:true,ship:true,placeChoice:'p1',placeText:'',payer:'buyer',fee:'3,500'};
+
+/* ---------- state ---------- */
+const blank=()=>({key:uid(),title:'',category:'',condition:'',description:'',price:'',free:false,offers:false,meet:false,ship:false,placeChoice:'',placeText:'',payer:'',fee:'',photos:[]});
+let S={draft:blank(),live:null,editing:false,view:'form',last:LAST,savedAt:0};
+const B={};                      // photo id -> {blob,url,st:'up'|'ok'|'bad',pct}
+let shown={}, tried=false, busy=null, photoSaveOK=true, textSaveOK=true, offline=false, failUp=false, failPub=false;
+const d=()=>S.draft;
+const hasContent=x=>x.photos.length>0||['title','category','condition','description','price','placeText','fee'].some(k=>x[k])||x.free||x.meet||x.ship||x.offers;
+
+let dbp;
+const db=()=>dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open('dasi-sell',1);r.onupgradeneeded=()=>r.result.createObjectStore('ph');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+const tx=async(mode,fn)=>{const s=(await db()).transaction('ph',mode).objectStore('ph');return new Promise((res,rej)=>{const r=fn(s);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})};
+
+let savT;
+function save(){
+  S.savedAt=Date.now();
+  try{localStorage.setItem('dasi-sell',JSON.stringify(S));textSaveOK=true}catch(e){textSaveOK=false}
+  clearTimeout(savT);
+  const el=$('save');
+  if(!textSaveOK||!photoSaveOK){el.className='save bad';el.textContent=textSaveOK?'Photos not saved':'Draft not saved';return}
+  el.className='save';
+  if(!hasContent(d())){el.textContent='';return}
+  el.textContent='Saving…';savT=setTimeout(()=>el.textContent=S.editing?'Changes kept':'Draft saved',350);
+}
+addEventListener('beforeunload',e=>{if((!textSaveOK||!photoSaveOK)&&S.view==='form'&&hasContent(d()))e.preventDefault()});
+
+/* ---------- money: accept 25000, 25,000, ₩25 000, 25k, 2.5만 ---------- */
+function money(raw){
+  let s=raw.normalize('NFKC').trim().replace(/krw|won|[₩\\원]/gi,'').trim(),m;
+  if(!s)return null;
+  if(m=s.match(/^(\d+(?:\.\d+)?)\s*(k|만)$/i))return Math.round(m[1]*(m[2]==='만'?1e4:1e3));
+  if(/^\d{1,3}([. ]\d{3})+$/.test(s)||/^[\d,\s]+$/.test(s))s=s.replace(/[., ]/g,'');
+  return /^\d+$/.test(s)?+s:NaN;
+}
+const place=x=>x.placeChoice==='other'?x.placeText.trim():PLACES[x.placeChoice]||'';
+
+/* ---------- build static choices ---------- */
+$('category').innerHTML='<option value="">Choose a category</option>'+Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+$('conds').innerHTML=Object.entries(CONDS).map(([k,v])=>`<label class="choice"><input type="radio" name="condition" value="${k}"><span>${v[0]}<small>${v[1]}</small></span></label>`).join('');
+$('places').innerHTML=Object.entries(PLACES).map(([k,v])=>`<label class="choice"><input type="radio" name="placeChoice" value="${k}"><span>${v}<small>Saved place</small></span></label>`).join('')+'<label class="choice"><input type="radio" name="placeChoice" value="other"><span>Somewhere else</span></label>';
+
+/* ---------- form <-> state ---------- */
+const f=$('f');
+function fill(){
+  for(const el of f.querySelectorAll('[name]')){const v=d()[el.name];
+    if(el.type==='checkbox')el.checked=!!v;else if(el.type==='radio')el.checked=v===el.value;else el.value=v}
+  drawPhotos();refresh();
+}
+f.addEventListener('submit',e=>e.preventDefault());
+f.addEventListener('input',e=>{const el=e.target;if(!el.name)return;
+  d()[el.name]=el.type==='checkbox'?el.checked:el.value;
+  $('restore').hidden=true;refresh();save()});
+for(const id of['price','fee'])$(id).addEventListener('blur',()=>{const n=money($(id).value);if(n!==null&&!isNaN(n)){d()[id]=$(id).value=n.toLocaleString('en-US');refresh();save()}});
+
+function refresh(){
+  const x=d();
+  count('title-n',x.title.trim().length,T);count('desc-n',x.description.trim().length,D);
+  const flaw=x.condition==='worn'?' Say where the wear is.':x.condition==='broken'?' Say what doesn’t work.':'';
+  $('desc-hint').textContent=(x.category?'Good to include: '+CATS[x.category][1]+'.':'Good to include: size, age, what’s included, and any flaws.')+flaw;
+  $('phone').hidden=!/(?:\+?82[-\s.]?|0)1[016-9][-\s.]?\d{3,4}[-\s.]?\d{4}(?!\d)/.test(x.description+' \n '+x.title);
+  const w=x.title.toLowerCase().match(/[a-z0-9]+/g)||[], g=!x.category&&Object.keys(WORDS).find(k=>WORDS[k].split(' ').some(t=>w.includes(t)));
+  $('suggest').hidden=!g;if(g){$('suggest').textContent='Use “'+CATS[g][0]+'”';$('suggest').dataset.v=g}
+  $('pricebox').hidden=$('offersrow').hidden=x.free;
+  const p=money(x.price),n=$('price-note');
+  n.hidden=!(p>=1e7);if(p>=1e7)n.textContent='That’s '+(p/1e6).toLocaleString('en-US',{maximumFractionDigits:2})+' million won. Check the zeros.';
+  $('meetbox').hidden=!x.meet;$('shipbox').hidden=!x.ship;
+  $('otherbox').hidden=x.placeChoice!=='other';$('feebox').hidden=x.payer!=='buyer';
+  const L=S.last;$('last').hidden=x.meet||x.ship;
+  $('last-t').textContent='Last time: '+[L.meet&&'meet at '+place(L),L.ship&&(L.payer==='seller'?'free shipping':'shipping, buyer pays '+won(money(L.fee)))].filter(Boolean).join('; or ')+'.';
+  const fee=money(x.fee),pr=x.free?0:p,t=$('total');
+  const okTot=pr!==null&&!isNaN(pr)&&(x.payer==='seller'?pr>0:x.payer==='buyer'&&fee>0);
+  t.hidden=!okTot;if(okTot)t.textContent=x.payer==='seller'?`Buyer pays ${won(pr)}. You pay the courier out of that.`:`Buyer pays ${won(pr+fee)} in total: ${x.free?'item free':won(pr)} + ${won(fee)} shipping.`;
+  if(tried)showErrors(check(),false);
+  const miss=check().map(e=>e.short);
+  $('left').textContent=!miss.length?(S.editing?'':'Ready to publish.'):'Still needed: '+(miss.length>3?miss.slice(0,2).join(', ')+' and '+(miss.length-2)+' more':miss.join(', '));
+  $('form-h').textContent=S.editing?'Edit listing':'New listing';
+  if(!busy)$('publish').textContent=S.editing?'Save changes':'Publish listing';
+  $('after').hidden=S.editing;
+}
+function count(id,n,max){const e=$(id);e.className='count'+(n>max?' over':'');e.textContent=n>max?`${n-max} over the ${max.toLocaleString('en-US')} limit`:`${n}/${max.toLocaleString('en-US')}`}
+
+$('suggest').onclick=e=>{d().category=$('category').value=e.target.dataset.v;refresh();save();$('category').focus()};
+$('uselast').onclick=()=>{Object.assign(d(),S.last);fill();save();$('meet').focus();say('Filled in from last time')};
+
+/* ---------- validation ---------- */
+function check(){
+  const x=d(),E=[],add=(id,focus,short,msg)=>E.push({id,focus,short,msg});
+  if(!x.photos.length)add('photos','addbtn','photos','Add at least one photo');
+  else{const b=x.photos.filter(p=>B[p.id]&&B[p.id].st==='bad').length;if(b)add('photos','retryall','photo upload',`${plural(b,'photo')} didn’t upload. Try again or remove ${b===1?'it':'them'}`)}
+  const t=x.title.trim().length,s=x.description.trim().length;
+  if(!t)add('title','title','title','Enter a title');else if(t>T)add('title','title','shorter title',`Shorten the title to ${T} characters or fewer`);
+  if(!x.category)add('category','category','category','Choose a category');
+  if(!x.condition)add('condition','c0','condition','Choose the item’s condition');
+  if(!s)add('description','description','description','Enter a description');else if(s>D)add('description','description','shorter description','Shorten the description to 2,000 characters or fewer');
+  if(!x.free){const p=money(x.price);
+    if(p===null)add('price','price','price','Enter a price, or choose “Give it away for free”');
+    else if(isNaN(p))add('price','price','valid price','Enter the price as a whole number, like 25,000');
+    else if(p<=0)add('price','price','valid price','Enter a price above ₩0, or choose “Give it away for free”');
+    else if(p>1e9)add('price','price','valid price','Enter a price of ₩1,000,000,000 or less')}
+  if(!x.meet&&!x.ship)add('handover','meet','hand-over','Choose “Meet in person”, “Ship it”, or both');
+  if(x.meet){if(!x.placeChoice)add('place','pl0','meeting place','Choose where to meet');
+    else if(!place(x))add('placeText','placeText','meeting place','Enter a meeting place')}
+  if(x.ship){if(!x.payer)add('payer','py0','who pays shipping','Choose who pays for shipping');
+    else if(x.payer==='buyer'){const n=money(x.fee);
+      if(n===null)add('fee','fee','shipping cost','Enter the shipping cost');
+      else if(isNaN(n))add('fee','fee','valid shipping cost','Enter the shipping cost as a whole number, like 3,500');
+      else if(n<=0)add('fee','fee','valid shipping cost','Enter a shipping cost above ₩0, or choose “I pay”');
+      else if(n>1e6)add('fee','fee','valid shipping cost','Enter a shipping cost of ₩1,000,000 or less')}}
+  return E;
+}
+f.querySelector('[name=condition]').id='c0';f.querySelector('[name=placeChoice]').id='pl0';f.querySelector('[name=payer]').id='py0';
+const SLOTS=['photos','title','category','condition','description','price','handover','place','placeText','payer','fee'];
+// add=false: only fix or clear messages already on screen, so new ones never appear mid-typing
+function showErrors(E,add){
+  const by=Object.fromEntries(E.map(e=>[e.id,e]));
+  shown=Object.fromEntries(SLOTS.filter(k=>by[k]&&(add||shown[k])).map(k=>[k,by[k]]));
+  for(const k of SLOTS){const e=shown[k],h=e?`<p class="err">${ico('al')}<span>${esc(e.msg)}</span></p>`:'';
+    if($('e-'+k).innerHTML!==h&&$('e-'+k).dataset.m!==(e?e.msg:'')){$('e-'+k).innerHTML=h}
+    $('e-'+k).dataset.m=e?e.msg:'';
+    const c=$(k);if(c&&c.matches('.in'))e?c.setAttribute('aria-invalid','true'):c.removeAttribute('aria-invalid')}
+  const l=Object.values(shown),box=$('summary');box.hidden=!l.length;
+  if(l.length){$('sum-h').textContent=l.length===1?'Fix 1 thing to continue':`Fix ${l.length} things to continue`;
+    $('sum-l').innerHTML=l.map(e=>`<li><a href="#" data-f="${e.focus}">${esc(e.msg)}</a></li>`).join('')}
+  else tried=false;
+}
+$('sum-l').onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();const t=$(a.dataset.f);if(t){t.focus({preventScroll:true});(t.closest('fieldset,div:not(.money):not(.list)')||t).scrollIntoView({block:'start'})}};
+
+/* ---------- photos ---------- */
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+function drawPhotos(){
+  const P=d().photos,g=$('grid');
+  g.className='grid'+(P.length?'':' empty');
+  g.innerHTML=P.map((p,i)=>`<li><button type="button" class="tile" data-id="${p.id}"><img alt="" src="${B[p.id].url}"><span class="prog"></span><span class="cap"></span></button></li>`).join('')+
+   (P.length<MAX?`<li><button type="button" class="add" id="addbtn" aria-describedby="ph-hint e-photos">${ico('cam')}<span>${P.length?'Add more':'Add photos'}</span><small>${P.length}/${MAX}</small></button></li>`:'');
+  P.forEach(tile);retryRow();
+}
+function tile(p){
+  const el=$('grid').querySelector(`[data-id="${p.id}"]`);if(!el)return;
+  const b=B[p.id],i=d().photos.indexOf(p);
+  el.className='tile'+(b.st==='up'?' up':b.st==='bad'?' bad':'');
+  el.querySelector('.prog').style.width=b.st==='up'?b.pct+'%':'0';
+  el.querySelector('.cap').innerHTML=b.st==='up'?(b.pct?`Uploading ${b.pct}%`:'Waiting…'):b.st==='bad'?'Not uploaded':(i?i+1:'Cover')+'<i>Edit</i>';
+  el.setAttribute('aria-label',`Edit photo ${i+1} of ${d().photos.length}${i?'':', cover'}${b.st==='bad'?', not uploaded':b.st==='up'?', uploading':''}`);
+}
+function retryRow(){const n=d().photos.filter(p=>B[p.id].st==='bad').length;$('ph-retry').hidden=!n;
+  $('ph-retry-t').textContent=n?`${plural(n,'photo')} didn’t upload.${offline?' You’re offline.':''}`:''}
+function upload(p){
+  const b=B[p.id];if(!b||p.up){if(b)b.st='ok';return}
+  clearInterval(b.t);b.st='up';b.pct=0;tile(p);
+  const fail=failUp;if(fail)press('d-up',failUp=false);
+  b.t=setInterval(()=>{
+    if(offline||(fail&&b.pct>=60)){clearInterval(b.t);b.st='bad';done();return}
+    b.pct=Math.min(100,b.pct+8+Math.round(Math.random()*12));
+    if(b.pct>=100){clearInterval(b.t);b.st='ok';p.up=true;done();save()}else tile(p);
+  },130);
+  // the listing may have been swapped (undo, start over), so only redraw what is on screen
+  function done(){tile(p);retryRow();if(S.view==='form')refresh();if($('sheet').open&&cur===p.id)drawSheet();
+    if(b.st==='bad')say('A photo didn’t upload');else if(!d().photos.some(q=>B[q.id].st==='up'))say('Photos uploaded')}
+}
+const retryBad=()=>d().photos.forEach(p=>{if(B[p.id].st==='bad')upload(p)});
+$('retryall').onclick=()=>{retryBad();retryRow();refresh();$('grid').querySelector('.tile').focus()};
+
+async function shrink(file){   // re-encoding also drops EXIF, including location
+  const u=URL.createObjectURL(file);
+  try{const im=new Image();im.src=u;await im.decode();
+    const k=Math.min(1,1440/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.max(1,im.naturalWidth*k);c.height=Math.max(1,im.naturalHeight*k);
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+    return await new Promise((r,j)=>c.toBlob(b=>b?r(b):j(),'image/jpeg',.84));
+  }finally{URL.revokeObjectURL(u)}
+}
+let adding=Promise.resolve();
+const addFiles=files=>adding=adding.then(()=>addNow(files));
+async function addNow(files){
+  const target=d(),bad=[],dup=[];let over=0,n=0;
+  $('ph-msg').innerHTML='';$('restore').hidden=true;say('Adding photos');
+  for(const file of files){
+    const sig=[file.name,file.size,file.lastModified].join('|');
+    if(target.photos.some(p=>p.sig===sig)){dup.push(file.name);continue}
+    if(target.photos.length>=MAX){over++;continue}
+    let blob;try{blob=await shrink(file)}catch(e){bad.push(file.name);continue}
+    const p={id:uid(),sig,up:false};
+    B[p.id]={blob,url:URL.createObjectURL(blob),st:'up',pct:0};
+    target.photos.push(p);n++;
+    try{await tx('readwrite',s=>s.put(blob,p.id))}catch(e){photoSaveOK=false}
+    if(target===d()){drawPhotos();refresh()}upload(p);save();
+  }
+  const m=[];
+  if(bad.length)m.push(`Couldn’t open ${bad.join(', ')}. Use JPG or PNG images.`);
+  if(over)m.push(`${plural(over,'photo')} not added. The limit is ${MAX}; remove one to make room.`);
+  if(dup.length)m.push(`${dup.join(', ')} ${dup.length===1?'is':'are'} already here.`);
+  $('ph-msg').innerHTML=m.map(t=>`<p class="err">${ico('al')}<span>${esc(t)}</span></p>`).join('');
+  if(n)say(`${plural(n,'photo')} added, ${target.photos.length} of ${MAX}`);
+}
+$('file').onchange=e=>{const l=[...e.target.files];e.target.value='';if(l.length)addFiles(l)};
+$('grid').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='addbtn')$('file').click();else{cur=b.dataset.id;drawSheet();openDlg($('sheet'))}};
+
+let cur;
+function drawSheet(){
+  const P=d().photos,i=P.findIndex(p=>p.id===cur);if(i<0)return;
+  $('sh-h').textContent=`Photo ${i+1} of ${P.length}${i?'':' · Cover'}`;$('sh-i').src=B[cur].url;$('sh-i').alt=`Photo ${i+1}`;
+  $('sh-retry').hidden=B[cur].st!=='bad';$('sh-cover').hidden=i===0;
+  $('sh-l').disabled=i===0;$('sh-r').disabled=i===P.length-1;
+}
+function move(to){const P=d().photos,i=P.findIndex(p=>p.id===cur),a=document.activeElement;P.splice(to(i),0,P.splice(i,1)[0]);
+  drawPhotos();drawSheet();save();if(a.disabled||a.hidden)$('sh-h').focus();const j=P.findIndex(p=>p.id===cur);say(j?`Now photo ${j+1} of ${P.length}`:'Now the cover')}
+$('sh-cover').onclick=()=>move(()=>0);$('sh-l').onclick=()=>move(i=>i-1);$('sh-r').onclick=()=>move(i=>i+1);
+$('sh-retry').onclick=()=>{upload(d().photos.find(p=>p.id===cur));drawSheet();retryRow();refresh();$('sh-h').focus()};
+$('sh-x').onclick=()=>$('sheet').close();
+$('sh-del').onclick=()=>{const X=d(),i=X.photos.findIndex(p=>p.id===cur),[p]=X.photos.splice(i,1);
+  $('ph-msg').innerHTML='';
+  drawPhotos();refresh();save();cur=null;$('sheet').close();
+  snack('Photo removed.',()=>{X.photos.splice(Math.min(i,X.photos.length),0,p);if(X.photos.length>MAX){X.photos.splice(i,1);snack('No room to restore it. The limit is '+MAX+' photos.');return}
+    drawPhotos();refresh();save();if(!p.up&&B[p.id].st!=='bad')upload(p);const t=$('grid').querySelector(`[data-id="${p.id}"]`);if(t)t.focus()})};
+
+/* ---------- dialogs: phone Back closes them ---------- */
+let opener;
+function openDlg(el){opener=document.activeElement;el.showModal();try{history.pushState({dlg:1},'')}catch(e){}}
+for(const el of document.querySelectorAll('dialog')){
+  el.addEventListener('close',()=>{if(history.state&&history.state.dlg)history.back();
+    if(el.id==='sheet'){const t=cur&&$('grid').querySelector(`[data-id="${cur}"]`)||$('addbtn');if(t)t.focus()}else if(opener&&opener.isConnected)opener.focus()});
+  el.addEventListener('click',e=>{if(e.target===el&&el.id==='sheet'){const r=el.getBoundingClientRect();if(e.clientY<r.top)el.close()}});
+}
+addEventListener('popstate',()=>document.querySelectorAll('dialog[open]').forEach(x=>x.close()));
+
+/* ---------- snackbar: stays until used, dismissed or replaced ---------- */
+let undoFn;
+function snack(t,fn){undoFn=fn;$('snack').hidden=false;$('undo').hidden=!fn;$('snack-t').textContent='';setTimeout(()=>$('snack-t').textContent=t,30);
+  if(fn&&!document.querySelector('dialog[open]'))$('undo').focus({preventScroll:true})}
+const hideSnack=()=>{$('snack').hidden=true;undoFn=null};
+$('undo').onclick=()=>{const fn=undoFn;hideSnack();fn&&fn();say('Restored')};
+$('snack-x').onclick=()=>{hideSnack();const h=$('v-'+S.view).querySelector('h1');h&&h.focus({preventScroll:true})};
+
+/* ---------- listing as buyers see it ---------- */
+const priceText=x=>{if(x.free)return'Free';const p=money(x.price);return p>0?won(p):null};
+function renderItem(x,root){
+  const gap=t=>`<span class="gap">${t}</span>`,ph=x.photos;
+  const ship=x.ship&&(x.payer==='seller'?'Free shipping':x.payer==='buyer'&&money(x.fee)>0?won(money(x.fee))+' shipping, paid by buyer':gap('Shipping cost not set'));
+  root.innerHTML=`<article class="item">${ph.length?`<img class="hero" alt="Photo 1 of ${ph.length}" src="${B[ph[0].id].url}">`:'<div class="none">No photos yet</div>'}
+  ${ph.length>1?`<div class="thumbs">${ph.map((p,i)=>`<button type="button" aria-label="Show photo ${i+1}" aria-current="${!i}" data-i="${i}"><img alt="" src="${B[p.id].url}"></button>`).join('')}</div>`:''}
+  <div class="body"><div><h2>${x.title.trim()?esc(x.title.trim()):gap('No title yet')}</h2><p class="price">${priceText(x)||gap('No price yet')}</p>${x.offers&&!x.free?'<p class="hint">Open to offers</p>':''}</div>
+  <p>${x.category?CATS[x.category][0]:gap('No category yet')}<br>${x.condition?`${CONDS[x.condition][0]}: ${CONDS[x.condition][1].toLowerCase()}`:gap('No condition yet')}</p>
+  <div><h3>Description</h3><p class="desc">${x.description.trim()?esc(x.description.trim()):gap('No description yet')}</p></div>
+  <div><h3>Hand-over</h3>${x.meet?`<p>Meet in person: ${place(x)?esc(place(x)):gap('place not set')}</p>`:''}${x.ship?`<p>Ship: ${ship}</p>`:''}${!x.meet&&!x.ship?`<p>${gap('Not chosen yet')}</p>`:''}</div></div></article>`;
+  root.onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const h=root.querySelector('.hero');h.src=B[ph[b.dataset.i].id].url;h.alt=`Photo ${+b.dataset.i+1} of ${ph.length}`;
+    root.querySelectorAll('[data-i]').forEach(q=>q.setAttribute('aria-current',q===b))};
+}
+function openItem(x,title,back){renderItem(x,$('pv-b'));$('pv-h').textContent=title;$('pv-xt').textContent=back;openDlg($('pv'));$('pv').scrollTop=0}
+$('pv-x').onclick=()=>$('pv').close();
+$('preview').onclick=()=>{if(busy){if(busy.can){busy.off=true;endBusy();say('Publishing cancelled')}return}openItem(d(),'Preview','Back to editing')};
+
+/* ---------- publish ---------- */
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function server(key){           // key makes retries safe: the same key never creates two listings
+  await wait(1300);
+  if(offline)throw'offline';
+  if(failPub){press('d-pub',failPub=false);throw'server'}
+  return{id:S.live?S.live.id:key.slice(-6)};
+}
+function busyUI(t,can){f.inert=true;$('close').disabled=true;$('publish').setAttribute('aria-disabled','true');$('publish').innerHTML='<span class="spin"></span><span>'+t+'</span>';$('preview').textContent=can?'Cancel':'Preview';$('preview').disabled=!can;busy.can=can}
+function endBusy(){busy=null;f.inert=false;$('close').disabled=false;$('publish').removeAttribute('aria-disabled');$('preview').textContent='Preview';$('preview').disabled=false;refresh()}
+const fail=t=>$('fail').innerHTML=t?`<p class="fail">${ico('al')}<span>${esc(t)}</span></p>`:'';
+function toErrors(){tried=true;showErrors(check(),true);const s=$('summary');s.focus({preventScroll:true});s.scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'})}
+$('publish').onclick=async()=>{
+  if(busy)return;fail('');hideSnack();$('restore').hidden=true;
+  await adding;
+  if(busy)return;
+  if(check().length)return toErrors();
+  const run=busy={},verb=S.editing?'saved':'published';
+  if(offline){busy=null;return fail(`You’re offline, so this wasn’t ${verb}. Everything is kept here. Try again once you’re connected.`)}
+  const up=()=>d().photos.filter(p=>B[p.id].st==='up').length;
+  while(up()){busyUI(`Uploading ${plural(up(),'photo')}…`,true);await wait(150);if(run.off)return}
+  if(check().length){endBusy();return toErrors()}
+  busyUI(S.editing?'Saving…':'Publishing…',false);say(S.editing?'Saving changes':'Publishing your listing');
+  try{
+    const r=await server(d().key),was=S.editing,x=d();
+    S.live={id:r.id,data:clone(x)};
+    S.last={meet:x.meet,ship:x.ship,placeChoice:x.meet?x.placeChoice:'',placeText:x.placeText,payer:x.ship?x.payer:'',fee:x.payer==='buyer'?x.fee:''};
+    S.editing=false;S.draft=blank();endBusy();shown={};tried=false;showErrors([],false);show('done',was?'Your changes are live':'Your item is listed');
+  }catch(e){endBusy();
+    fail(e==='offline'?`The connection dropped, so this wasn’t ${verb}. Everything is kept here. Try again once you’re connected.`:`Dasi couldn’t ${S.editing?'save your changes':'publish your listing'} just now. Everything is kept here. Try again in a moment.`)}
+};
+
+/* ---------- views ---------- */
+const card=x=>`<div class="card">${x.photos.length?`<img alt="" src="${B[x.photos[0].id].url}">`:'<div class="ph"></div>'}<div><p><b>${esc(x.title.trim()||'Untitled draft')}</b></p><p>${priceText(x)||'No price yet'}</p></div></div>`;
+function show(v,head){
+  S.view=v;for(const k of['form','done','exit'])$('v-'+k).hidden=k!==v;$('bar').hidden=v!=='form';fail('');
+  if(v==='form'){fill()}
+  if(v==='done'){const x=S.live.data;
+    $('done').innerHTML=`<div class="tick">${ico('ok')}</div><h1 tabindex="-1">${head||'Your item is listed'}</h1>${card(x)}
+    ${S.editing?'<div class="note"><p>You have changes that aren’t live yet.</p><button class="txt" style="padding-left:0" id="b-disc">Discard changes</button></div>':'<p>Buyers can find it now. When someone is interested, they’ll message you in Dasi chat.</p>'}
+    <div class="stack"><button class="btn main" id="b-view">View listing</button><button class="btn" id="b-copy">Copy link</button><p id="copy-m" role="status" class="hint"></p>
+    <button class="btn" id="b-edit">${S.editing?'Continue editing':'Edit listing'}</button><button class="btn" id="b-new">Sell another item</button><button class="btn warn" id="b-down">Take listing down</button></div>`;
+    $('b-view').onclick=()=>openItem(x,'Your listing','Close');
+    $('b-copy').onclick=async()=>{const u='https://dasi.example/item/'+S.live.id;try{await navigator.clipboard.writeText(u);$('copy-m').textContent='Link copied.'}catch(e){$('copy-m').textContent='Copy this link: '+u}};
+    $('b-edit').onclick=()=>{hideSnack();if(!S.editing){S.draft=clone(x);S.editing=true}show('form')};
+    $('b-new').onclick=()=>{const go=()=>{S.live=null;S.editing=false;S.draft=blank();show('form')};const old=clone(S),ed=S.editing;hideSnack();go();if(ed)snack('Unpublished changes to your last listing were dropped.',()=>{const l=S.last;S=old;S.last=l;show('done')})};
+    const dis=$('b-disc');if(dis)dis.onclick=()=>{const o=S.draft;S.editing=false;S.draft=blank();show('done');snack('Changes discarded.',()=>{S.draft=o;S.editing=true;show('done')})};
+    $('b-down').onclick=()=>{const o=clone(S);if(!S.editing)S.draft=clone(x);S.draft.key=uid();S.live=null;S.editing=false;show('form');snack('Listing taken down and kept as a draft.',()=>{S=o;show('done')})};
+  }
+  if(v==='exit'){const x=d(),has=hasContent(x);
+    $('exit').innerHTML=has?`<h1 tabindex="-1">${textSaveOK&&photoSaveOK?'Draft saved':'Draft open in this tab only'}</h1>${card(x)}<p>${textSaveOK&&photoSaveOK?'It’s kept on this device. Buyers can’t see it until you publish.':'This device couldn’t store the draft. Keep this tab open, or finish it now.'}</p><div class="stack"><button class="btn main" id="b-go">Continue listing</button><button class="btn warn" id="b-del">Delete draft</button></div>`
+      :`<h1 tabindex="-1">No drafts</h1><p>Unfinished listings are kept here so you can come back to them.</p><button class="btn main" id="b-go">List an item</button>`;
+    $('b-go').onclick=()=>{hideSnack();show('form')};
+    if(has)$('b-del').onclick=()=>{drop();show('exit')};
+  }
+  document.title=(v==='done'?'Listed':v==='exit'?'Drafts':S.editing?'Edit listing':'New listing')+' · Dasi';
+  save();scrollTo(0,0);$('v-'+v).querySelector('h1').focus({preventScroll:true});
+}
+function drop(){const o=S.draft;S.draft=blank();shown={};tried=false;showErrors([],false);$('ph-msg').innerHTML='';snack('Draft deleted.',()=>{S.draft=o;show('form')})}
+$('close').onclick=()=>{hideSnack();$('restore').hidden=true;
+  if(S.editing){const a=clone(d()),b=clone(S.live.data);if(JSON.stringify(a)===JSON.stringify(b)){S.editing=false;S.draft=blank()}show('done')}else show('exit')};
+$('startover').onclick=()=>{$('restore').hidden=true;drop();fill();save()};
+// with large text the bar could cover the form, so it stops sticking once it takes over a third of the screen
+const dockSize=()=>{const h=$('dock').offsetHeight,tall=h>innerHeight*.35;document.body.classList.toggle('tall',tall);document.documentElement.style.setProperty('--bar',(tall?0:h)+'px')};
+new ResizeObserver(dockSize).observe($('dock'));addEventListener('resize',dockSize);
+
+/* ---------- connection and prototype controls ---------- */
+const press=(id,v)=>$(id).setAttribute('aria-pressed',v)||($(id).style.outline=v?'2px solid var(--accent)':'');
+function net(off){offline=off;press('d-off',off);$('d-off').textContent=off?'Go back online':'Go offline';if(!off){fail('');retryBad()}retryRow();if(S.view==='form')refresh()}
+addEventListener('offline',()=>net(true));addEventListener('online',()=>net(false));
+$('d-off').onclick=()=>net(!offline);
+$('d-up').onclick=()=>press('d-up',failUp=!failUp);$('d-pub').onclick=()=>press('d-pub',failPub=!failPub);
+$('d-ph').onclick=async()=>{const out=[];
+  for(let i=0;i<3;i++){const c=document.createElement('canvas');c.width=c.height=900;const g=c.getContext('2d');
+    g.fillStyle=['#cfd8d3','#d9d2c4','#c5d0da'][i];g.fillRect(0,0,900,900);g.fillStyle='#0002';g.fillRect(0,640,900,260);
+    g.save();g.translate(450,470);g.rotate([0,-.12,.1][i]);g.scale([1,.85,1.25][i],[1,.85,1.25][i]);
+    g.fillStyle='#2b2f31';g.beginPath();g.roundRect(-280,-150,560,340,36);g.fill();g.fillStyle='#b9bec0';g.fillRect(-280,-90,560,-60);g.fillRect(-90,-205,180,60);
+    for(const[r,s]of[[135,'#111'],[110,'#3a4144'],[72,'#0c1c2b'],[28,'#5d7f9c']]){g.fillStyle=s;g.beginPath();g.arc(0,40,r,0,7);g.fill()}g.restore();
+    const b=await new Promise(r=>c.toBlob(r));out.push(new File([b],`sample-${uid()}.png`,{type:'image/png'}))}
+  addFiles(out)};
+if(location.hash==='#demo')document.body.classList.add('showdemo');
+
+/* ---------- start: bring back whatever was unfinished ---------- */
+(async()=>{
+  try{const s=JSON.parse(localStorage.getItem('dasi-sell'));if(s&&s.draft){S={...S,...s};S.draft={...blank(),...s.draft}}}catch(e){}
+  const sets=[S.draft,S.live&&S.live.data].filter(Boolean),keep=new Set(sets.flatMap(x=>x.photos.map(p=>p.id)));
+  try{for(const k of await tx('readonly',s=>s.getAllKeys())){
+      if(!keep.has(k)){await tx('readwrite',s=>s.delete(k));continue}
+      const blob=await tx('readonly',s=>s.get(k));B[k]={blob,url:URL.createObjectURL(blob),st:'ok',pct:0}}}catch(e){photoSaveOK=false}
+  const before=S.draft.photos.length;
+  for(const x of sets)x.photos=x.photos.filter(p=>B[p.id]);
+  const lost=before-S.draft.photos.length,when=S.savedAt,had=hasContent(S.draft)||lost;
+  if(S.view==='done'&&!S.live)S.view='form';
+  show(S.view);
+  S.draft.photos.forEach(p=>{if(!p.up)upload(p)});
+  if(S.view==='form'&&had&&!S.editing){$('restore').hidden=false;
+    $('restore-t').textContent='We kept your draft from '+new Date(when).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'.'+(lost?` ${plural(lost,'photo')} couldn’t be restored, so add ${lost===1?'it':'them'} again.`:'')}
+})();
+})();
+</script>
+</body>
+</html>
