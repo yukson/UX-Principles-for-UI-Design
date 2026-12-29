@@ -111,6 +111,7 @@ The work:
 - [ ] What the next step needs is asked for, or clearly shown as missing
 - [ ] Choices, input, and selections survive reload, failure, and searching, or the user is told
 - [ ] Nothing typed or selected is silently ignored
+- [ ] No required step comes after something that looks like success
 - [ ] Mistakes can be undone or corrected without starting over
 - [ ] What was created can be found, changed, and withdrawn
 - [ ] Nothing on the screen could be removed without hurting the task
@@ -120,6 +121,6 @@ The basics:
 - [ ] `check_page.py` reports no failures, and each warning was fixed or has a reason
 - [ ] Meaning does not depend on color
 - [ ] Everything works by keyboard with visible focus, and gestures have a button alternative
-- [ ] Every field has a visible label, and errors say how to fix the problem
+- [ ] Every field has a visible label, errors say how to fix the problem, and names of buttons, links, and images make sense when read alone
 - [ ] Content works at 320px width and at 200% text size, and motion respects `prefers-reduced-motion`
-- [ ] No preselected paid or consent options, hidden costs, or obstructed cancellation
+- [ ] No preselected paid or consent options, hidden costs, or obstructed cancellation, checked across the whole flow

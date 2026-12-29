@@ -12,7 +12,9 @@ Corrections, new evidence, and clearer wording are all welcome. Issues and pull 
 
 Accepted: peer-reviewed papers, academic books, theses, official standards and laws, government design systems, platform guidelines, and established research organizations that describe their method.
 
-Not accepted as evidence: wikis, personal blogs, marketing pages, social posts, and AI-generated answers. Use them to find the original source, then cite that.
+Also accepted, with limits: news articles in which a professor is a guest, such as an interview. Use only what the professor says, and grade it [C]. If they describe a study, find the original paper and cite that instead.
+
+Not accepted as evidence: other news articles, wikis, personal blogs, marketing pages, social posts, and AI-generated answers. Use them to find the original source, then cite that.
 
 ## Adding or changing a rule
 

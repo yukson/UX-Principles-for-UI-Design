@@ -13,7 +13,7 @@ Early signs are positive, but this is not proven. AI agents built the same scree
 | [First edition](evaluation/2026-12-29/README.md) | 1 of 3 | 2 / 3 |
 | [Revised edition, new tasks](evaluation/2026-12-29-retest/README.md) | 3 of 3, one narrowly | 4 / 0 |
 
-After the first test, the skill was revised to trace the user's work before layout. Smaller changes made after the second test, including a page checker and a step for cutting clutter, have not been tested. Both tests are small, used no real users, and cannot rule out chance. The skill also used 17-28% more tokens. On basics such as contrast and labels, AI models did about as well without it.
+After the first test, the skill was revised to trace the user's work before layout. Smaller changes made after the second test, including a page checker, a step for cutting clutter, and newer research, have not been tested. Both tests are small, used no real users, and cannot rule out chance. The skill also used 17-28% more tokens. On basics such as contrast and labels, AI models did about as well without it.
 
 ## Example
 

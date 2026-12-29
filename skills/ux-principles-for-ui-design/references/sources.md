@@ -69,6 +69,12 @@
 | Bangor2009 | Bangor et al., What SUS Scores Mean, JUS 2009. https://uxpajournal.org/wp-content/uploads/sites/7/pdf/JUS_Bangor_May2009.pdf | Full |
 
 Background for "Claims to avoid": Cowan 2010 on working memory, https://pmc.ncbi.nlm.nih.gov/articles/PMC2864034 ; Cockburn et al. 2007 on menu performance, https://doi.org/10.1145/1240624.1240723 ; Still 2018 on visual hierarchy, https://doi.org/10.1016/j.chb.2018.03.014
+| Ratwani2008 | Ratwani et al., Predicting postcompletion errors, CHI 2008. https://www.interruptions.net/literature/Ratwani-CHI08.pdf | Full |
+| Jones2012 | Jones, Gould and Cox, Snookered by an Interruption? Use a Cue, BCS HCI 2012. https://www.interruptions.net/literature/Jones-BCS-HCI12.pdf | Full |
+| Fonseca2017 | Fonseca and Grimshaw, Behavioral Nudges in Prepopulated Tax Forms. https://core.ac.uk/download/161939439.pdf | Full |
+| Chen2026 | Chen et al., Deception at Scale: LLM-Generated Ecommerce Components, 2026. https://arxiv.org/abs/2502.13499 | Full |
+| Ma2026 | Ma et al., Prompt and Circumstance: Accessibility in LLM-Generated Form Components, ASSETS 2026. https://faculty.washington.edu/wobbrock/pubs/assets-26.04.pdf | Part |
+| Calo2026 | Calò et al., Semantic Accessibility Gap in LLM-Generated Web UIs, CHI EA 2026; its counts do not add up, so none are quoted. https://iris.polito.it/retrieve/handle/11583/3008330/983056 | Full |
 
 ## Standards, law, and government guidance
 
@@ -127,3 +133,12 @@ Background for "Claims to avoid": Cowan 2010 on working memory, https://pmc.ncbi
 | ToastTiming | Canva, Guidewire, Maersk (5s); Red Hat (8s) https://ux.redhat.com/patterns/alert/accessibility/ ; Elastic (10s) | Excerpt |
 | XAG | https://learn.microsoft.com/en-us/gaming/accessibility/guidelines | Excerpt |
 | UnityA11y | https://unity.com/blog/video-game-accessibility-basics | Excerpt |
+
+## News articles with a professor as guest
+
+Only what the professor says is used, not the reporter's text. Graded C unless the original study is cited instead.
+
+| Key | Source | Read |
+|---|---|---|
+| Konstan | Joseph Konstan, computer science, University of Minnesota, university news. https://cse.umn.edu/cs/news/we-interrupt-message | Full |
+| Leiser2026 | Mark Leiser, law, interview in 노컷뉴스, 2026. https://www.nocutnews.co.kr/news/6457062 | Full |

@@ -6,6 +6,15 @@ Not legal advice. Laws change, so tell the user to check the current official te
 
 Dark patterns work, which is why they need an explicit ban. In an experiment with 1,963 US adults, acceptance of a paid plan rose from 11.3% to 25.8% with mild patterns and 41.9% with aggressive ones. Hidden information, trick questions, and obstruction were among the strongest. A countdown timer had no significant effect. [A] [Luguri2021]
 
+## Check your own output
+
+AI models often add these patterns without being asked. In an audit of 1,080 generated shopping components from four models, 56% had at least one, and about 68% when the prompt stressed business interests. Telling the model to avoid them did not reduce the rate significantly in a smaller follow-up, so look at the result instead of trusting the instruction. [A] [Chen2026]
+
+- Look again at deal banners, membership sign-up, cancellation, and account creation, which had the highest rates. [A] [Chen2026]
+- Judge the whole flow, including timing and repetition, not one screen at a time. [C] [Leiser2026]
+- Count the steps to accept and to refuse. Refusing should take no more. [C] [Leiser2026]
+- Do not offer only "Later" when the user may mean "No". [C] [Leiser2026]
+
 ## Do not design
 
 | Pattern | Do this instead |

@@ -50,6 +50,17 @@ New in 2.2: character shortcuts, fixed reference locations, single-pointer input
 
 KRDS 2024 states the large-text threshold as 18px. Use 18pt (about 24px), as WCAG and KWCAG do.
 
+## What automated checks miss
+
+A page can pass while its labels say nothing useful, so read the names yourself. [A] [Calo2026] [Ma2026]
+
+- Buttons and links make sense out of context: "Delete photo", not "Button" or "Click here".
+- Alternative text says what the image means here, not "image".
+- Help and error text is connected to its field with `aria-describedby`.
+- Switches expose their name and their on or off state.
+
+In a test of 26,100 generated form components, more accessibility guidance in the prompt did not reliably give better code. It helped some models and hurt others. Check the result every time. [A] [Ma2026]
+
 ## Cognitive accessibility
 
 Useful for everyone, and beyond WCAG conformance: [B] [COGA]

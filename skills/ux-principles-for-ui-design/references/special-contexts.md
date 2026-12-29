@@ -56,4 +56,5 @@ From a review of 40 usability studies with people over 60. [A] [Gomez2023]
 
 - A notification can disrupt demanding work even when nobody opens it. [A] [Stothart2015]
 - Batch non-urgent ones. In a 237-person field experiment, delivery at a few set times a day felt better than constant delivery, while hourly batches or none at all brought little benefit. [A] [Fitz2019]
+- Wait for a natural break, such as after saving or submitting. In a 50-person study, interruptions in the middle of a task were harder to recover from than those at its end. Do not open prompts, tips, or surveys while someone is typing. [C] [Konstan]
 - Let people control each category. [D]
