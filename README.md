@@ -51,6 +51,56 @@ cp -r skills/ux-principles-for-ui-design ~/.claude/skills/
 
 Then ask for something like "Design a mobile checkout screen" or "Review the usability of this page".
 
+## How it works
+
+### From request to finished screen
+
+```mermaid
+flowchart TD
+    A([Request]) --> Q{New screen<br/>or review?}
+
+    Q -->|New screen or flow| B[1. Frame the task<br/>user, goal, platform]
+    B --> C[2. Trace the work<br/>data, next steps, interruptions]
+    C --> D[3. Pick one primary action]
+    D --> E[4. Read key references]
+    E --> F[5. Design every state<br/>loading, empty, error]
+    F --> G[6. Cut what is not needed]
+    G --> H[7. Walk through it<br/>as three kinds of user]
+    H --> I[8. Measure it<br/>checker and quality gate]
+    I --> J{Problems<br/>left?}
+    J -->|Yes, fix them| H
+    J -->|No| K([9. Deliver, with key decisions explained])
+
+    Q -->|Existing interface| R[Inspect against the rules]
+    R --> S[Rate each problem<br/>Blocker, Major, Minor]
+    S --> T([Report fixes, what works,<br/>and what was not verified])
+```
+
+In step 7, the three users are one who returns, one who makes mistakes, and one who is interrupted. In step 8, `check_page.py` measures the rendered page.
+
+The skill gives an AI agent these instructions. The agent does the design work, and only `check_page.py` and `contrast.py` are programs.
+
+### From source to rule
+
+```mermaid
+flowchart TD
+    A([Paper, standard, law,<br/>or guideline]) --> B{Trustworthy<br/>source?}
+    B -->|No| X([Not used as evidence])
+    B -->|Yes| C[Grade it A, B, or C<br/>and note reading depth]
+    C --> D{Do sources<br/>disagree?}
+    D -->|No| R([Rule with grade and citation])
+    D -->|Yes| E{Accessibility<br/>minimum?}
+    E -->|Yes| F[Keep it as the floor]
+    E -->|No| G
+    F --> G{More sources<br/>on one side?}
+    G -->|Yes| H[Follow the majority]
+    G -->|Tie| I[Satisfy both,<br/>or take the stricter one]
+    H --> R
+    I --> R
+```
+
+Only independent sources are counted, so copies of the same claim count once. Rules without a published source are marked D, for convention or inference. Exceptions are recorded in [`conflicts.md`](skills/ux-principles-for-ui-design/references/conflicts.md).
+
 ## Structure
 
 ```text
